@@ -3865,6 +3865,12 @@ html.brand-font .vm-title {
   letter-spacing: -0.02em;
 }
 
+/* Mission matches the vision text on both brand and fallback fonts. */
+html:not(.brand-font) .vm-title,
+html.brand-font .vm-title {
+  letter-spacing: -0.01em;
+}
+
 html.brand-font .hero-aisle h1 {
   letter-spacing: -0.045em;
 }
