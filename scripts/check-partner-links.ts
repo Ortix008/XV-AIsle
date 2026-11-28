@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AffiliateSpot } from "../src/components/affiliate-spot";
 import { AisleDetail } from "../src/components/amazon-aisles";
-import { AFFILIATE_OFFERS, BOOKSHOP_OFFER_HREF } from "../src/config/affiliates";
+import { AFFILIATE_OFFERS } from "../src/config/affiliates";
 import { AMAZON_AISLES, amazonPickUrl, liveAisleBySlug } from "../src/lib/amazon-aisles";
 import { NEW_PICK_COPY } from "../src/lib/new-pick-copy";
 
@@ -39,7 +39,7 @@ for (const asin of ["B0BPLFGJ3B", "B07QSXHZPF", "B00O3GZHZ0"]) {
 }
 
 const bookshop = AFFILIATE_OFFERS.find((offer) => offer.id === "bookshop");
-assert(bookshop?.href === BOOKSHOP_OFFER_HREF && bookshop.partnerId === "131173", "Bookshop offer");
+assert(bookshop?.href === "" && bookshop.partnerId === "131173", "Bookshop offer has no shop-level link");
 const bookHrefs = [
   "https://bookshop.org/a/131173/9781476753836",
   "https://bookshop.org/a/131173/9781607749165",
@@ -47,10 +47,10 @@ const bookHrefs = [
   "https://bookshop.org/a/131173/9780358414230",
 ];
 assert(bookshop?.picks?.map((pick) => pick.href).join() === bookHrefs.join(), "Bookshop book links");
-for (const href of [BOOKSHOP_OFFER_HREF, ...bookHrefs]) {
+for (const href of bookHrefs) {
   const url = new URL(href);
   assert(url.protocol === "https:" && url.hostname === "bookshop.org", href);
-  assert(url.pathname.startsWith("/a/131173"), href);
+  assert(/^\/a\/131173\/\d{13}$/.test(url.pathname), href);
 }
 
 const tours = AFFILIATE_OFFERS.find((offer) => offer.id === "getyourguide")?.picks ?? [];
@@ -95,10 +95,10 @@ for (const text of [
   "See Ottolenghi Simple on Bookshop.org",
   "See Atomic Habits on Bookshop.org",
   "See Dog Is Love on Bookshop.org",
-  "Browse books on Bookshop.org",
 ]) {
   assert(books.includes(text), `books render ${text}`);
 }
+assert(!books.includes("Browse books") && !books.includes('href=""'), "books render no browse link and no empty href");
 for (const text of [
   "See the Kennedy Space Center trip on GetYourGuide",
   "See things to do on Viator",

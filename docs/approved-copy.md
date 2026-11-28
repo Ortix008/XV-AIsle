@@ -89,7 +89,6 @@ Approved by Genie, Nov 16 2026. Disclosure wording after this default is still o
 | Exact text | Where |
 | --- | --- |
 | Gift a book | Books heading on Home & Gifts, `src/config/affiliates.ts` |
-| Browse books on Bookshop.org | Bookshop link, same file |
 | Tours and things to do | Experiences heading on Tickets & Events, same file |
 | See things to do on Viator | Viator link, same file |
 | See things to do on GetYourGuide | GetYourGuide link, same file |

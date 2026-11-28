@@ -41,7 +41,7 @@ async function main() {
   assert(map.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "the page map quotes the card disclosure");
   assert(map.includes("Gift a book") && map.includes("Gift ideas") && map.includes("Tours and things to do"), "the page map uses the approved headings");
   const approvedHrefs: Record<string, string> = {
-    bookshop: "https://bookshop.org/a/131173",
+    bookshop: "",
     viator: "https://www.viator.com/?pid=P00330828&mcid=42383&medium=link",
     getyourguide: "https://www.getyourguide.com/?partner_id=YEH3QKQ",
     zazzle: "https://www.zazzle.com/?rf=238672294015858667",
@@ -59,7 +59,7 @@ async function main() {
   assert(byId.get("getyourguide")?.partnerId === "YEH3QKQ", "GetYourGuide keeps its public partner id");
   assert(byId.get("zazzle")?.partnerId === "238672294015858667", "Zazzle keeps its public ambassador id");
   assert(byId.get("bookshop")?.partnerId === "131173", "Bookshop keeps its public partner id");
-  const closed = affiliates.AFFILIATE_OFFERS.map((offer) => ({ ...offer, href: "" }));
+  const closed = affiliates.AFFILIATE_OFFERS.map((offer) => ({ ...offer, href: "", picks: [] }));
   assert(affiliates.experiencesSpotHasLinks(), "the committed experiences hrefs count as content");
   assert(!affiliates.experiencesSpotHasLinks(closed), "empty experiences hrefs do not count as content");
   assert(affiliates.ticketsAisleListed(0), "Tickets & Events is listed from the committed experiences links");
@@ -94,9 +94,12 @@ async function main() {
 
   const filled = affiliates.AFFILIATE_OFFERS.map((offer) => ({
     ...offer,
-    href: offer.partnerId
-      ? `https://links.example/${offer.network}?pid=${offer.partnerId}`
-      : "https://links.example/bookshop",
+    href:
+      offer.network === "bookshop"
+        ? ""
+        : offer.partnerId
+          ? `https://links.example/${offer.network}?pid=${offer.partnerId}`
+          : "https://links.example/bookshop",
   }));
   assert(affiliates.experiencesSpotHasLinks(filled), "a pasted experiences href counts as content");
   assert(affiliates.ticketsAisleListed(0, filled), "Tickets & Events is listed once an experiences link is set");
@@ -126,12 +129,23 @@ async function main() {
   );
   assert(!liveGifts.includes("$") && !/price/i.test(liveGifts), "the committed Zazzle card shows no price");
   const liveBooks = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "books" }));
-  assert(renderedHrefs(liveBooks).includes(approvedHrefs.bookshop), "Bookshop renders the approved URL exactly");
+  const bookshopHrefs = renderedHrefs(liveBooks).filter((href) => href.includes("bookshop.org"));
+  assert(
+    bookshopHrefs.length === 4 && bookshopHrefs.every((href) => /^https:\/\/bookshop\.org\/a\/131173\/\d{13}$/.test(href)),
+    "Bookshop renders only the four ISBN book links",
+  );
+  assert(!renderedHrefs(liveBooks).includes("https://bookshop.org/a/131173"), "the bare Bookshop link is not rendered");
+  assert(!liveBooks.includes("Browse books") && !renderedHrefs(liveBooks).some((href) => !href.trim()), "no browse link or empty href renders on the books spot");
+  assert(
+    (liveBooks.match(/rel="sponsored noopener noreferrer"/g) ?? []).length === 4,
+    "each of the four book links is sponsored",
+  );
   for (const pick of byId.get("bookshop")?.picks ?? []) {
     assert(renderedHrefs(liveBooks).includes(pick.href), `Bookshop renders ${pick.id}`);
   }
   const books = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "books", offers: filled }));
-  assert(books.includes(affiliates.AFFILIATE_COPY.bookshopLink) && books.includes('target="_blank"'), "the Bookshop link uses the approved label");
+  assert(!("bookshopLink" in affiliates.AFFILIATE_COPY) && !("BOOKSHOP_OFFER_HREF" in affiliates), "the Bookshop browse label and href are gone");
+  assert(books.includes('target="_blank"'), "the book links open a new tab");
   assert(books.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a filled link shows the card disclosure");
   assert(books.includes("partner-card-name") && books.includes("Bookshop.org"), "the Bookshop card names the partner in plain text");
   assert(books.includes("partner-card-cta") && books.includes('target="_blank"'), "the card call to action is the only link");

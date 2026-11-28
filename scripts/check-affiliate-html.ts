@@ -210,6 +210,14 @@ async function main() {
     assert(giftsBody.includes("https://bookshop.org/a/131173/9781607749165"), "Home &amp; Gifts renders Ottolenghi Simple");
     assert(giftsBody.includes("https://bookshop.org/a/131173/9780735211292"), "Home &amp; Gifts renders Atomic Habits");
     assert(giftsBody.includes("https://bookshop.org/a/131173/9780358414230"), "Home &amp; Gifts renders Dog Is Love");
+    assert(!giftsBody.includes("Browse books"), "Home & Gifts has no Browse books link");
+    const bookshopLinks = [...giftsBody.matchAll(/<a\b[^>]*href="(https:\/\/bookshop\.org[^"]*)"[^>]*>/g)];
+    assert(bookshopLinks.length === 4, `Home & Gifts renders exactly 4 Bookshop links, found ${bookshopLinks.length}`);
+    for (const [tag, href] of bookshopLinks) {
+      assert(/^https:\/\/bookshop\.org\/a\/131173\/\d{13}$/.test(href), `Bookshop link has an ISBN: ${href}`);
+      assert(tag.includes('rel="sponsored noopener noreferrer"'), `Bookshop link is sponsored: ${href}`);
+    }
+    assert(!/<a\b[^>]*href=""/.test(giftsBody), "Home & Gifts has no empty href");
     assert(!giftsBody.includes("[WORDY"), "Home & Gifts has no pending copy marker");
     const tickets = await fetch(base + "/aisles/tickets-and-events", { redirect: "manual" });
     const ticketsBody = await tickets.text();

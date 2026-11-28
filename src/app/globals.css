@@ -3665,16 +3665,6 @@ button.contact-submit {
     line-height: 1.25;
     text-wrap: balance;
   }
-
-  .partner-card-cta[data-label="Browse books on Bookshop.org"] {
-    white-space: nowrap;
-    font-size: 0.875rem;
-  }
-
-  .partner-card-cta[data-label="Browse books on Bookshop.org"] .partner-card-cta-label {
-    white-space: nowrap;
-    text-wrap: nowrap;
-  }
 }
 
 .partner-card-cta:focus-visible {

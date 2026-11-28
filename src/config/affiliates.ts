@@ -8,7 +8,6 @@ export const AFFILIATE_DISCLOSURE_SHORT = "We may earn a commission when you buy
 
 export const AFFILIATE_COPY = {
   booksHeading: "Gift a book",
-  bookshopLink: "Browse books on Bookshop.org",
   experiencesHeading: "Tours and things to do",
   viatorLink: "See things to do on Viator",
   getyourguideLink: "See things to do on GetYourGuide",
@@ -49,8 +48,6 @@ export type AffiliateOffer = {
   /** Extra cards on the same partner, using that partner's label and disclosure. */
   picks?: readonly AffiliatePick[];
 };
-
-export const BOOKSHOP_OFFER_HREF = "https://bookshop.org/a/131173";
 
 const BOOK_HREFS = {
   salt: "https://bookshop.org/a/131173/9781476753836",
@@ -210,8 +207,9 @@ export const AFFILIATE_OFFERS: readonly AffiliateOffer[] = [
     id: "bookshop",
     network: "bookshop",
     spot: "books",
-    href: BOOKSHOP_OFFER_HREF,
-    label: AFFILIATE_COPY.bookshopLink,
+    /** No shop-level link: only the four ISBN book cards render. */
+    href: "",
+    label: "",
     partnerId: "131173",
     disclosure: AFFILIATE_DISCLOSURE_SHORT,
     picks: picksFrom(NEW_PICK_COPY.books, BOOK_HREFS, BOOK_LABELS),
@@ -259,7 +257,7 @@ export function experiencesSpotHasLinks(offers: readonly AffiliateOffer[] = AFFI
   return visibleAffiliateOffers("experiences", null, offers).length > 0;
 }
 
-/** True when Bookshop or Zazzle has a pasted href. Home & Gifts visibility uses the Bookshop offer only. */
+/** True when Bookshop has a book card or Zazzle has a pasted href. Home & Gifts visibility uses the Bookshop books only. */
 export function giftSpotsHaveLinks(offers: readonly AffiliateOffer[] = AFFILIATE_OFFERS) {
   return (
     visibleAffiliateOffers("books", null, offers).length > 0 || visibleAffiliateOffers("gifts", null, offers).length > 0
@@ -307,6 +305,8 @@ export function visibleAffiliateOffers(
 ) {
   return offers.filter((offer) => {
     if (offer.spot !== spot) return false;
-    return affiliateLinkVisible({ href: offer.href, network: offer.network, item });
+    if (affiliateLinkVisible({ href: offer.href, network: offer.network, item })) return true;
+    // Bookshop has no shop-level link, so its book cards open the spot on their own.
+    return offer.network === "bookshop" && visibleAffiliatePicks(offer.picks).length > 0;
   });
 }

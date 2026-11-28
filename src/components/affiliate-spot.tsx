@@ -40,7 +40,7 @@ export function AffiliateSpot({
             label: pick.label,
           }));
           const cards = [
-            ...(spot === "experiences"
+            ...(spot === "experiences" || !offer.href.trim()
               ? []
               : [
                   {
