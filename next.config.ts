@@ -42,6 +42,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["node:sqlite"],
   async redirects() {
     return [
+      { source: "/contact", destination: "/shop/contact", statusCode: 301 },
+      { source: "/terms", destination: "/shop/terms", statusCode: 301 },
+      { source: "/privacy", destination: "/shop/privacy", statusCode: 301 },
       { source: "/signin", destination: "/sign-in", permanent: false },
       { source: "/login", destination: "/sign-in", permanent: false },
       { source: "/signup", destination: "/sign-up", permanent: false },

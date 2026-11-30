@@ -9,22 +9,11 @@ import { homeGiftsListed } from "@/lib/home-aisles";
 import { publicGridListings } from "@/lib/server/shop-catalog";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
+import { sitemapPagePaths } from "@/lib/sitemap-paths";
 
 export const dynamic = "force-dynamic";
 
-export const SITEMAP_PATHS = [
-  "/",
-  "/agents",
-  "/shop",
-  "/shop/shipping",
-  "/shop/returns",
-  "/shop/contact",
-  "/shop/privacy",
-  "/shop/terms",
-  "/accessibility",
-  "/sign-in",
-  "/sign-up",
-];
+export { SITEMAP_PATHS, sitemapIncludesShop, sitemapPagePaths } from "@/lib/sitemap-paths";
 
 /** Public product URLs. Token pages, the QA fixture, and Coming soon rows stay out. */
 export function sitemapListsProduct(listing: {
@@ -49,10 +38,11 @@ export function sitemapListsProduct(listing: {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const origin = appOrigin();
+  const listings = publicGridListings();
   const pages = [
-    ...SITEMAP_PATHS.map((path) => `${origin}${path}`),
+    ...sitemapPagePaths(listings).map((path) => `${origin}${path}`),
     ...liveAislePaths().map((path) => `${origin}${path}`),
-    ...(homeGiftsListed(publicGridListings()) ? [`${origin}/shop?aisle=home-and-gifts`] : []),
+    ...(homeGiftsListed(listings) ? [`${origin}/shop?aisle=home-and-gifts`] : []),
   ];
   const products = listPublished()
     .filter(sitemapListsProduct)
