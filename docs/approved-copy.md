@@ -84,7 +84,7 @@ Longer line kept in config, not shown on the cards: We may earn a commission whe
 
 Defined at `src/config/affiliates.ts`. Each program has its own `disclosure`. The cards use the shorter sentence. It renders under the button only when that link's href is set.
 
-The Amazon aisle line stays "As an Amazon Associate I earn from qualifying purchases." and the aisle label stays "(paid link)". Amazon aisle pages also show the short commission line under that sentence, from the shared aisle template.
+The Amazon aisle line stays "As an Amazon Associate I earn from qualifying purchases." and the aisle label stays "(paid link)". Amazon aisle pages also show the short commission line under that sentence, from the shared aisle template. The same short line is shown on the Home & Gifts Amazon pick grid.
 
 Approved by Genie, Nov 16 2026. Updated Nov 30 2026: the short commission line is also shown on Amazon aisle pages.
 

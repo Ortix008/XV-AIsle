@@ -110,6 +110,7 @@ export function AmazonPickGrid({
   return (
     <section className="partner-spot">
       <p className="affiliate-disclosure">{AMAZON_ASSOCIATE_DISCLOSURE}</p>
+      <p className="affiliate-disclosure">{AFFILIATE_DISCLOSURE_SHORT}</p>
       <ul className="affiliate-grid">
         {items.map((item) => (
           <li key={item.asin}>
