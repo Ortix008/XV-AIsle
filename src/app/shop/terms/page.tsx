@@ -10,8 +10,7 @@ export const metadata: Metadata = { title: "Terms · XV-AIsle" };
 export default async function TermsPage() {
   const operator = await viewerIsOperator();
   return (
-    <PolicyArticle kicker="Store" title="Terms of sale" operator={operator}>
-      <p>{POLICY_LAST_UPDATED}</p>
+    <PolicyArticle kicker="Store" title="Terms of sale" operator={operator} updated={POLICY_LAST_UPDATED}>
       <h2 className="font-heading text-2xl">Buying through a partner link</h2>
       <p>Each pick links to the store where you buy it.</p>
       <p>{"When you buy through a partner link, you're buying from that store, on its site."}</p>

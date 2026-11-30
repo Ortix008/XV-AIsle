@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: "Shipping · XV-AIsle" };
 
 export default async function ShippingPage() {
   return (
-    <PolicyArticle band kicker="Store" title="Shipping, plain and simple" operator={await viewerIsOperator()}>
-      <p>{POLICY_LAST_UPDATED}</p>
+    <PolicyArticle band kicker="Store" title="Shipping, plain and simple" operator={await viewerIsOperator()} updated={POLICY_LAST_UPDATED}>
       <p>Bought through a partner link? That store ships your order, so its shipping times and policy apply.</p>
       <p>The rest of this page covers orders placed on xvaisle.com.</p>
       <p>For now we ship only within the United States, so checkout only accepts US addresses.</p>

@@ -9,8 +9,8 @@ export default function ShopPrivacyPage() {
     <ShopFrame>
       <article className="page-read">
         <h1 className="page-title">Privacy</h1>
+        <p className="policy-updated">{POLICY_LAST_UPDATED}</p>
         <div className="mt-8 space-y-4 text-base leading-relaxed text-foreground">
-          <p>{POLICY_LAST_UPDATED}</p>
           <p>{"Here's what XV-AIsle keeps when you browse, sign in or write to us, and what we don't."}</p>
           <h2 className="font-heading text-2xl">Browsing and partner links</h2>
           <p>
