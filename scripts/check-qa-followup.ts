@@ -225,7 +225,7 @@ async function main() {
   assert(!signup.includes('href="/shop/reseller"'), "sign-up does not link to the hidden reseller page");
   assert(!signup.includes('href="/shop/reseller/terms"'), "sign-up no longer links to the terms path");
 
-  for (const path of ["/shop/order", "/shop/return", "/shop/qa-checkout", "/shop/safety"]) {
+  for (const path of ["/shop/order", "/shop/return", "/shop/qa-checkout", "/shop/safety", "/shop/small"]) {
     assert(!SITEMAP_PATHS.includes(path), `${path} is not a sitemap path`);
   }
   const card = {

@@ -41,7 +41,6 @@ Public store:
 
 - `/shop` Published products
 - `/shop/[productId]` Product page and card checkout
-- `/shop/small` Small-business shelf
 - `/api/store/catalog` A platform-neutral product feed
 - `/shop/reseller` Reseller program
 - `/shop/reseller/terms` Affiliate and reseller terms

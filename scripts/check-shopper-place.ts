@@ -11,7 +11,7 @@ import { ProductBuy } from "../src/components/product-buy";
 import { ShareToX } from "../src/components/share-to-x";
 import { ShopCardCopy } from "../src/components/shop-grid";
 import { SHOP_CARD_STATUS } from "../src/lib/shop-prices";
-import SmallBusinessPage from "../src/app/shop/small/page";
+import { SmallBusinessPage } from "../src/app/shop/small/small-business-page";
 import {
   SHOPPER_PLACE,
   TRACKING_SHIP,
@@ -496,9 +496,13 @@ async function main() {
   assert(!smallGrid.includes("Made in") && !smallGrid.includes("USA"), "a flagged small-business card has no Made in text and no USA origin");
 
   const smallPage = renderToStaticMarkup(createElement(SmallBusinessPage));
-  const smallSource = readFileSync(join(process.cwd(), "src/app/shop/small/page.tsx"), "utf8");
+  const smallSource = readFileSync(join(process.cwd(), "src/app/shop/small/small-business-page.tsx"), "utf8");
+  const smallShelfRoute = readFileSync(join(process.cwd(), "src/app/shop/small/page.tsx"), "utf8");
   assert(!smallPage.includes("Made in") && !smallPage.includes("USA"), "the small-business page has no Made in text and no USA origin");
   assert(!smallSource.includes("If an item is made in") && !smallSource.includes("Makes goods in the USA"), "the small-business sentences are gone");
+  const { smallShelfIsOpen } = await import("../src/lib/small-shelf");
+  assert(!smallShelfIsOpen(), "an empty small-business shelf stays closed");
+  assert(smallShelfRoute.includes("notFound()") && smallShelfRoute.includes("smallShelfIsOpen"), "the small-business route 404s while the shelf is empty");
   const added = addSmallShop("acct-place", {
     name: "Harbor Towel Co",
     city: "Elizabeth, NJ",
@@ -507,6 +511,7 @@ async function main() {
   });
   if ("error" in added) throw new Error(added.error);
   assert(listSmallShops().some((shop) => shop.madeInUsa), "the small-shop record keeps madeInUsa");
+  assert(smallShelfIsOpen(), "a listed small shop opens the small-business shelf");
   const publicShop = publicSmallShop(added.shop);
   const publicShopJson = JSON.stringify(publicShop);
   assert(!("madeInUsa" in publicShop), "public small-shop JSON omits madeInUsa");

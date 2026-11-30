@@ -606,6 +606,8 @@ assert(!storeNavCurrent("/aisles", "/shop"), "aisles does not mark Shop current"
 const headerSource = readFileSync(join(process.cwd(), "src/components/store-header.tsx"), "utf8");
 assert(!headerSource.includes("/#aisles"), "the header no longer jumps to the homepage aisle band");
 assert(!headerSource.includes("Gifts"), "the header does not say Gifts");
+assert(!headerSource.includes("/shop/small"), "the header has no /shop/small href");
+assert(!footerSource.includes("/shop/small"), "the footer has no /shop/small href");
 
 assert(liveAislePaths().join() === ["/aisles", ...LIVE_SLUGS.map((slug) => `/aisles/${slug}`)].join(), "sitemap paths");
 const sitemapSource = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");

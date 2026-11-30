@@ -16,7 +16,6 @@ export const SITEMAP_PATHS = [
   "/",
   "/agents",
   "/shop",
-  "/shop/small",
   "/shop/shipping",
   "/shop/returns",
   "/shop/contact",

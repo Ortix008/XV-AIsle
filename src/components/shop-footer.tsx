@@ -16,7 +16,6 @@ const columns = [
     title: "Shop",
     links: [
       { href: "/shop", label: "Shop" },
-      { href: "/shop/small", label: "Small business" },
     ],
   },
   {

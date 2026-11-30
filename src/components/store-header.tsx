@@ -19,7 +19,6 @@ function OperatorDeskLink({ className, pathname }: { className: string; pathname
 export const storeNav = [
   { href: "/shop", label: "Shop" },
   { href: "/aisles", label: "Aisles" },
-  { href: "/shop/small", label: "Small business" },
   { href: "/account", label: "Account" },
 ] as const;
 
