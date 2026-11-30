@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactForm } from "@/components/contact-form";
+import { ShopBandArt, ShopBandPreload } from "@/components/shop-band-art";
 import { ShopFrame } from "@/components/shop-frame";
 import { RESELLER_DAMAGE_NOTE } from "@/lib/reseller-copy";
 import { supportEmailForDisplay } from "@/lib/server/settings";
@@ -12,8 +13,10 @@ export default function ContactPage() {
   return (
     <ShopFrame>
       <div className="policy-shell">
+        <ShopBandPreload />
         <header className="policy-band">
-          <div className="shop-band-art" aria-hidden />
+          <ShopBandArt />
+          <div className="shop-band-wash" aria-hidden />
           <div className="policy-band-copy">
             <p className="eyebrow">Store</p>
           </div>

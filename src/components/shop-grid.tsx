@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { NightMotif } from "@/components/night-motif";
 import { ProductFrame } from "@/components/product-frame";
 import { Reveal } from "@/components/reveal";
+import { ShopBandArt } from "@/components/shop-band-art";
 import { aisleCardArt } from "@/lib/art";
 import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
@@ -121,14 +122,33 @@ export function ShopGrid({
     const band = bandRef.current;
     if (!band) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const watcher = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) band.classList.toggle("is-drifting", entry.isIntersecting);
-      },
-      { threshold: 0 },
-    );
-    watcher.observe(band);
-    return () => watcher.disconnect();
+    let watcher: IntersectionObserver | null = null;
+    let cancelled = false;
+    const start = () => {
+      if (cancelled || watcher) return;
+      watcher = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) band.classList.toggle("is-drifting", entry.isIntersecting);
+        },
+        { threshold: 0 },
+      );
+      watcher.observe(band);
+    };
+    const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(start));
+    const photo = band.querySelector(".shop-band-photo") as HTMLImageElement | null;
+    if (photo?.complete && photo.naturalWidth) afterPaint();
+    else if (photo) {
+      photo.addEventListener("load", afterPaint, { once: true });
+      photo.addEventListener("error", afterPaint, { once: true });
+      if (photo.decode) photo.decode().then(afterPaint, afterPaint);
+    } else afterPaint();
+    return () => {
+      cancelled = true;
+      photo?.removeEventListener("load", afterPaint);
+      photo?.removeEventListener("error", afterPaint);
+      watcher?.disconnect();
+      band.classList.remove("is-drifting");
+    };
   }, [catalog]);
 
   const withPhotos =
@@ -143,7 +163,7 @@ export function ShopGrid({
       {catalog ? (
         <>
           <header ref={bandRef} className="shop-band">
-            <div className="shop-band-art" aria-hidden />
+            <ShopBandArt />
             <div className="shop-band-wash" aria-hidden />
             <div className="shop-band-copy">
               <p className="eyebrow">Store</p>
@@ -252,7 +272,6 @@ export function ShopGrid({
                   zoom
                   packshot={productIsPackshot(listing.productId, listing)}
                   loading={catalog && index < 3 ? "eager" : "lazy"}
-                  fetchPriority={catalog && index === 0 ? "high" : undefined}
                 />
                 <ShopCardCopy listing={listing} showPrices={pricesOn} />
               </Link>
