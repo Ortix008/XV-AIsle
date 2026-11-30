@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HomeGiftSpots } from "@/components/affiliate-spot";
 import { AmazonPickGrid } from "@/components/amazon-aisles";
+import { ShopBandPreload } from "@/components/shop-band-art";
 import { ShopFrame } from "@/components/shop-frame";
 import { ShopGrid, type ShopCard } from "@/components/shop-grid";
 import { aisleBySlug } from "@/lib/aisles";
@@ -52,6 +53,7 @@ export function ShopScreen({
   const showAmazonPicks = canonical === "home-and-gifts";
   return (
     <ShopFrame showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0}>
+      <ShopBandPreload />
       <ShopGrid
         kicker={world || aisle ? "Aisle" : "Store"}
         title={world ? world.title : aisle ? aisle.title : "What's on the shelves"}

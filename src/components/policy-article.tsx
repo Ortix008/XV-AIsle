@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AisleHero } from "@/components/aisle-hero";
+import { ShopBandArt, ShopBandPreload } from "@/components/shop-band-art";
 import { Reveal } from "@/components/reveal";
 import { ShopFrame } from "@/components/shop-frame";
 import { RESELLER_DAMAGE_NOTE } from "@/lib/reseller-copy";
@@ -51,8 +52,10 @@ export function PolicyArticle({
     return (
       <ShopFrame>
         <div className="policy-shell">
+          <ShopBandPreload />
           <header className="policy-band">
-            <div className="shop-band-art" aria-hidden />
+            <ShopBandArt />
+            <div className="shop-band-wash" aria-hidden />
             <div className="policy-band-copy">
               <p className="eyebrow">{kicker}</p>
             </div>
