@@ -10,21 +10,25 @@ The lines below are the returns policy, in order. `{SUPPORT_EMAIL}` is filled fr
 
 | Exact text | Where it is used |
 | --- | --- |
-| Returns | `src/lib/returns-policy.ts:3`, rendered as the returns page heading at `src/app/shop/returns/page.tsx:10` |
-| You can return an item within 14 days of delivery. | `src/lib/returns-policy.ts:13`, rendered at `src/app/shop/returns/page.tsx:11`, served at `src/app/api/store/settings/route.ts:14` |
-| Every item ships from a US supplier or maker, and returns go straight back to them. | `src/lib/returns-policy.ts:14`, rendered at `src/app/shop/returns/page.tsx:11`, served at `src/app/api/store/settings/route.ts:14` |
-| To start a return, email us at {SUPPORT_EMAIL} with your order number. We'll email you the address to send it to. | `src/lib/returns-policy.ts:15`, rendered at `src/app/shop/returns/page.tsx:11`, served at `src/app/api/store/settings/route.ts:14` |
-| You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. | `src/lib/returns-policy.ts:16`, rendered at `src/app/shop/returns/page.tsx:11`, served at `src/app/api/store/settings/route.ts:14` |
-| For a damaged or defective item, email us a photo within 3 days of delivery. | `src/lib/returns-policy.ts:6`, included in the policy at `src/lib/returns-policy.ts:17`, rendered at `src/app/shop/returns/page.tsx:11`, served at `src/app/api/store/settings/route.ts:14` |
-| Refunds are issued once the supplier receives the item. | `src/lib/returns-policy.ts:9`, last policy line at `src/lib/returns-policy.ts:18`, rendered at `src/app/shop/returns/page.tsx:11`, served at `src/app/api/store/settings/route.ts:14` |
+| Returns | `src/lib/returns-policy.ts`, rendered as the returns page heading at `src/app/shop/returns/page.tsx` |
+| Last updated: November 30, 2026 | `src/lib/policy-dates.ts`, first returns policy line. Re-set to the real deploy date on deploy day. |
+| Bought through a partner link? That store handles your return under its own policy, so start it with them. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| For an order placed on xvaisle.com: | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| You can return an item within 14 days of delivery. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| Each xvaisle.com order ships from its supplier, and returns go straight back to that supplier. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| To start a return, email us at {SUPPORT_EMAIL} with your order number. We'll email you the address to send it to. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| For a damaged or defective item, email us a photo within 3 days of delivery. | `src/lib/returns-policy.ts` `DAMAGE_PHOTO_LINE`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| Refunds are issued once the supplier receives the item. | `src/lib/returns-policy.ts` `REFUND_LINE`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| If your order is late and you cancel before it ships, or if we cancel it, we'll send your full refund within 7 working days. It's a refund, not store credit. | `src/lib/returns-policy.ts` `LATE_OR_CANCELLED_REFUND_LINE`, also on the shipping page |
 
-Approved by Genie, Oct 26 2026.
+Approved by Genie, Oct 26 2026. Updated Nov 30 2026 with Wordy's legal copy fixes.
 
 ## Contact line
 
-Exact text: Need a return? Email us your order number within 14 days of delivery.
+Exact text: Bought on xvaisle.com? Email us your order number within 14 days of delivery to start a return.
 
-Defined at `src/lib/reseller-copy.ts:3`. Chosen for the contact block at `src/components/policy-article.tsx:32` and rendered at `src/components/policy-article.tsx:45`.
+Defined at `src/lib/reseller-copy.ts`. Chosen for the contact block at `src/components/policy-article.tsx` and rendered there, and on the contact page.
 
 Shown on:
 
@@ -36,7 +40,7 @@ Shown on:
 - `src/app/shop/how-we-check/page.tsx:10`
 - `src/app/shop/reseller/page.tsx:11` and `src/app/shop/reseller/terms/page.tsx:10` when the viewer is not an operator
 
-Approved by Genie, Oct 26 2026.
+Approved by Genie, Oct 26 2026. Updated Nov 30 2026 with Wordy's legal copy fixes.
 
 ## Damage-photo line
 
@@ -50,7 +54,7 @@ Approved by Genie, Oct 26 2026.
 
 Exact text: Refunds are issued once the supplier receives the item.
 
-Defined at `src/lib/returns-policy.ts:9`. It is the last returns-policy line at `src/lib/returns-policy.ts:18`, rendered at `src/app/shop/returns/page.tsx:11` and served at `src/app/api/store/settings/route.ts:14`.
+Defined at `src/lib/returns-policy.ts`. It stays in the returns policy, followed by the late-or-cancelled refund line, rendered at `src/app/shop/returns/page.tsx` and served at `src/app/api/store/settings/route.ts`.
 
 Approved by Genie, Oct 26 2026.
 
@@ -80,16 +84,15 @@ Longer line kept in config, not shown on the cards: We may earn a commission whe
 
 Defined at `src/config/affiliates.ts`. Each program has its own `disclosure`. The cards use the shorter sentence. It renders under the button only when that link's href is set.
 
-The Amazon aisle line stays "As an Amazon Associate I earn from qualifying purchases." and the aisle label stays "(paid link)".
+The Amazon aisle line stays "As an Amazon Associate I earn from qualifying purchases." and the aisle label stays "(paid link)". Amazon aisle pages also show the short commission line under that sentence, from the shared aisle template. The same short line is shown on the Home & Gifts Amazon pick grid.
 
-Approved by Genie, Nov 16 2026. Disclosure wording after this default is still open.
+Approved by Genie, Nov 16 2026. Updated Nov 30 2026: the short commission line is also shown on Amazon aisle pages.
 
 ## Affiliate spot copy
 
 | Exact text | Where |
 | --- | --- |
 | Gift a book | Books heading on Home & Gifts, `src/config/affiliates.ts` |
-| Browse books on Bookshop.org | Bookshop link, same file |
 | Tours and things to do | Experiences heading on Tickets & Events, same file |
 | See things to do on Viator | Viator link, same file |
 | See things to do on GetYourGuide | GetYourGuide link, same file |

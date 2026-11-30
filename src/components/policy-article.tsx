@@ -15,6 +15,7 @@ export function PolicyArticle({
   band = false,
   operator = false,
   resellerContact = false,
+  updated,
 }: {
   kicker: string;
   title: string;
@@ -25,6 +26,8 @@ export function PolicyArticle({
   operator?: boolean;
   /** Reseller pages also show the damage-photo line beside the contact line. */
   resellerContact?: boolean;
+  /** Muted "Last updated" line under the title, outside the bulleted policy copy. */
+  updated?: string;
 }) {
   const supportEmail = supportEmailForDisplay();
   const contact = (sectionClass: string) => (
@@ -56,6 +59,7 @@ export function PolicyArticle({
           </header>
           <Reveal as="article" className="policy-card">
             <h1 className="page-title">{title}</h1>
+            {updated ? <p className="policy-updated">{updated}</p> : null}
             <div className="policy-copy">{children}</div>
             {contact("policy-contact")}
           </Reveal>
@@ -72,6 +76,7 @@ export function PolicyArticle({
           <>
             <p className="eyebrow">{kicker}</p>
             <h1 className="page-title">{title}</h1>
+            {updated ? <p className="policy-updated">{updated}</p> : null}
           </>
         )}
         <div className={story ? "space-y-4 text-base leading-relaxed text-foreground" : "mt-8 space-y-4 text-base leading-relaxed text-foreground"}>{children}</div>

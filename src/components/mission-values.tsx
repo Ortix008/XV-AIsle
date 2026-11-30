@@ -4,7 +4,7 @@ const missionBody =
   "We connect established brands, independent resellers and everyday shoppers in one trusted US marketplace. Brands reach customers beyond their own channels. Resellers build a business on curation and service, not inventory. Every listing, order and partnership is held to the same standard: trust that is earned, not\u00A0assumed.";
 export { missionBody };
 const vision =
-  "Great businesses shouldn't depend on where you start. XV-AIsle is building toward a trusted marketplace where every product comes from a real, verified company, and where opportunity doesn't depend on your background or on whether you can afford inventory. We want anyone to have a fair, real starting point to build a business of their own. As XV-AIsle grows, we plan to create a fund that gives kids from tough backgrounds technology, AI tools and mentors. Shop with us or sell with us, and you're part of raising the next generation of builders.";
+  "Great businesses shouldn't depend on where you start. XV-AIsle is building toward a trusted marketplace where every product comes from a real, verified company, and where opportunity doesn't depend on your background or on whether you can afford inventory. We want anyone to have a fair, real starting point to build a business of their own.";
 
 /** Values cards stay out of the DOM. The heading stays in source for the existing check. */
 const valuesHeading = "What we stand for";

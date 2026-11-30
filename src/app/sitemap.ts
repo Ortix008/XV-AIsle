@@ -16,12 +16,12 @@ export const SITEMAP_PATHS = [
   "/",
   "/agents",
   "/shop",
-  "/shop/small",
   "/shop/shipping",
   "/shop/returns",
   "/shop/contact",
   "/shop/privacy",
   "/shop/terms",
+  "/accessibility",
   "/sign-in",
   "/sign-up",
 ];

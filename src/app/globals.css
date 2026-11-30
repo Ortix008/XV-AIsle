@@ -2651,6 +2651,14 @@ button.auth-x:disabled {
   color: var(--body);
 }
 
+.policy-updated {
+  margin: 12px 0 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .policy-copy {
   display: flex;
   flex-direction: column;
@@ -3630,7 +3638,6 @@ button.contact-submit {
 
 .partner-card-disclosure {
   margin: 0;
-  max-width: 36ch;
   color: var(--body);
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -3664,16 +3671,6 @@ button.contact-submit {
     max-width: 100%;
     line-height: 1.25;
     text-wrap: balance;
-  }
-
-  .partner-card-cta[data-label="Browse books on Bookshop.org"] {
-    white-space: nowrap;
-    font-size: 0.875rem;
-  }
-
-  .partner-card-cta[data-label="Browse books on Bookshop.org"] .partner-card-cta-label {
-    white-space: nowrap;
-    text-wrap: nowrap;
   }
 }
 
@@ -3738,7 +3735,7 @@ button.contact-submit {
   }
 
   .partner-spot-solo .partner-card {
-    width: max-content;
+    width: 100%;
     max-width: 720px;
     aspect-ratio: auto;
     max-height: none;
@@ -3873,6 +3870,12 @@ html.brand-font .product-title,
 html.brand-font .auth-title,
 html.brand-font .vm-title {
   letter-spacing: -0.02em;
+}
+
+/* Mission matches the vision text on both brand and fallback fonts. */
+html:not(.brand-font) .vm-title,
+html.brand-font .vm-title {
+  letter-spacing: -0.01em;
 }
 
 html.brand-font .hero-aisle h1 {

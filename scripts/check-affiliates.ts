@@ -24,7 +24,7 @@ async function main() {
   const affiliates = await import("../src/config/affiliates");
   const { AffiliateLink } = await import("../src/components/affiliate-link");
   const { AffiliateSpot, HomeGiftSpots } = await import("../src/components/affiliate-spot");
-  const { AmazonPickGrid } = await import("../src/components/amazon-aisles");
+  const { AmazonPickGrid, AisleDetail } = await import("../src/components/amazon-aisles");
   const amazonAisles = await import("../src/lib/amazon-aisles");
   const { DepartmentGrid } = await import("../src/components/department-grid");
   const { NightStalls } = await import("../src/components/night-stalls");
@@ -41,7 +41,7 @@ async function main() {
   assert(map.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "the page map quotes the card disclosure");
   assert(map.includes("Gift a book") && map.includes("Gift ideas") && map.includes("Tours and things to do"), "the page map uses the approved headings");
   const approvedHrefs: Record<string, string> = {
-    bookshop: "https://bookshop.org/a/131173",
+    bookshop: "",
     viator: "https://www.viator.com/?pid=P00330828&mcid=42383&medium=link",
     getyourguide: "https://www.getyourguide.com/?partner_id=YEH3QKQ",
     zazzle: "https://www.zazzle.com/?rf=238672294015858667",
@@ -59,7 +59,7 @@ async function main() {
   assert(byId.get("getyourguide")?.partnerId === "YEH3QKQ", "GetYourGuide keeps its public partner id");
   assert(byId.get("zazzle")?.partnerId === "238672294015858667", "Zazzle keeps its public ambassador id");
   assert(byId.get("bookshop")?.partnerId === "131173", "Bookshop keeps its public partner id");
-  const closed = affiliates.AFFILIATE_OFFERS.map((offer) => ({ ...offer, href: "" }));
+  const closed = affiliates.AFFILIATE_OFFERS.map((offer) => ({ ...offer, href: "", picks: [] }));
   assert(affiliates.experiencesSpotHasLinks(), "the committed experiences hrefs count as content");
   assert(!affiliates.experiencesSpotHasLinks(closed), "empty experiences hrefs do not count as content");
   assert(affiliates.ticketsAisleListed(0), "Tickets & Events is listed from the committed experiences links");
@@ -94,9 +94,12 @@ async function main() {
 
   const filled = affiliates.AFFILIATE_OFFERS.map((offer) => ({
     ...offer,
-    href: offer.partnerId
-      ? `https://links.example/${offer.network}?pid=${offer.partnerId}`
-      : "https://links.example/bookshop",
+    href:
+      offer.network === "bookshop"
+        ? ""
+        : offer.partnerId
+          ? `https://links.example/${offer.network}?pid=${offer.partnerId}`
+          : "https://links.example/bookshop",
   }));
   assert(affiliates.experiencesSpotHasLinks(filled), "a pasted experiences href counts as content");
   assert(affiliates.ticketsAisleListed(0, filled), "Tickets & Events is listed once an experiences link is set");
@@ -126,12 +129,23 @@ async function main() {
   );
   assert(!liveGifts.includes("$") && !/price/i.test(liveGifts), "the committed Zazzle card shows no price");
   const liveBooks = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "books" }));
-  assert(renderedHrefs(liveBooks).includes(approvedHrefs.bookshop), "Bookshop renders the approved URL exactly");
+  const bookshopHrefs = renderedHrefs(liveBooks).filter((href) => href.includes("bookshop.org"));
+  assert(
+    bookshopHrefs.length === 4 && bookshopHrefs.every((href) => /^https:\/\/bookshop\.org\/a\/131173\/\d{13}$/.test(href)),
+    "Bookshop renders only the four ISBN book links",
+  );
+  assert(!renderedHrefs(liveBooks).includes("https://bookshop.org/a/131173"), "the bare Bookshop link is not rendered");
+  assert(!liveBooks.includes("Browse books") && !renderedHrefs(liveBooks).some((href) => !href.trim()), "no browse link or empty href renders on the books spot");
+  assert(
+    (liveBooks.match(/rel="sponsored noopener noreferrer"/g) ?? []).length === 4,
+    "each of the four book links is sponsored",
+  );
   for (const pick of byId.get("bookshop")?.picks ?? []) {
     assert(renderedHrefs(liveBooks).includes(pick.href), `Bookshop renders ${pick.id}`);
   }
   const books = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "books", offers: filled }));
-  assert(books.includes(affiliates.AFFILIATE_COPY.bookshopLink) && books.includes('target="_blank"'), "the Bookshop link uses the approved label");
+  assert(!("bookshopLink" in affiliates.AFFILIATE_COPY) && !("BOOKSHOP_OFFER_HREF" in affiliates), "the Bookshop browse label and href are gone");
+  assert(books.includes('target="_blank"'), "the book links open a new tab");
   assert(books.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a filled link shows the card disclosure");
   assert(books.includes("partner-card-name") && books.includes("Bookshop.org"), "the Bookshop card names the partner in plain text");
   assert(books.includes("partner-card-cta") && books.includes('target="_blank"'), "the card call to action is the only link");
@@ -348,6 +362,7 @@ async function main() {
   assert(!liveZazzle.includes("$") && !/sale|price|best|discount|deal|★|stars?|ratings?/i.test(liveZazzle), "Zazzle cards show no stars, ratings, prices or deal claims");
   const emptyAmazon = renderToStaticMarkup(createElement(AmazonPickGrid, { items: [] }));
   assert(emptyAmazon === "", "an empty Amazon pick list renders nothing");
+  assert(!emptyAmazon.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "an empty Amazon pick list omits the short commission line");
   assert(giftsPageHtml.includes(amazonAisles.AMAZON_ASSOCIATE_DISCLOSURE), "Home & Gifts shows the Associates disclosure next to Amazon picks");
   assert(giftsPageHtml.includes(amazonAisles.AMAZON_PICK_BUTTON_LABEL), "Home & Gifts shows the Amazon pick buttons");
   for (const item of amazonAisles.HOME_AND_GIFTS_AMAZON_PICKS) {
@@ -355,6 +370,8 @@ async function main() {
     assert(giftsPageHtml.includes(`https://www.amazon.com/dp/${item.asin}/?tag=xvaisle-20`), `${item.asin} uses tag xvaisle-20`);
   }
   const liveAmazon = renderToStaticMarkup(createElement(AmazonPickGrid, { items: amazonAisles.HOME_AND_GIFTS_AMAZON_PICKS }));
+  assert(liveAmazon.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "the Home & Gifts Amazon grid shows the short commission line");
+  assert(liveAmazon.split(affiliates.AFFILIATE_DISCLOSURE_SHORT).length - 1 === 1, "the Home & Gifts Amazon grid shows the short commission line once");
   assert(!/best|discount|deal|\$|★|\bstars?\b|\bratings?\b/i.test(liveAmazon.replaceAll(amazonAisles.AMAZON_PICK_BUTTON_LABEL, "")), "Home & Gifts Amazon cards show no stars, ratings, prices or deal claims");
 
   const sampleAmazon = {
@@ -364,6 +381,8 @@ async function main() {
   };
   const filledAmazon = renderToStaticMarkup(createElement(AmazonPickGrid, { items: [sampleAmazon] }));
   assert(filledAmazon.includes(amazonAisles.AMAZON_ASSOCIATE_DISCLOSURE), "a filled Amazon grid shows the Associates disclosure");
+  assert(filledAmazon.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a filled Amazon grid shows the short commission line");
+  assert(filledAmazon.split(affiliates.AFFILIATE_DISCLOSURE_SHORT).length - 1 === 1, "a filled Amazon grid shows the short commission line once");
   assert(filledAmazon.includes(amazonAisles.AMAZON_PICK_BUTTON_LABEL) && filledAmazon.includes(amazonAisles.AMAZON_PAID_LINK_LABEL), "a filled Amazon grid uses the approved button and paid-link labels");
   assert(filledAmazon.includes(`https://www.amazon.com/dp/${sampleAmazon.asin}?tag=xvaisle-20`), "a filled Amazon grid uses tag xvaisle-20");
   assert(filledAmazon.includes('rel="sponsored noopener noreferrer"') && filledAmazon.includes('target="_blank"'), "Amazon pick links are sponsored and open a new tab");
@@ -373,8 +392,17 @@ async function main() {
     createElement(ShopScreen, { slug: "home-and-gifts", listings: [], amazonPicks: [sampleAmazon] }),
   );
   assert(giftsWithAmazon.includes(amazonAisles.AMAZON_ASSOCIATE_DISCLOSURE), "Home & Gifts shows the Associates disclosure once Amazon picks are present");
+  assert(giftsWithAmazon.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "Home & Gifts shows the short commission line once Amazon picks are present");
   assert(giftsWithAmazon.includes(`tag=xvaisle-20`) && giftsWithAmazon.includes(sampleAmazon.name), "Home & Gifts renders a sourced Amazon pick");
   assert(giftsWithAmazon.includes("Gift a book") && !giftsWithAmazon.includes("Gift ideas"), "Bookshop stays on Home & Gifts when Amazon picks are present");
+
+  const aislePage = readFileSync(join(process.cwd(), "src/app/aisles/[slug]/page.tsx"), "utf8");
+  assert(aislePage.includes("AisleDetail") && !aislePage.includes("AmazonPickGrid"), "aisle pages use AisleDetail, so the shop grid does not double the commission line");
+  const kitchenAisle = amazonAisles.AMAZON_AISLES.find((aisle) => aisle.slug === "kitchen");
+  assert(kitchenAisle, "the kitchen aisle is defined");
+  const kitchenHtml = renderToStaticMarkup(createElement(AisleDetail, { aisle: kitchenAisle }));
+  assert(kitchenHtml.split(affiliates.AFFILIATE_DISCLOSURE_SHORT).length - 1 === 1, "an Amazon aisle page shows the short commission line once");
+
 
   const viatorPick = {
     id: "tampa",
