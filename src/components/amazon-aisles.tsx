@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { runWithTraffic, type Traffic } from "@/lib/agent-traffic";
+import { AFFILIATE_DISCLOSURE_SHORT } from "@/config/affiliates";
 import {
   AI_SHOPPERS_NOTE,
   AISLE_INDEX_COPY,
@@ -213,7 +214,12 @@ export function AisleDetail({
         ) : null}
       </header>
       {belowHero}
-      {aisle.items.length > 0 ? <p className="affiliate-disclosure">{AMAZON_ASSOCIATE_DISCLOSURE}</p> : null}
+      {aisle.items.length > 0 ? (
+        <>
+          <p className="affiliate-disclosure">{AMAZON_ASSOCIATE_DISCLOSURE}</p>
+          <p className="affiliate-disclosure">{AFFILIATE_DISCLOSURE_SHORT}</p>
+        </>
+      ) : null}
       <ul className="affiliate-grid">
         {aisle.items.map((item) => (
           <li key={item.asin}>

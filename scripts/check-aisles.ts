@@ -520,7 +520,7 @@ assert(
   renderToStaticMarkup(createElement(ShopFooter, { showAmazonDisclosure: true })).includes(AMAZON_ASSOCIATE_DISCLOSURE),
   "a page with Amazon picks keeps the disclosure wording",
 );
-assert(footerHtml.includes("xvaisle.com is operated by XV-AIsle."), "the footer names the operator");
+assert(footerHtml.includes("xvaisle.com is run by XV-AIsle."), "the footer names who runs the site");
 assert(
   renderToStaticMarkup(createElement(ShopFooter, { about: "Operator note for later." })).includes("Operator note for later."),
   "the About slot shows a configured line",

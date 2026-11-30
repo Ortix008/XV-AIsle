@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShopFrame } from "@/components/shop-frame";
+import { POLICY_LAST_UPDATED } from "@/lib/policy-dates";
 
 export const metadata: Metadata = { title: "Privacy · XV-AIsle" };
 
@@ -9,6 +10,7 @@ export default function ShopPrivacyPage() {
       <article className="page-read">
         <h1 className="page-title">Privacy</h1>
         <div className="mt-8 space-y-4 text-base leading-relaxed text-foreground">
+          <p>{POLICY_LAST_UPDATED}</p>
           <p>{"Here's what XV-AIsle keeps when you browse, sign in or write to us, and what we don't."}</p>
           <h2 className="font-heading text-2xl">Browsing and partner links</h2>
           <p>
@@ -58,9 +60,13 @@ export default function ShopPrivacyPage() {
             Stripe took the payment on its own page, so we never saw your card number.
           </p>
           <p>{"We don't sell your information."}</p>
+          <h2 className="font-heading text-2xl">{"Children's privacy"}</h2>
+          <p>{"XV-AIsle is a general shopping site. It isn't meant for children under 13, and we don't knowingly collect personal information from them."}</p>
+          <p>{"If you think a child under 13 has sent us personal information, email us at xvaisle.team@gmail.com and we'll delete it."}</p>
           <h2 className="font-heading text-2xl">Your choices</h2>
           <p>To have your account or your data deleted, email us at xvaisle.team@gmail.com.</p>
           <p>You can reach us at xvaisle.team@gmail.com, and we reply within 2 business days.</p>
+          <p>Our mailing address is XV-AIsle, 7901 4th St N, STE 300, St. Petersburg, FL 33702.</p>
         </div>
       </article>
     </ShopFrame>

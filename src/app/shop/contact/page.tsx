@@ -22,12 +22,22 @@ export default function ContactPage() {
           <h1 className="page-title contact-title">{"We're here to help"}</h1>
           <div className="policy-copy">
             <p>Have a question about an order, a return or anything else? Reach out and a real person will get back to you.</p>
+            <p>Bought through a partner link? That store handles the order, so reach out to them first.</p>
             <p className="policy-email">
               Email:{" "}
               <a className="tap-link underline underline-offset-4" href={`mailto:${supportEmail}`}>
                 {supportEmail}
               </a>
             </p>
+            <p>Mailing address:</p>
+            <p>
+              XV-AIsle
+              <br />
+              7901 4th St N, STE 300
+              <br />
+              St. Petersburg, FL 33702
+            </p>
+            <p>{"Please don't mail returns here. We'll email you the return address for your order."}</p>
             <p>{RESELLER_DAMAGE_NOTE}</p>
             <p>Please include your order number so we can help faster.</p>
             <p>We reply within 2 business days.</p>

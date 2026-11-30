@@ -22,6 +22,7 @@ export const SITEMAP_PATHS = [
   "/shop/contact",
   "/shop/privacy",
   "/shop/terms",
+  "/accessibility",
   "/sign-in",
   "/sign-up",
 ];

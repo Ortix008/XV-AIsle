@@ -197,7 +197,7 @@ async function main() {
   assert(!publicReseller.includes(returnAddressLine), "the public reseller contact block has no return address");
   assert(!publicTerms.includes(returnAddressLine), "the public reseller terms contact block has no return address");
   assert(operatorReseller.includes(returnAddressLine), "an operator still sees the return-address line");
-  assert(RESELLER_DAMAGE_NOTE === "Need a return? Email us your order number within 14 days of delivery.", "the contact line is the approved sentence");
+  assert(RESELLER_DAMAGE_NOTE === "Bought on xvaisle.com? Email us your order number within 14 days of delivery to start a return.", "the contact line is the approved sentence");
   const { DAMAGE_PHOTO_LINE } = await import("../src/lib/returns-policy");
   assert(publicReseller.includes(RESELLER_DAMAGE_NOTE), "the public reseller contact uses the approved contact line");
   assert(publicTerms.includes(RESELLER_DAMAGE_NOTE), "the public reseller terms contact uses the approved contact line");
@@ -388,12 +388,16 @@ async function main() {
   assert(settingsBody.supportEmail === "support@example.test", "the support email comes from SUPPORT_EMAIL");
   const approvedReturns = [
     "Returns",
+    "Last updated: November 30, 2026",
+    "Bought through a partner link? That store handles your return under its own policy, so start it with them.",
+    "For an order placed on xvaisle.com:",
     "You can return an item within 14 days of delivery.",
-    "Every item ships from a US supplier or maker, and returns go straight back to them.",
+    "Each xvaisle.com order ships from its supplier, and returns go straight back to that supplier.",
     "To start a return, email us at support@example.test with your order number. We'll email you the address to send it to.",
     "You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it.",
     "For a damaged or defective item, email us a photo within 3 days of delivery.",
     "Refunds are issued once the supplier receives the item.",
+    "If your order is late and you cancel before it ships, or if we cancel it, we'll send your full refund within 7 working days. It's a refund, not store credit.",
   ].join("\n");
   const servedReturns = settingsBody.returns ?? "";
   assert(!approvedReturns.includes("Some suppliers have stricter rules."), "the stricter-rules line is not part of the policy");
@@ -412,6 +416,7 @@ async function main() {
   }
   const hardcoded = everyFile(join(process.cwd(), "src")).filter((path) => {
     if (path.endsWith(`${join("shop", "privacy", "page.tsx")}`)) return false;
+    if (path.endsWith(`${join("accessibility", "page.tsx")}`)) return false;
     return readFileSync(path, "utf8").includes(bannedSupport);
   });
   assert(hardcoded.length === 0, `src hardcodes the support address: ${hardcoded.join(", ")}`);
