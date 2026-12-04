@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  ANDERSON_FEE_GLANCE,
+  ANDERSON_FEE_REFUND,
+  ANDERSON_SELLER_LINE,
+  ANDERSON_SKUS,
+  andersonPublicBlob,
+  visibleAndersonSkus,
+} from "./anderson-teak";
+import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
+
+const BANNED = ["Prop 65", "California", "WARNING", "cancer", "reproductive"];
+
+describe("Anderson SKU visibility", () => {
+  it("hides KC-053 and BCA-055 and lists the 12 approved SKUs", () => {
+    const visible = visibleAndersonSkus().map((sku) => sku.sku);
+    assert.equal(visible.includes("KC-053"), false);
+    assert.equal(visible.includes("BCA-055"), false);
+    assert.equal(visible.length, 12);
+    assert.deepEqual(
+      ANDERSON_SKUS.filter((sku) => !sku.visible).map((sku) => sku.sku),
+      ["KC-053", "BCA-055"],
+    );
+  });
+});
+
+describe("Anderson public copy rules", () => {
+  const visible = visibleAndersonSkus();
+  const blob = [
+    ANDERSON_SELLER_LINE,
+    ANDERSON_FEE_GLANCE,
+    ANDERSON_FEE_REFUND,
+    ...visible.map(andersonPublicBlob),
+  ].join("\n");
+
+  it("uses 15 percent and never a percent sign beside 15", () => {
+    const mark = "%";
+    assert.match(ANDERSON_FEE_GLANCE, /15 percent/);
+    assert.match(ANDERSON_FEE_REFUND, /15 percent/);
+    assert.equal(blob.includes(`15${mark}`), false);
+    assert.equal(new RegExp(`\\b15\\s*${mark}`).test(blob), false);
+  });
+
+  it("has no Prop 65 warning language and no 206 lb figure", () => {
+    for (const word of BANNED) {
+      assert.equal(blob.toLowerCase().includes(word.toLowerCase()), false, word);
+    }
+    assert.equal(blob.includes("206 lb"), false);
+  });
+
+  it("keeps teak out of the four manufactured-wood writeups", () => {
+    for (const sku of visible.filter((item) => item.manufacturedWood)) {
+      assert.equal(/teak/i.test(andersonPublicBlob(sku)), false, sku.sku);
+    }
+  });
+
+  it("does not use the retired seller line", () => {
+    assert.equal(blob.includes("Sold and shipped by Anderson Teak"), false);
+    assert.equal(ANDERSON_SELLER_LINE, "Sold by XV-AIsle · Ships from Anderson Teak");
+  });
+});
+
+describe("verdict cards", () => {
+  it("does not print dollar prices", () => {
+    const text = [...KITCHEN_GUIDE_PICKS, ...HOLIDAY_GUIDE_PICKS].map((pick) => `${pick.name} ${pick.why}`).join("\n");
+    assert.equal(text.includes("$"), false);
+  });
+});

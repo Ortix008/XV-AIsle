@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AffiliateSpot } from "@/components/affiliate-spot";
+import { AisleGuide } from "@/components/aisle-guide";
 import { AisleDetail } from "@/components/amazon-aisles";
 import { ShopFrame } from "@/components/shop-frame";
 import { ticketsAisleListed } from "@/config/affiliates";
@@ -44,6 +45,13 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
   }
   const aisle = liveAisleBySlug(slug);
   if (!aisle) notFound();
+  if (slug === "kitchen" || slug === "holiday") {
+    return (
+      <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure>
+        <AisleGuide slug={slug} />
+      </ShopFrame>
+    );
+  }
   return (
     <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure={aisle.items.length > 0}>
       <AisleDetail
