@@ -26,7 +26,7 @@ export const HOW_WE_JUDGE_PATH = "/how-we-judge";
 export const GUIDE_QUESTIONS = ["What's it for?", "What do you already own?", "What's your budget band?"] as const;
 export const GUIDE_BUDGET_HELP = "No exact prices here. Pick a rough range: low, mid or splurge.";
 export const GUIDE_FALLBACK =
-  "I only have notes for the picks in this aisle, so I don't know the answer to that. Email a real person at xvaisle.team@gmail.com and we'll help.";
+  "I only have notes for the picks in this aisle, so I don't know the answer to that. Email a real person at {SUPPORT_EMAIL} and we'll help.";
 export const GUIDE_CHECKED = "Dec 1, 2026, 7:28 AM ET";
 export const GUIDE_RECALL = "No recall found in that search on Dec 1, 2026.";
 export const GUIDE_RETURNS_TAIL = "The selling store handles returns.";
@@ -314,5 +314,5 @@ export const HOW_WE_JUDGE = {
     "Commission never decides a verdict. A paid link can get a Wait or a Skip, and we mark every paid link right next to the button.",
   ],
   questions:
-    "This guide is an automated assistant reading our dated notes, not a person. If you spot a broken link, a new recall or an outdated return rule, email us at xvaisle.team@gmail.com and a real person will check it.",
+    "This guide is an automated assistant reading our dated notes, not a person. If you spot a broken link, a new recall or an outdated return rule, email us at {SUPPORT_EMAIL} and a real person will check it.",
 } as const;

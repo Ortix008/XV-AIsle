@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ShopFrame } from "@/components/shop-frame";
 import { HOW_WE_JUDGE, HOW_WE_JUDGE_PATH, OWN_PRICE_LINE } from "@/lib/aisle-pages";
+import { supportAddress } from "@/lib/signup-copy";
 
 export const metadata: Metadata = {
   title: HOW_WE_JUDGE.title,
@@ -61,11 +62,11 @@ export default function HowWeJudgePage() {
         </div>
         <h2>Questions or a mistake?</h2>
         <p>
-          {copy.questions.split("xvaisle.team@gmail.com")[0]}
-          <a className="ap-judge" href="mailto:xvaisle.team@gmail.com">
-            xvaisle.team@gmail.com
+          {copy.questions.split("{SUPPORT_EMAIL}")[0]}
+          <a className="ap-judge" href={`mailto:${supportAddress()}`}>
+            {supportAddress()}
           </a>
-          {copy.questions.split("xvaisle.team@gmail.com")[1]}
+          {copy.questions.split("{SUPPORT_EMAIL}")[1]}
         </p>
       </article>
     </ShopFrame>

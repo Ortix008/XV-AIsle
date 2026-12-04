@@ -1,6 +1,7 @@
 /* Local SVG and self-hosted webp. next/image would rewrite sizes we already set. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { supportAddress } from "@/lib/signup-copy";
 import {
   AMAZON_BUTTON,
   AMAZON_PAGE_NOTICE,
@@ -226,7 +227,7 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
             ))}
           </ol>
           <p className="ap-help">{GUIDE_BUDGET_HELP}</p>
-          <p className="ap-fallback">{GUIDE_FALLBACK}</p>
+          <p className="ap-fallback">{GUIDE_FALLBACK.replaceAll("{SUPPORT_EMAIL}", supportAddress())}</p>
         </div>
         <div className="ap-flow" aria-hidden="true">
           <img src="/aisle-pages/aisle-flow.svg" alt="" width={560} height={320} />
