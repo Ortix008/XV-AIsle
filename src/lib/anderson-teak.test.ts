@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   ANDERSON_BAND_INTRO,
+  ANDERSON_CHECKOUT_CLOSED_LINE,
   ANDERSON_FEE_GLANCE,
   ANDERSON_FEE_REFUND,
   ANDERSON_RETURNS_NOTE,
@@ -14,6 +15,7 @@ import {
   visibleAndersonSkus,
 } from "./anderson-teak";
 import { AndersonProduct } from "../components/anderson-product";
+import { TeakCheckout } from "../components/teak-checkout";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
 
 const BANNED = ["Prop 65", "California", "WARNING", "cancer", "reproductive"];
@@ -102,6 +104,20 @@ describe("SHOW_PRICES", () => {
       if (previous === undefined) delete process.env.SHOW_PRICES;
       else process.env.SHOW_PRICES = previous;
     }
+  });
+});
+
+describe("closed checkout mailto", () => {
+  it("gives the email link the tap-target class", () => {
+    const html = renderToStaticMarkup(
+      createElement(TeakCheckout, {
+        productId: "KC-033",
+        closed: true,
+        closedLine: ANDERSON_CHECKOUT_CLOSED_LINE,
+        supportEmail: "support@example.test",
+      }),
+    );
+    assert.match(html, /<a class="tap-target" href="mailto:support@example.test">/);
   });
 });
 

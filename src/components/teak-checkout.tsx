@@ -69,7 +69,9 @@ export function TeakCheckout({
         </p>
         <p className="ap-closed">
           {before}
-          <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+          <a className="tap-target" href={`mailto:${supportEmail}`}>
+            {supportEmail}
+          </a>
           {after}
         </p>
       </form>

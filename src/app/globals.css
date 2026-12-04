@@ -4178,6 +4178,19 @@ html.brand-font .hero-aisle h1 {
   color: var(--ap-em);
   font-weight: 600;
 }
+.tap-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--ap-em);
+  font-weight: 600;
+  text-decoration: none;
+}
+.tap-target:hover,
+.tap-target:focus,
+.tap-target:focus-visible {
+  text-decoration: underline;
+}
 .ap-unknown {
   display: inline-flex;
   align-items: center;
@@ -4404,7 +4417,7 @@ html.brand-font .hero-aisle h1 {
   .ap-partner:hover { background: var(--ap-partner-hover); }
 }
 .ap-verdict:active, .ap-teak:active, .ap-buy:active, .ap-partner:active { transform: scale(0.98); }
-.ap-judge:focus-visible, .ap-partner:focus-visible, .ap-buy:focus-visible, .ap-cpsc:focus-visible, .ap-name a:focus-visible, .ap-chips li:focus-within {
+.ap-judge:focus-visible, .ap-partner:focus-visible, .ap-buy:focus-visible, .ap-cpsc:focus-visible, .tap-target:focus-visible, .ap-name a:focus-visible, .ap-chips li:focus-within {
   outline: none;
   box-shadow: var(--glow);
 }
