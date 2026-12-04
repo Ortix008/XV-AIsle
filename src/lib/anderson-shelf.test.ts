@@ -27,6 +27,23 @@ test("visible Anderson SKUs are published at MAP and hidden SKUs are not", async
   assert.equal(refused.ok, false);
 });
 
+test("the catalog omits Anderson prices when SHOW_PRICES is unset", async () => {
+  const previous = process.env.SHOW_PRICES;
+  delete process.env.SHOW_PRICES;
+  try {
+    const { GET } = await import("../app/api/store/catalog/route");
+    const response = await GET();
+    const body = (await response.json()) as { products: Array<{ id: string; price?: string }> };
+    const item = body.products.find((product) => product.id === "KC-033");
+    assert.ok(item);
+    assert.equal("price" in item, false);
+    assert.equal(JSON.stringify(item).includes("$"), false);
+  } finally {
+    if (previous === undefined) delete process.env.SHOW_PRICES;
+    else process.env.SHOW_PRICES = previous;
+  }
+});
+
 test("the cart route answers with the closed checkout line before inventory", async () => {
   const { POST } = await import("../app/api/store/cart/route");
   const response = await POST(

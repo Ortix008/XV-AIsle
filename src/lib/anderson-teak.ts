@@ -413,8 +413,8 @@ export function andersonPublicBlob(sku: AndersonSku) {
   return [sku.name, sku.hook, ...sku.benefits, sku.specs, sku.safety ?? "", sku.image.alt].join("\n");
 }
 
-export function andersonOfferJsonLd(sku: AndersonSku, origin: string) {
-  return {
+export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn = false) {
+  const product: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: sku.name,
@@ -423,13 +423,15 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string) {
     image: `${origin}${sku.image.src}`,
     description: sku.hook,
     brand: { "@type": "Brand", name: sku.manufacturedWood ? "Anderson" : "Anderson Teak" },
-    offers: {
-      "@type": "Offer",
-      url: `${origin}${andersonProductPath(sku.sku)}`,
-      priceCurrency: "USD",
-      price: (sku.mapCents / 100).toFixed(2),
-      availability: "https://schema.org/InStock",
-      seller: { "@type": "Organization", name: "XV-AIsle" },
-    },
   };
+  if (!pricesOn) return product;
+  product.offers = {
+    "@type": "Offer",
+    url: `${origin}${andersonProductPath(sku.sku)}`,
+    priceCurrency: "USD",
+    price: (sku.mapCents / 100).toFixed(2),
+    availability: "https://schema.org/InStock",
+    seller: { "@type": "Organization", name: "XV-AIsle" },
+  };
+  return product;
 }

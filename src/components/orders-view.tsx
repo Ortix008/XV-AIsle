@@ -68,6 +68,7 @@ type DeskStoreOrder = {
   trackingStale?: boolean;
   carrier?: string | null;
   trackingNumber?: string | null;
+  refundQuote?: { refundCents: number } | { error: string } | null;
 };
 
 function safeHttps(value: string | null | undefined) {
@@ -245,6 +246,12 @@ function StoreOrderCard({
         </span>
       ) : null}
       {payoutNotes && order.payoutNote ? <span className="mt-0.5 block text-muted-foreground">{order.payoutNote}</span> : null}
+      {order.refundQuote ? (
+        <span className="mt-1 block text-muted-foreground">
+          Refund quote
+          {"refundCents" in order.refundQuote ? ` ${money(order.refundQuote.refundCents / 100)}` : ` ${order.refundQuote.error}`}
+        </span>
+      ) : null}
       {blocked ? <span className="mt-1 block text-late">Test order. Do not place this with a supplier.</span> : null}
       {canAct && supplierLink && !blocked ? (
         <a className="mt-2 inline-block underline underline-offset-4" href={supplierLink} target="_blank" rel="noreferrer">

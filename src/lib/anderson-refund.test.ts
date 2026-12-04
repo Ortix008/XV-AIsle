@@ -47,3 +47,102 @@ test("a mixed order applies the fee only to the Anderson line", () => {
   );
   assert.deepEqual(quoted, { refundCents: 10500 });
 });
+
+test("an Anderson item that is not in the original box is refused", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 10000,
+        taxCents: 800,
+        shippingCents: 500,
+        anderson: true,
+        unassembled: true,
+        originalBox: false,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + DAY,
+  );
+  assert.ok("error" in quoted);
+});
+
+test("an Anderson item on day 15 is refused when the flags are explicit", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 10000,
+        taxCents: 800,
+        shippingCents: 0,
+        anderson: true,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + 15 * DAY,
+  );
+  assert.ok("error" in quoted);
+});
+
+test("tax is refunded in full and return shipping is not deducted", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 10000,
+        taxCents: 800,
+        shippingCents: 1200,
+        anderson: true,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + DAY,
+  );
+  assert.deepEqual(quoted, { refundCents: 9300 });
+});
+
+test("a non-Anderson item has no fee", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 2000,
+        taxCents: 160,
+        shippingCents: 400,
+        anderson: false,
+        unassembled: false,
+        originalBox: false,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + 40 * DAY,
+  );
+  assert.deepEqual(quoted, { refundCents: 2160 });
+});
+
+test("a mixed order quotes each line", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 10000,
+        taxCents: 800,
+        shippingCents: 0,
+        anderson: true,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: delivered,
+      },
+      {
+        itemCents: 2000,
+        taxCents: 100,
+        shippingCents: 300,
+        anderson: false,
+        unassembled: false,
+        originalBox: false,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + DAY,
+  );
+  assert.deepEqual(quoted, { refundCents: 11400 });
+});

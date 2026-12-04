@@ -84,6 +84,27 @@ describe("TVL-059 product page", () => {
   });
 });
 
+describe("SHOW_PRICES", () => {
+  it("renders a product page with no dollar amount and no price key when the flag is unset", () => {
+    const previous = process.env.SHOW_PRICES;
+    delete process.env.SHOW_PRICES;
+    try {
+      const sku = visibleAndersonSkus().find((item) => item.sku === "TVL-059");
+      assert.ok(sku);
+      const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }));
+      assert.equal(/\$\d/.test(html), false);
+      const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+      assert.ok(match);
+      const data = JSON.parse(match[1].replaceAll("\\u003c", "<")) as Record<string, unknown>;
+      assert.equal("price" in data, false);
+      assert.equal(JSON.stringify(data).includes('"price"'), false);
+    } finally {
+      if (previous === undefined) delete process.env.SHOW_PRICES;
+      else process.env.SHOW_PRICES = previous;
+    }
+  });
+});
+
 describe("verdict cards", () => {
   it("does not print dollar prices", () => {
     const text = [...KITCHEN_GUIDE_PICKS, ...HOLIDAY_GUIDE_PICKS].map((pick) => `${pick.name} ${pick.why}`).join("\n");

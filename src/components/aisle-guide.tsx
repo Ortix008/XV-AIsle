@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
+import { showShopPrices } from "@/lib/shop-prices";
 import {
   AMAZON_BUTTON,
   AMAZON_PAGE_NOTICE,
@@ -118,7 +119,7 @@ export function VerdictCard({ pick }: { pick: GuidePick }) {
   );
 }
 
-export function TeakCard({ sku }: { sku: AndersonSku }) {
+export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: AndersonSku; showPrices?: boolean }) {
   return (
     <article className={sku.manufacturedWood ? "ap-teak ap-wood" : "ap-teak"} aria-labelledby={`teak-${sku.sku}`}>
       <div className="ap-plate">
@@ -143,7 +144,7 @@ export function TeakCard({ sku }: { sku: AndersonSku }) {
       <h3 id={`teak-${sku.sku}`} className="ap-name">
         <Link href={andersonProductPath(sku.sku)}>{sku.name}</Link>
       </h3>
-      <p className="ap-price">{formatMapPrice(sku.mapCents)}</p>
+      {showPrices ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>

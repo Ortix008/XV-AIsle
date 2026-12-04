@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { TeakCheckout } from "@/components/teak-checkout";
 import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { showShopPrices } from "@/lib/shop-prices";
 import { supportAddress } from "@/lib/signup-copy";
 import {
   ANDERSON_CHECKOUT_CLOSED_LINE,
@@ -41,8 +42,16 @@ export function AndersonReturns() {
   );
 }
 
-export function AndersonProduct({ sku, origin }: { sku: AndersonSku; origin: string }) {
-  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin)).replace(/</g, "\\u003c");
+export function AndersonProduct({
+  sku,
+  origin,
+  showPrices = showShopPrices(),
+}: {
+  sku: AndersonSku;
+  origin: string;
+  showPrices?: boolean;
+}) {
+  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, showPrices)).replace(/</g, "\\u003c");
   return (
     <article className="ap-product-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -65,7 +74,7 @@ export function AndersonProduct({ sku, origin }: { sku: AndersonSku; origin: str
           <p className="ap-sku">{sku.sku}</p>
         </div>
         <h1>{sku.name}</h1>
-        <p className="ap-price">{formatMapPrice(sku.mapCents)}</p>
+        {showPrices ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
         </p>
