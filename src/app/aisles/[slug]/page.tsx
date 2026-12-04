@@ -45,20 +45,24 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
   }
   const aisle = liveAisleBySlug(slug);
   if (!aisle) notFound();
-  if (slug === "kitchen" || slug === "holiday") {
+  if (slug === "kitchen") {
     return (
       <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure>
         <AisleGuide slug={slug} />
       </ShopFrame>
     );
   }
+  if (slug === "holiday") {
+    return (
+      <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure>
+        <AisleGuide slug={slug} />
+        <AffiliateSpot spot="gifts" traffic={traffic} />
+      </ShopFrame>
+    );
+  }
   return (
     <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure={aisle.items.length > 0}>
-      <AisleDetail
-        aisle={aisle}
-        traffic={traffic}
-        belowHero={slug === "holiday" ? <AffiliateSpot spot="gifts" traffic={traffic} /> : null}
-      />
+      <AisleDetail aisle={aisle} traffic={traffic} />
     </ShopFrame>
   );
 }
