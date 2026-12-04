@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   ANDERSON_BAND_INTRO,
   ANDERSON_FEE_GLANCE,
@@ -11,6 +13,7 @@ import {
   andersonPublicBlob,
   visibleAndersonSkus,
 } from "./anderson-teak";
+import { AndersonProduct } from "../components/anderson-product";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
 
 const BANNED = ["Prop 65", "California", "WARNING", "cancer", "reproductive"];
@@ -66,6 +69,16 @@ describe("Anderson public copy rules", () => {
   it("does not use the retired seller line", () => {
     assert.equal(blob.includes("Sold and shipped by Anderson Teak"), false);
     assert.equal(ANDERSON_SELLER_LINE, "Sold by XV-AIsle · Ships from Anderson Teak");
+  });
+});
+
+describe("TVL-059 product page", () => {
+  it("includes the 154 lb top and never 206", () => {
+    const sku = visibleAndersonSkus().find((item) => item.sku === "TVL-059");
+    assert.ok(sku);
+    const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }));
+    assert.equal(html.includes("154 lb"), true);
+    assert.equal(html.includes("206"), false);
   });
 });
 

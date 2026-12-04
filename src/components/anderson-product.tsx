@@ -60,6 +60,11 @@ export function AndersonProduct({ sku, origin }: { sku: AndersonSku; origin: str
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>
+      <ul className="ap-benefit-rows">
+        {sku.benefits.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
       <section className="ap-terms">
         <h2>{ANDERSON_RETURNS_HEADING}</h2>
         <ul>

@@ -31,10 +31,10 @@ import {
 import {
   ANDERSON_BAND_HEADING,
   ANDERSON_BAND_INTRO,
-  ANDERSON_DAMAGE_VALUE,
   ANDERSON_FEE_GLANCE,
   ANDERSON_HOLIDAY_NOTE,
-  ANDERSON_RECALL_VALUE,
+  ANDERSON_RECALL_HREF,
+  ANDERSON_RECALL_LINE,
   ANDERSON_RETURN_SHIPPING,
   ANDERSON_RETURN_WINDOW,
   ANDERSON_SELLER_LINE,
@@ -146,6 +146,11 @@ export function TeakCard({ sku }: { sku: AndersonSku }) {
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>
+      <ul className="ap-benefits">
+        {sku.benefits.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
       <div className="ap-terms">
         <p>{deliveryEstimate(sku.leadBusinessDays)}</p>
         <p>{ANDERSON_HOLIDAY_NOTE}</p>
@@ -161,15 +166,7 @@ export function TeakCard({ sku }: { sku: AndersonSku }) {
         <div>
           <dt>Recall check</dt>
           <dd>
-            <UnknownValue />
-            <span className="sr-only">{ANDERSON_RECALL_VALUE}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Damage claims</dt>
-          <dd>
-            <UnknownValue />
-            <span className="sr-only">{ANDERSON_DAMAGE_VALUE}</span>
+            {ANDERSON_RECALL_LINE} <a href={ANDERSON_RECALL_HREF}>{ANDERSON_RECALL_HREF}</a>
           </dd>
         </div>
       </dl>
