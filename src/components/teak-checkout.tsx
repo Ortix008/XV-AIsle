@@ -5,7 +5,17 @@ import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
 
 /** Posts to the existing store checkout. Stripe stays on whatever key the server already has (test keys only unless STRIPE_ALLOW_LIVE is set). */
-export function TeakCheckout({ productId }: { productId: string }) {
+export function TeakCheckout({
+  productId,
+  closed,
+  closedLine,
+  supportEmail,
+}: {
+  productId: string;
+  closed: boolean;
+  closedLine: string;
+  supportEmail: string;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [details, setDetails] = useState(false);
@@ -48,6 +58,22 @@ export function TeakCheckout({ productId }: { productId: string }) {
       return;
     }
     window.location.assign(data.url);
+  }
+
+  if (closed) {
+    const [before, after] = closedLine.split("{SUPPORT_EMAIL}");
+    return (
+      <form className="ap-checkout">
+        <p className="status-chip qa-test-band" role="status">
+          {QA_TEST_BANNER}
+        </p>
+        <p className="ap-closed">
+          {before}
+          <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+          {after}
+        </p>
+      </form>
+    );
   }
 
   return (

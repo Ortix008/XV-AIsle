@@ -43,6 +43,10 @@ export const ANDERSON_RETURNS_NOTE =
 
 export const ANDERSON_DAMAGE_LINE = "Arrived damaged? Reach out to us and we'll help.";
 
+/** Closed checkout line. The address is filled from SUPPORT_EMAIL at render time. */
+export const ANDERSON_CHECKOUT_CLOSED_LINE =
+  "We're not taking orders yet, but we're happy to help in the meantime. Email us at {SUPPORT_EMAIL}.";
+
 export const ANDERSON_HOLIDAY_NOTE =
   "Orders placed Dec 24 to 28 or Dec 31 to Jan 4 ship late, after the warehouse reopens.";
 

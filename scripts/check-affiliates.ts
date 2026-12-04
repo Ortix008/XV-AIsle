@@ -315,7 +315,7 @@ async function main() {
     const digest = error && typeof error === "object" && "digest" in error ? String((error as { digest?: unknown }).digest) : "";
     shopRedirect = digest.includes("NEXT_REDIRECT") && digest.includes("/aisles");
   }
-  assert(shopRedirect, "an empty /shop redirects to /aisles");
+  assert(!shopRedirect, "a published listing keeps /shop from redirecting");
   const grid = renderToStaticMarkup(createElement(DepartmentGrid, { tiles: more }));
   const stalls = renderToStaticMarkup(createElement(NightStalls, { slugs: [] }));
   assert(grid.includes('href="/aisles/kitchen"') && !grid.includes("<button"), "the Kitchen tile is a link");

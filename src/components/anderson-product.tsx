@@ -1,6 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { TeakCheckout } from "@/components/teak-checkout";
+import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { supportAddress } from "@/lib/signup-copy";
 import {
+  ANDERSON_CHECKOUT_CLOSED_LINE,
   ANDERSON_DAMAGE_LINE,
   ANDERSON_FEE_REFUND,
   ANDERSON_RECALL_HREF,
@@ -103,7 +106,12 @@ export function AndersonProduct({ sku, origin }: { sku: AndersonSku; origin: str
             </dd>
           </div>
         </dl>
-        <TeakCheckout productId={sku.sku} />
+        <TeakCheckout
+          productId={sku.sku}
+          closed={shopperCheckoutRefused()}
+          closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
+          supportEmail={supportAddress()}
+        />
       </div>
     </article>
   );

@@ -4374,8 +4374,12 @@ html.brand-font .hero-aisle h1 {
   background: var(--ap-em);
 }
 .ap-safety-line {
+  margin-top: 16px;
   font-size: 14px;
   font-weight: 500;
+}
+.ap-teak .ap-benefit-rows {
+  margin-top: 12px;
 }
 .ap-benefits, .ap-returns ul { display: grid; gap: 8px; padding-left: 18px; }
 .ap-safety { font-weight: 600; }
@@ -4426,6 +4430,7 @@ html.brand-font .hero-aisle h1 {
     gap: 16px;
     min-width: 0;
   }
+  .ap-safety-line { margin-top: 0; }
 }
 @media (min-width: 1100px) {
   .ap-grid, .ap-defs { grid-template-columns: 1fr 1fr 1fr; }

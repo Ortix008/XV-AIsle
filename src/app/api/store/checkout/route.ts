@@ -74,6 +74,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (shopperCheckoutRefused()) {
+    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  }
   if (!allowClient(request, "checkout", 8, 10 * 60 * 1000)) {
     return Response.json({ error: "Too many checkout tries. Wait a few minutes." }, { status: 429 });
   }

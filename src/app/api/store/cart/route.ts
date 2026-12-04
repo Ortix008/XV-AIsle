@@ -1,7 +1,11 @@
+import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { evaluateStock } from "@/lib/server/inventory";
 import { allowClient } from "@/lib/server/rate-limit";
 
 export async function POST(request: Request) {
+  if (shopperCheckoutRefused()) {
+    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  }
   if (!allowClient(request, "cart", 30, 10 * 60 * 1000)) {
     return Response.json({ error: "Too many checkout tries. Wait a few minutes." }, { status: 429 });
   }
