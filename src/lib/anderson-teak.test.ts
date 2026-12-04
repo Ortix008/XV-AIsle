@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ANDERSON_BAND_INTRO,
   ANDERSON_FEE_GLANCE,
   ANDERSON_FEE_REFUND,
+  ANDERSON_RETURNS_NOTE,
   ANDERSON_SELLER_LINE,
+  ANDERSON_SHIPS_FROM,
   ANDERSON_SKUS,
   andersonPublicBlob,
   visibleAndersonSkus,
@@ -29,6 +32,9 @@ describe("Anderson public copy rules", () => {
   const visible = visibleAndersonSkus();
   const blob = [
     ANDERSON_SELLER_LINE,
+    ANDERSON_SHIPS_FROM,
+    ANDERSON_RETURNS_NOTE,
+    ANDERSON_BAND_INTRO,
     ANDERSON_FEE_GLANCE,
     ANDERSON_FEE_REFUND,
     ...visible.map(andersonPublicBlob),
@@ -47,6 +53,8 @@ describe("Anderson public copy rules", () => {
       assert.equal(blob.toLowerCase().includes(word.toLowerCase()), false, word);
     }
     assert.equal(blob.includes("206 lb"), false);
+    assert.equal(blob.includes("Canoga"), false);
+    assert.equal(blob.includes("Unit B"), false);
   });
 
   it("keeps teak out of the four manufactured-wood writeups", () => {

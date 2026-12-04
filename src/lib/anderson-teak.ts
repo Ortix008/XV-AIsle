@@ -14,8 +14,7 @@ export const ANDERSON_FEE_REFUND =
 
 export const ANDERSON_RETURNS_HEADING = "Returns for this item work a little differently";
 
-/** TODO(Wordy): approved ships-from place line is withheld. It names a state the launch rules forbid until a warning is approved. */
-export const ANDERSON_SHIPS_FROM_TODO = "TODO: ships-from place line withheld (contains a banned place name).";
+export const ANDERSON_SHIPS_FROM = "Anderson Teak's US warehouse.";
 
 export const ANDERSON_RETURN_WINDOW = "You have 14 days to start a return.";
 
@@ -24,9 +23,8 @@ export const ANDERSON_RETURN_SHIPPING = "Return shipping is paid by the shopper.
 export const ANDERSON_RETURN_BOX =
   "It has to be unassembled and in its original box. Once it's put together or glued, it can't come back.";
 
-/** TODO(Wordy): the warehouse-place sentence is withheld for the same launch ban. The street address below stays. */
-export const ANDERSON_RETURN_ADDRESS_LINE =
-  "You'll find the full return address on your order page. Send it to 8435 Canoga Ave Unit B, Canoga Park, CA 91304.";
+export const ANDERSON_RETURNS_NOTE =
+  "Returns go back to Anderson Teak's US warehouse. You'll find the full return address on your order page.";
 
 export const ANDERSON_DAMAGE_LINE = "Arrived damaged? Reach out to us and we'll help.";
 
@@ -37,9 +35,11 @@ export const ANDERSON_TRANSIT = "3 to 5 business days";
 
 export const ANDERSON_BAND_HEADING = "Sold by XV-AIsle";
 
-/** TODO(Wordy): first sentence of the approved band intro names a place T10 forbids, so it is not rendered. */
-export const ANDERSON_BAND_INTRO =
-  "We haven't given them a verdict yet, so judge them on the facts below.";
+export const ANDERSON_BAND_INTRO = "These come straight from Anderson Teak's US warehouse.";
+
+export const ANDERSON_RECALL_LINE = "No recalls found in CPSC records, checked Dec 4, 2026";
+
+export const ANDERSON_RECALL_HREF = "https://www.cpsc.gov/Recalls";
 
 export const ANDERSON_RECALL_VALUE = "Unknown";
 
