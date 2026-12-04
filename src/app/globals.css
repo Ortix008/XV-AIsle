@@ -4397,6 +4397,20 @@ html.brand-font .hero-aisle h1 {
 .ap-benefits, .ap-returns ul { display: grid; gap: 8px; padding-left: 18px; }
 .ap-safety { font-weight: 600; }
 .ap-checkout { display: grid; gap: 12px; margin-top: 16px; }
+.ap-closed-panel {
+  margin-top: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--em-line);
+  border-radius: 12px;
+}
+.ap-closed,
+.ap-closed-mail { margin: 0; }
+.ap-closed-mail {
+  display: flex;
+  align-items: center;
+}
+.ap-closed-mail .tap-target { white-space: nowrap; }
 .ap-qty, .ap-ship label { display: grid; gap: 4px; }
 .ap-qty-input, .ap-ship input {
   min-height: var(--tap);
@@ -4452,11 +4466,14 @@ html.brand-font .hero-aisle h1 {
   .ap-intro { grid-template-columns: 1.15fr 0.85fr; gap: 32px; padding: 48px; }
   .ap-intro h1, .ap-product h1, .ap-product-page h1 { font-size: 48px; line-height: 56px; }
   .ap-product-page, .ap-shell { padding: 24px; }
-  .ap-product-details > * { order: 3; }
-  .ap-product-details .ap-checkout { order: 2; }
+  .ap-product-details > * { order: 5; }
   .ap-product-details .ap-chip-row,
   .ap-product-details > h1,
   .ap-product-details > .ap-price { order: 1; }
+  .ap-product-details .ap-checkout { order: 2; }
+  .ap-product-details .ap-facts { order: 3; }
+  /* Column gap is 16px, so 8px more puts 24px under the size line. */
+  .ap-product-details .ap-closed-panel { order: 4; margin-top: 8px; }
   .ap-chips { grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   .ap-verdict, .ap-teak { padding: 24px; }
   .ap-grid { gap: 24px; }

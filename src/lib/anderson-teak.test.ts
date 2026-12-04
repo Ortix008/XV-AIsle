@@ -17,6 +17,7 @@ import {
 import { AndersonProduct } from "../components/anderson-product";
 import { TeakCheckout } from "../components/teak-checkout";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
+import { QA_TEST_BANNER } from "./shelf-copy";
 
 const BANNED = ["Prop 65", "California", "WARNING", "cancer", "reproductive"];
 
@@ -108,7 +109,7 @@ describe("SHOW_PRICES", () => {
 });
 
 describe("closed checkout mailto", () => {
-  it("gives the email link the tap-target class", () => {
+  it("hides the test banner and shows the closed panel with a tap-target email", () => {
     const html = renderToStaticMarkup(
       createElement(TeakCheckout, {
         productId: "KC-033",
@@ -117,7 +118,23 @@ describe("closed checkout mailto", () => {
         supportEmail: "support@example.test",
       }),
     );
-    assert.match(html, /<a class="tap-target" href="mailto:support@example.test">/);
+    assert.equal(html.includes(QA_TEST_BANNER), false);
+    assert.match(html, /class="ap-checkout ap-closed-panel"/);
+    assert.match(html, /Email us at/);
+    assert.ok(html.includes('class="tap-target" href="mailto:support@example.test"'));
+  });
+
+  it("shows the test banner when checkout is open", () => {
+    const html = renderToStaticMarkup(
+      createElement(TeakCheckout, {
+        productId: "KC-033",
+        closed: false,
+        closedLine: ANDERSON_CHECKOUT_CLOSED_LINE,
+        supportEmail: "support@example.test",
+      }),
+    );
+    assert.equal(html.includes(QA_TEST_BANNER), true);
+    assert.equal(html.includes("ap-closed-panel"), false);
   });
 });
 

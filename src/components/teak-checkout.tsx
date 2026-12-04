@@ -63,12 +63,9 @@ export function TeakCheckout({
   if (closed) {
     const [before, after] = closedLine.split("{SUPPORT_EMAIL}");
     return (
-      <form className="ap-checkout">
-        <p className="status-chip qa-test-band" role="status">
-          {QA_TEST_BANNER}
-        </p>
-        <p className="ap-closed">
-          {before}
+      <form className="ap-checkout ap-closed-panel">
+        <p className="ap-closed">{before.trimEnd()}</p>
+        <p className="ap-closed-mail">
           <a className="tap-target" href={`mailto:${supportEmail}`}>
             {supportEmail}
           </a>
