@@ -16,6 +16,21 @@ export const ANDERSON_RETURNS_HEADING = "Returns for this item work a little dif
 
 export const ANDERSON_SHIPS_FROM = "Anderson Teak's US warehouse.";
 
+export const DELIVERY_HEADING = "Delivery estimate";
+
+export const DELIVERY_SHIPS_FROM = "Ships from Anderson Teak's US warehouse.";
+
+export const DELIVERY_ESTIMATE_NOTE = "These are estimates, so we can't promise a specific day.";
+
+export const DELIVERY_TRACKING = "We'll email you tracking when it ships.";
+
+export const DELIVERY_HOLIDAY =
+  "Orders placed Dec 24 to 28 or Dec 31 to Jan 4 ship later, once the warehouse reopens.";
+
+export function deliveryLeadLine(leadBusinessDays: number) {
+  return `Leaves the warehouse in about ${leadBusinessDays} business days, then takes 3 to 5 business days to reach you.`;
+}
+
 export const ANDERSON_RETURN_WINDOW = "You have 14 days to start a return.";
 
 export const ANDERSON_RETURN_SHIPPING = "Return shipping is paid by the shopper.";

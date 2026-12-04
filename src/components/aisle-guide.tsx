@@ -1,6 +1,7 @@
 /* Local SVG and self-hosted webp. next/image would rewrite sizes we already set. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
 import {
   AMAZON_BUTTON,
@@ -124,7 +125,7 @@ export function TeakCard({ sku }: { sku: AndersonSku }) {
         <img
           src={sku.image.src}
           srcSet={sku.image.srcSet}
-          sizes="(min-width: 1280px) 360px, 100vw"
+          sizes="(min-width: 1280px) 360px, 100%"
           alt={sku.image.alt}
           width={sku.image.width}
           height={sku.image.height}
@@ -146,7 +147,7 @@ export function TeakCard({ sku }: { sku: AndersonSku }) {
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>
-      <ul className="ap-benefits">
+      <ul className="ap-benefit-rows">
         {sku.benefits.map((line) => (
           <li key={line}>{line}</li>
         ))}
@@ -166,7 +167,10 @@ export function TeakCard({ sku }: { sku: AndersonSku }) {
         <div>
           <dt>Recall check</dt>
           <dd>
-            {ANDERSON_RECALL_LINE} <a href={ANDERSON_RECALL_HREF}>{ANDERSON_RECALL_HREF}</a>
+            {ANDERSON_RECALL_LINE}{" "}
+            <a className="ap-cpsc" href={ANDERSON_RECALL_HREF}>
+              View CPSC search
+            </a>
           </dd>
         </div>
       </dl>
@@ -198,7 +202,7 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
   const picks = slug === "kitchen" ? KITCHEN_GUIDE_PICKS : HOLIDAY_GUIDE_PICKS;
   const heading = slug === "kitchen" ? KITCHEN_PICKS_HEADING : HOLIDAY_PICKS_HEADING;
   return (
-    <article className="ap-page">
+    <article className="ap-page ap-shell">
       <section className="ap-intro">
         <div className="ap-intro-copy">
           <p className="ap-eyebrow">
@@ -224,7 +228,7 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
             ))}
           </ol>
           <p className="ap-help">{GUIDE_BUDGET_HELP}</p>
-          <p className="ap-fallback">{GUIDE_FALLBACK.replaceAll("{SUPPORT_EMAIL}", supportAddress())}</p>
+          {slug === "kitchen" ? <GuideReply fallback={GUIDE_FALLBACK.replaceAll("{SUPPORT_EMAIL}", supportAddress())} /> : null}
         </div>
         <div className="ap-flow" aria-hidden="true">
           <img src="/aisle-pages/aisle-flow.svg" alt="" width={560} height={320} />
@@ -256,7 +260,7 @@ export function AndersonShelf() {
   const groups = ["Kitchen", "Home & Gifts", "Office", "Patio"] as const;
   const skus = visibleAndersonSkus();
   return (
-    <article className="ap-page">
+    <article className="ap-page ap-shell">
       <section className="ap-band" aria-labelledby="anderson-shelf">
         <h2 id="anderson-shelf">{ANDERSON_BAND_HEADING}</h2>
         <p className="ap-band-intro">{ANDERSON_BAND_INTRO}</p>
