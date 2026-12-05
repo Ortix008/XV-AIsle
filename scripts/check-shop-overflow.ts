@@ -97,31 +97,46 @@ function browserBin() {
   return "google-chrome";
 }
 
-const chrome = spawn(
-  browserBin(),
-  [
-    "--headless=new",
-    "--no-sandbox",
-    "--disable-gpu",
-    "--disable-dev-shm-usage",
-    `--remote-debugging-port=${debugPort}`,
-    "--window-size=390,844",
-    "about:blank",
-  ],
-  { stdio: ["ignore", "ignore", "pipe"], detached: true },
-);
-children.push(chrome);
+let chromeLog = "";
+const chromeBin = browserBin();
+const chromeArgs = [
+  "--headless=new",
+  "--no-sandbox",
+  "--disable-gpu",
+  "--disable-dev-shm-usage",
+  "--no-first-run",
+  "--disable-extensions",
+  "--remote-allow-origins=*",
+  "--remote-debugging-address=127.0.0.1",
+  `--remote-debugging-port=${debugPort}`,
+  "--window-size=390,844",
+  "about:blank",
+];
+
+function startChrome() {
+  const child = spawn(chromeBin, chromeArgs, { stdio: ["ignore", "ignore", "pipe"], detached: true });
+  child.stderr?.on("data", (chunk: Buffer) => {
+    chromeLog = `${chromeLog}${chunk.toString()}`.slice(-2000);
+  });
+  child.on("exit", (code) => {
+    chromeLog = `${chromeLog}\nchrome exited ${code ?? "unknown"}`.slice(-2000);
+  });
+  children.push(child);
+  return child;
+}
+
+let chrome = startChrome();
 
 async function ready(url: string) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
       if (response.ok || response.status === 404) return;
     } catch {
-      await delay(250);
+      await delay(500);
     }
   }
-  throw new Error(`nothing answered ${url}\n${serverLog}`);
+  throw new Error(`nothing answered ${url}\n${serverLog}\n${chromeLog}`);
 }
 
 type Cdp = { send: (method: string, params?: object) => Promise<unknown>; close: () => void };
@@ -191,7 +206,13 @@ async function measure(path: string) {
 
 try {
   await ready(`http://127.0.0.1:${port}/shop/KC-033`);
-  await ready(`http://127.0.0.1:${debugPort}/json/version`);
+  try {
+    await ready(`http://127.0.0.1:${debugPort}/json/version`);
+  } catch {
+    chrome.kill("SIGKILL");
+    chrome = startChrome();
+    await ready(`http://127.0.0.1:${debugPort}/json/version`);
+  }
   for (const path of ["/shop/KC-033", "/shop/overflow-pan"]) {
     const page = await measure(path);
     if (page.title.includes("404") || page.scroll === 0) throw new Error(`${path} did not render`);
