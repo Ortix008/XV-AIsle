@@ -115,11 +115,30 @@ Approved by Genie, Dec 5 2026. Wordy v1.6.
 
 At a glance, on the shelf cards: Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
 
-Returns notes, as two bullets: You pay return shipping, and the original delivery cost comes out of your refund. Tax is refunded in full.
+On each of the 12 Anderson product pages the Returns box is these lines, in order, and no other bullet:
 
-Defined at `src/lib/anderson-teak.ts` as `ANDERSON_FEE_GLANCE`, `ANDERSON_DELIVERY_REFUND`, and `ANDERSON_TAX_REFUND`. The glance line renders on shelf cards at `src/components/aisle-guide.tsx`. The two bullets render on the product page and the returns section at `src/components/anderson-product.tsx`.
+1. Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
+2. Tax is refunded in full.
+3. Arrived damaged? Reach out to us and we'll help.
+4. Once it's put together or glued, it can't come back.
+5. You have 14 days to start a return.
+6. Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.
 
-Approved by Genie, Dec 4 2026. Wordy v1.5.
+The sentence "You pay return shipping, and the original delivery cost comes out of your refund." appears only inside line 1.
+
+Defined at `src/lib/anderson-teak.ts` (`ANDERSON_FEE_GLANCE`, `ANDERSON_TAX_REFUND`, `ANDERSON_DAMAGE_LINE`, `ANDERSON_RETURN_WINDOW`, `ANDERSON_RETURNS_NOTE`) and `src/lib/anderson-copy.ts` (`ANDERSON_RETURN_BOX`). The glance line also renders on shelf cards at `src/components/aisle-guide.tsx`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.5, v1.8, and v1.9.
+
+## Locked price
+
+Exact text: Not available yet
+
+Shown in the price slot when an Anderson item has no shipping amount, including when `SHOW_PRICES=1`.
+
+Defined at `src/lib/anderson-copy.ts` as `PRICE_NOT_AVAILABLE`.
+
+Approved by Genie, Dec 5 2026.
 
 ## Anderson tracking (no day count)
 
@@ -130,6 +149,14 @@ The 12 /shop Anderson pages: Tracking is emailed as soon as it ships.
 Defined at `src/lib/anderson-copy.ts` as `ANDERSON_ORDER_TRACKING` and `ANDERSON_SHOP_TRACKING`. The aisle product pages keep the Delivery estimate block.
 
 Approved by Genie, Dec 5 2026. Wordy v1.7.
+
+## Anderson box note
+
+Exact text: Once it's put together or glued, it can't come back.
+
+Defined at `src/lib/anderson-copy.ts` as `ANDERSON_RETURN_BOX`. The glance line stays as written above.
+
+Approved by Genie, Dec 5 2026. Wordy v1.8.
 
 ## Error boundary
 

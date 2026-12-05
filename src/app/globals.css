@@ -2796,6 +2796,7 @@ button.contact-submit {
 
 .product-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 1216px;
   margin-inline: auto;
   gap: 32px;
@@ -2807,16 +2808,20 @@ button.contact-submit {
   border-radius: 12px;
 }
 
+.product-photo,
+.product-copy {
+  min-width: 0;
+}
+
 .product-copy {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-width: 0;
 }
 
 .product-crumb {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -2827,7 +2832,7 @@ button.contact-submit {
   font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .product-crumb a,
@@ -2837,7 +2842,7 @@ button.contact-submit {
   min-height: 44px;
   min-width: 0;
   color: inherit;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .product-crumb-shop {
@@ -2955,6 +2960,21 @@ button.contact-submit {
 .product-qty {
   width: 88px;
   height: 48px;
+}
+
+.product-page .product-qty:disabled,
+.product-pay:disabled,
+.ap-buy:disabled {
+  height: 48px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--em-line);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.product-page .policy-links {
+  overflow-wrap: anywhere;
 }
 
 .product-fields {

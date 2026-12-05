@@ -18,7 +18,8 @@ import { aisleBySlug, aisleByTitle } from "@/lib/aisles";
 import { nightWorldBySlug, nightWorldByTitle, nightWorldForListing, nightWorldVars } from "@/lib/night-worlds";
 import { RETURN_WINDOW_DAYS } from "@/lib/policies";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
-import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { checkoutGate } from "@/lib/checkout-gate";
 import { productIsPackshot } from "@/lib/shop-packshot";
 
 export type ProductListing = {
@@ -78,6 +79,7 @@ export function ProductBuy({
   nameUsSupplier,
   stock,
   showPrices = false,
+  locked = false,
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -89,6 +91,7 @@ export function ProductBuy({
   nameUsSupplier?: boolean;
   stock?: { unitsLeft: number | null; variants: ProductVariantChoice[] };
   showPrices?: boolean;
+  locked?: boolean;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -119,9 +122,9 @@ export function ProductBuy({
   const worldStyle = world ? (nightWorldVars(world) as CSSProperties) : undefined;
   const aisleCrumb = productAisleCrumb(listing);
   const shipping = shipWindow ?? productShipLine(listing);
-  const buyClosed = shopperCheckoutRefused();
-  const coming = !held && !soldOut && (unconfirmed || !pricesOn);
-  const blocked = held || unconfirmed || soldOut || !pricesOn || buyClosed;
+  const buyClosed = checkoutGate.refused();
+  const coming = !held && !soldOut && !locked && (unconfirmed || !pricesOn);
+  const blocked = held || unconfirmed || soldOut || locked || !pricesOn || buyClosed;
   const namePlace = nameUsSupplier ?? shopperMayNameUsSupplier(listing);
 
   useEffect(() => {
@@ -130,7 +133,7 @@ export function ProductBuy({
 
   async function checkout(event: FormEvent) {
     event.preventDefault();
-    if (held || unconfirmed || soldOut || !pricesOn || buyClosed) return;
+    if (held || unconfirmed || soldOut || locked || !pricesOn || buyClosed) return;
     if (!details) {
       setPending(true);
       setError(null);
@@ -225,9 +228,13 @@ export function ProductBuy({
         <p className="product-sku">{listing.sku}</p>
         {listing.brand ? <p className="product-brand">{listing.brand}</p> : null}
         <h1 className="product-title">{listing.title}</h1>
-        {pricesOn || listing.sample ? (
+        {pricesOn || listing.sample || locked ? (
           <div className="product-price-row">
-            {pricesOn && listing.priceCents != null ? <p className="product-price">{money(listing.priceCents / 100)}</p> : null}
+            {locked ? (
+              <p className="product-price">{PRICE_NOT_AVAILABLE}</p>
+            ) : pricesOn && listing.priceCents != null ? (
+              <p className="product-price">{money(listing.priceCents / 100)}</p>
+            ) : null}
             {listing.sample ? <span className="product-sample">Sample</span> : null}
           </div>
         ) : null}
@@ -260,6 +267,8 @@ export function ProductBuy({
                   min={1}
                   max={maxQty}
                   value={qtyShown}
+                  disabled={blocked}
+                  aria-disabled={blocked}
                   onChange={(event) => setQty(Number(event.target.value))}
                 />
               </label>
@@ -278,6 +287,10 @@ export function ProductBuy({
             ) : soldOut ? (
               <button type="button" className="sample-hold" disabled aria-disabled="true">
                 {SOLD_OUT_LABEL}
+              </button>
+            ) : locked ? (
+              <button type="button" className="product-pay" disabled aria-disabled="true">
+                Continue to checkout
               </button>
             ) : buyClosed || details ? null : (
               <Button type="submit" className="product-pay" disabled={pending}>

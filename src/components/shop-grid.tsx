@@ -10,6 +10,7 @@ import { aisleCardArt } from "@/lib/art";
 import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { nightWorlds, nightWorldVars, type NightWorld } from "@/lib/night-worlds";
+import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { productIsPackshot } from "@/lib/shop-packshot";
@@ -18,6 +19,7 @@ export type ShopCard = {
   productId: string;
   title: string;
   priceCents?: number;
+  priceUnavailable?: boolean;
   image: string;
   supplierName?: string;
   supplierOrigin?: string;
@@ -50,7 +52,11 @@ export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCar
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}
       <h3 className="shop-card-title">{listing.title}</h3>
       <p className="shop-card-price">
-        {shopCardShowsPrice(listing.priceCents, showPrices) ? money((listing.priceCents ?? 0) / 100) : SHOP_CARD_STATUS}
+        {listing.priceUnavailable
+          ? PRICE_NOT_AVAILABLE
+          : shopCardShowsPrice(listing.priceCents, showPrices)
+            ? money((listing.priceCents ?? 0) / 100)
+            : SHOP_CARD_STATUS}
       </p>
       {listing.soldOut ? <p className="shop-card-price">{SOLD_OUT_LABEL}</p> : null}
     </div>
@@ -274,6 +280,11 @@ export function ShopGrid({
                   loading={catalog && index < 3 ? "eager" : "lazy"}
                 />
                 <ShopCardCopy listing={listing} showPrices={pricesOn} />
+                {listing.priceUnavailable ? (
+                  <button type="button" className="product-pay" disabled aria-disabled="true">
+                    Continue to checkout
+                  </button>
+                ) : null}
               </Link>
             </Reveal>
           );

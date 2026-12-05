@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import { TeakCheckout } from "@/components/teak-checkout";
-import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { checkoutGate } from "@/lib/checkout-gate";
+import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { showShopPrices } from "@/lib/shop-prices";
 import { supportAddress } from "@/lib/signup-copy";
 import {
@@ -54,7 +56,8 @@ export function AndersonProduct({
   showPrices?: boolean;
 }) {
   const orderable = sku.shippingCents != null;
-  const pricesOn = showPrices && orderable;
+  const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
+  const locked = showPrices && !orderable;
   const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn)).replace(/</g, "\\u003c");
   return (
     <article className="ap-product-page">
@@ -78,7 +81,7 @@ export function AndersonProduct({
           <p className="ap-sku">{sku.sku}</p>
         </div>
         <h1>{sku.name}</h1>
-        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
+        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="ap-price">{PRICE_NOT_AVAILABLE}</p> : null}
         {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
@@ -100,16 +103,18 @@ export function AndersonProduct({
             <li>{ANDERSON_RETURNS_NOTE}</li>
           </ul>
         </section>
-        <section className="ap-terms">
-          <h2>{DELIVERY_HEADING}</h2>
-          <ul>
-            <li>{DELIVERY_SHIPS_FROM}</li>
-            <li>{deliveryLeadLine(sku.leadBusinessDays)}</li>
-            <li>{DELIVERY_ESTIMATE_NOTE}</li>
-            <li>{DELIVERY_TRACKING}</li>
-            <li>{DELIVERY_HOLIDAY}</li>
-          </ul>
-        </section>
+        {typeof sku.leadBusinessDays === "number" ? (
+          <section className="ap-terms">
+            <h2>{DELIVERY_HEADING}</h2>
+            <ul>
+              <li>{DELIVERY_SHIPS_FROM}</li>
+              <li>{deliveryLeadLine(sku.leadBusinessDays)}</li>
+              <li>{DELIVERY_ESTIMATE_NOTE}</li>
+              <li>{DELIVERY_TRACKING}</li>
+              <li>{DELIVERY_HOLIDAY}</li>
+            </ul>
+          </section>
+        ) : null}
         <dl className="ap-receipt">
           <div>
             <dt>Recall check</dt>
@@ -123,7 +128,7 @@ export function AndersonProduct({
         </dl>
         <TeakCheckout
           productId={sku.sku}
-          closed={shopperCheckoutRefused()}
+          closed={checkoutGate.refused()}
           closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
           supportEmail={supportAddress()}
           canOrder={orderable}

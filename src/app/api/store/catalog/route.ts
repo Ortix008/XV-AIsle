@@ -8,7 +8,8 @@ import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
-import { shopperPriceView, showShopPrices } from "@/lib/shop-prices";
+import { shopperMaySeePrice } from "@/lib/server/price-visibility";
+import { showShopPrices } from "@/lib/shop-prices";
 
 export function GET() {
   ensureStarterShelf();
@@ -21,11 +22,11 @@ export function GET() {
   const pricesOn = showShopPrices();
   const products = listings.map((listing) => {
     const page = publicListing(listing, isSampleListing(listing));
-    return shopperPriceView({
+    return {
       id: page.productId,
       title: page.title,
       description: page.description,
-      ...(pricesOn ? { price: (page.priceCents / 100).toFixed(2), currency: "USD" } : {}),
+      ...(shopperMaySeePrice(page.productId, pricesOn) ? { price: (page.priceCents / 100).toFixed(2), currency: "USD" } : {}),
       link: `${origin}/shop/${page.productId}`,
       image: page.image ? `${origin}${page.image}` : "",
       availability:
@@ -34,7 +35,7 @@ export function GET() {
           : "in stock",
       brand: page.supplierName,
       shelf: page.shelf,
-    });
+    };
   });
   return Response.json({
     domain: STORE_HOST,

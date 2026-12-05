@@ -1,0 +1,170 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const port = 4391;
+const debugPort = 9333;
+const width = 390;
+const dbPath = join(mkdtempSync(join(tmpdir(), "xv-overflow-")), "store.sqlite");
+process.env.DATABASE_PATH = dbPath;
+delete process.env.DEMO_SEED;
+
+async function main() {
+const { getDb } = await import("../src/lib/server/db");
+getDb();
+const account = getDb().prepare("SELECT id FROM accounts LIMIT 1").get() as { id: string } | undefined;
+if (!account) throw new Error("the overflow check has no store account");
+getDb()
+  .prepare(
+    `INSERT INTO listings (
+       product_id, account_id, sku, title, description, price_cents, image,
+       supplier_name, supplier_origin, ship_days_min, ship_days_max, published,
+       hidden_from_shop, kind, ships_from, supplier_us_confirmed
+     ) VALUES (
+       'overflow-pan', ?, 'PAN', 'Overflow pan', 'A pan for the width check.', 2000, '/anderson/KC-033-800.webp',
+       'Northwharf Goods', 'United States', 2, 4, 1,
+       0, 'single', 'United States', 1
+     )`,
+  )
+  .run(account.id);
+
+const children: ChildProcess[] = [];
+
+function stop() {
+  for (const child of children) child.kill("SIGTERM");
+}
+
+let serverLog = "";
+const server = spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(port)], {
+  cwd: process.cwd(),
+  env: { ...process.env, DATABASE_PATH: dbPath, NEXT_TELEMETRY_DISABLED: "1" },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+server.stdout?.on("data", (chunk: Buffer) => {
+  serverLog = `${serverLog}${chunk.toString()}`.slice(-2000);
+});
+server.stderr?.on("data", (chunk: Buffer) => {
+  serverLog = `${serverLog}${chunk.toString()}`.slice(-2000);
+});
+children.push(server);
+
+const chrome = spawn(
+  "google-chrome",
+  [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    `--remote-debugging-port=${debugPort}`,
+    "--window-size=390,844",
+    "about:blank",
+  ],
+  { stdio: ["ignore", "ignore", "pipe"] },
+);
+children.push(chrome);
+
+async function ready(url: string) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      const response = await fetch(url);
+      if (response.ok || response.status === 404) return;
+    } catch {
+      await delay(250);
+    }
+  }
+  throw new Error(`nothing answered ${url}\n${serverLog}`);
+}
+
+type Cdp = { send: (method: string, params?: object) => Promise<unknown>; close: () => void };
+
+function connect(url: string): Promise<Cdp> {
+  const ws = new WebSocket(url);
+  let next = 0;
+  const waiters = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  return new Promise((resolve, reject) => {
+    ws.addEventListener("open", () => {
+      resolve({
+        send(method, params) {
+          const id = ++next;
+          ws.send(JSON.stringify({ id, method, params }));
+          return new Promise((done, fail) => waiters.set(id, { resolve: done, reject: fail }));
+        },
+        close() {
+          ws.close();
+        },
+      });
+    });
+    ws.addEventListener("message", (event) => {
+      const message = JSON.parse(String(event.data)) as { id?: number; result?: unknown; error?: { message: string } };
+      if (message.id == null) return;
+      const waiter = waiters.get(message.id);
+      if (!waiter) return;
+      waiters.delete(message.id);
+      if (message.error) waiter.reject(new Error(message.error.message));
+      else waiter.resolve(message.result);
+    });
+    ws.addEventListener("error", () => reject(new Error("chrome debugging socket failed")));
+  });
+}
+
+async function measure(path: string) {
+  const created = (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(`http://127.0.0.1:${port}${path}`)}`, {
+    method: "PUT",
+  }).then((response) => response.json())) as { webSocketDebuggerUrl: string };
+  const cdp = await connect(created.webSocketDebuggerUrl);
+  await cdp.send("Page.enable");
+  await cdp.send("Runtime.enable");
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}${path}` });
+  await delay(800);
+  const result = (await cdp.send("Runtime.evaluate", {
+    returnByValue: true,
+    expression: `(() => {
+      const limit = ${width};
+      const bad = [];
+      for (const el of document.querySelectorAll("*")) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 && box.height === 0) continue;
+        if (box.right > limit + 0.5) bad.push((el.className && String(el.className)) || el.tagName);
+      }
+      return { scroll: document.documentElement.scrollWidth, bad: bad.slice(0, 6), count: bad.length, title: document.title };
+    })()`,
+  })) as { result: { value: { scroll: number; bad: string[]; count: number; title: string } } };
+  cdp.close();
+  return result.result.value;
+}
+
+try {
+  await ready(`http://127.0.0.1:${port}/shop/KC-033`);
+  await ready(`http://127.0.0.1:${debugPort}/json/version`);
+  for (const path of ["/shop/KC-033", "/shop/overflow-pan"]) {
+    const page = await measure(path);
+    if (page.title.includes("404") || page.scroll === 0) throw new Error(`${path} did not render`);
+    if (page.scroll > width || page.count > 0) {
+      throw new Error(`${path} overflows 390 (scroll ${page.scroll}, ${page.count} elements: ${page.bad.join(", ")})`);
+    }
+    console.log(`${path} fits in 390`);
+  }
+  console.log("shop overflow check ok");
+} finally {
+  stop();
+}
+}
+
+main()
+  .then(() => {
+    stop();
+    process.exit(0);
+  })
+  .catch((error: unknown) => {
+    stop();
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });

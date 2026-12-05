@@ -42,7 +42,7 @@ test("an unchecked condition is ineligible and recorded tax is quoted in full", 
     0,
   );
   assert.deepEqual(refused, { error: ANDERSON_RETURN_BOX });
-  assert.match(ANDERSON_RETURN_BOX, /unassembled and in its original box/);
+  assert.equal(ANDERSON_RETURN_BOX, "Once it's put together or glued, it can't come back.");
 
   const quoted = quoteReturnRefund(
     [

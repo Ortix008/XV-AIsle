@@ -81,6 +81,9 @@ export function TeakCheckout({
     return (
       <form className="ap-checkout ap-closed-panel">
         <p className="ap-closed">{TEAK_NOT_ORDERABLE}</p>
+        <button type="button" className="ap-buy" disabled aria-disabled="true">
+          {ADD_TO_CART_LABEL}
+        </button>
       </form>
     );
   }

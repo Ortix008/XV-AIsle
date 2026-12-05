@@ -82,8 +82,8 @@ export type AndersonSku = {
   mapCents: number;
   weightLb: number;
   dimensions: string;
-  /** Warehouse handling, in business days. Transit is separate. */
-  leadBusinessDays: number;
+  /** Warehouse handling, in business days. Transit is separate. Null hides the Delivery block. */
+  leadBusinessDays: number | null;
   manufacturedWood: boolean;
   image: { src: string; srcSet: string; width: number; height: number; alt: string };
   hook: string;

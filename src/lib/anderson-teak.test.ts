@@ -84,6 +84,42 @@ describe("Anderson public copy rules", () => {
   });
 });
 
+describe("delivery leads", () => {
+  const leads: Record<string, number> = {
+    "KC-033": 2,
+    "CT-4320": 2,
+    "TVL-059": 2,
+    "WDH-047": 2,
+    "SPA-5050": 3,
+    "SPA-6161": 3,
+    "LS-024": 5,
+    "SPA-3120": 5,
+    "TB-020MS": 5,
+    "DS-3026": 5,
+    "TBF-5080R": 5,
+    "PL-001": 5,
+  };
+
+  it("matches the approved lead for every visible SKU", () => {
+    const visible = visibleAndersonSkus();
+    assert.equal(visible.length, 12);
+    for (const sku of visible) {
+      assert.equal(sku.leadBusinessDays, leads[sku.sku], sku.sku);
+    }
+  });
+
+  it("hides the delivery block when the lead is missing", () => {
+    const sku = visibleAndersonSkus().find((item) => item.sku === "TVL-059");
+    assert.ok(sku);
+    const html = renderToStaticMarkup(
+      createElement(AndersonProduct, { sku: { ...sku, leadBusinessDays: null }, origin: "http://127.0.0.1" }),
+    );
+    assert.equal(html.includes("Delivery estimate"), false);
+    assert.equal(html.includes("{LEAD}"), false);
+    assert.equal(html.includes("Leaves the warehouse"), false);
+  });
+});
+
 describe("TVL-059 product page", () => {
   it("includes the 154 lb top and never 206", () => {
     const sku = visibleAndersonSkus().find((item) => item.sku === "TVL-059");
@@ -97,10 +133,20 @@ describe("TVL-059 product page", () => {
     assert.equal(html.includes("Return shipping is paid by the shopper."), false);
     const fee = "You pay return shipping, and the original delivery cost comes out of your refund.";
     assert.equal(html.split(fee).length - 1, 1);
-    const feeAt = html.indexOf(fee);
-    const taxAt = html.indexOf("Tax is refunded in full.");
-    const damageAt = html.indexOf("Arrived damaged?");
-    assert.equal(feeAt < taxAt && taxAt < damageAt, true);
+    const lines = [
+      "Returns on this item must be unassembled and in the original box.",
+      "Tax is refunded in full.",
+      "Arrived damaged? Reach out to us and we'll help.",
+      "Once it's put together or glued, it can't come back.",
+      "You have 14 days to start a return.",
+      "Returns go back to Anderson Teak's US warehouse.",
+    ];
+    let cursor = -1;
+    for (const line of lines) {
+      const at = html.indexOf(line);
+      assert.equal(at > cursor, true, line);
+      cursor = at;
+    }
     assert.equal(html.includes("206"), false);
     const sizeLine = `${sku.dimensions} · ${sku.weightLb} lb`;
     assert.equal(html.split(sizeLine).length - 1, 1);

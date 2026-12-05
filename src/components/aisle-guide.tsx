@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
+import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { showShopPrices } from "@/lib/shop-prices";
 import {
   AMAZON_BUTTON,
@@ -119,6 +121,8 @@ export function VerdictCard({ pick }: { pick: GuidePick }) {
 }
 
 export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: AndersonSku; showPrices?: boolean }) {
+  const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
+  const locked = showPrices && !pricesOn;
   return (
     <article className={sku.manufacturedWood ? "ap-teak ap-wood" : "ap-teak"} aria-labelledby={`teak-${sku.sku}`}>
       <div className="ap-plate">
@@ -143,7 +147,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
       <h3 id={`teak-${sku.sku}`} className="ap-name">
         <Link href={andersonProductPath(sku.sku)}>{sku.name}</Link>
       </h3>
-      {showPrices ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
+      {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="ap-price">{PRICE_NOT_AVAILABLE}</p> : null}
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>
@@ -153,7 +157,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
         ))}
       </ul>
       <div className="ap-terms">
-        <p>{deliveryEstimate(sku.leadBusinessDays)}</p>
+        {typeof sku.leadBusinessDays === "number" ? <p>{deliveryEstimate(sku.leadBusinessDays)}</p> : null}
         <p>{ANDERSON_HOLIDAY_NOTE}</p>
         <p>{ANDERSON_FEE_GLANCE}</p>
         <p>{ANDERSON_RETURN_WINDOW}</p>
@@ -177,7 +181,11 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
         <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
           Add to cart
         </Link>
-      ) : null}
+      ) : (
+        <button type="button" className="ap-buy" disabled aria-disabled="true">
+          Add to cart
+        </button>
+      )}
     </article>
   );
 }
