@@ -7,10 +7,12 @@
 export const ANDERSON_SELLER_LINE = "Sold by XV-AIsle · Ships from Anderson Teak";
 
 export const ANDERSON_FEE_GLANCE =
-  "Returns on this item have a restocking fee of 15 percent of the item price, and it must be unassembled and in its original box.";
+  "Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.";
 
-export const ANDERSON_FEE_REFUND =
-  "A restocking fee of 15 percent of the item price comes out of your refund. Tax is refunded in full.";
+export const ANDERSON_DELIVERY_REFUND =
+  "You pay return shipping, and the original delivery cost comes out of your refund.";
+
+export const ANDERSON_TAX_REFUND = "Tax is refunded in full.";
 
 export const ANDERSON_RETURNS_HEADING = "Returns for this item work a little differently";
 

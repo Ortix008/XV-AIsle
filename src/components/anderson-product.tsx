@@ -6,7 +6,8 @@ import { supportAddress } from "@/lib/signup-copy";
 import {
   ANDERSON_CHECKOUT_CLOSED_LINE,
   ANDERSON_DAMAGE_LINE,
-  ANDERSON_FEE_REFUND,
+  ANDERSON_DELIVERY_REFUND,
+  ANDERSON_TAX_REFUND,
   ANDERSON_RECALL_HREF,
   ANDERSON_RECALL_LINE,
   ANDERSON_RETURN_BOX,
@@ -33,7 +34,8 @@ export function AndersonReturns() {
       <ul>
         <li>{ANDERSON_RETURN_WINDOW}</li>
         <li>{ANDERSON_RETURN_SHIPPING}</li>
-        <li>{ANDERSON_FEE_REFUND}</li>
+        <li>{ANDERSON_DELIVERY_REFUND}</li>
+        <li>{ANDERSON_TAX_REFUND}</li>
         <li>{ANDERSON_RETURN_BOX}</li>
         <li>{ANDERSON_RETURNS_NOTE}</li>
         <li>{ANDERSON_DAMAGE_LINE}</li>
@@ -87,7 +89,8 @@ export function AndersonProduct({
         <section className="ap-terms">
           <h2>{ANDERSON_RETURNS_HEADING}</h2>
           <ul>
-            <li>{ANDERSON_FEE_REFUND}</li>
+            <li>{ANDERSON_DELIVERY_REFUND}</li>
+            <li>{ANDERSON_TAX_REFUND}</li>
             <li>{ANDERSON_RETURN_BOX}</li>
             <li>{ANDERSON_RETURN_WINDOW}</li>
             <li>{ANDERSON_RETURN_SHIPPING}</li>

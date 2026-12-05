@@ -1,22 +1,92 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { quoteReturnRefund } from "./anderson-refund";
 
 const DAY = 24 * 60 * 60 * 1000;
 const delivered = Date.UTC(2026, 11, 1);
 
-test("Anderson return within 14 days, unassembled and boxed, refunds 85 percent", () => {
+test("a deduction for original delivery comes out of items plus tax", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 10000,
+        taxCents: 800,
+        anderson: true,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + DAY,
+    1200,
+  );
+  assert.deepEqual(quoted, {
+    itemCents: 10000,
+    taxCents: 800,
+    originalShippingCents: 1200,
+    refundCents: 9600,
+  });
+});
+
+test("tax is refunded in full and return shipping on the line is not deducted", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        itemCents: 10000,
+        taxCents: 800,
+        shippingCents: 500,
+        anderson: true,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + DAY,
+    0,
+  );
+  assert.ok("refundCents" in quoted);
+  assert.equal(quoted.taxCents, 800);
+  assert.equal(quoted.refundCents, 10800);
+});
+
+test("the refund floors at 0 when original delivery is larger than items plus tax", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        productId: "KC-033",
+        itemTotalCents: 10000,
+        deliveredAt: delivered,
+        assembled: false,
+        inOriginalBox: true,
+      },
+    ],
+    delivered + 14 * DAY,
+    25000,
+  );
+  assert.deepEqual(quoted, {
+    itemCents: 10000,
+    taxCents: 0,
+    originalShippingCents: 25000,
+    refundCents: 0,
+  });
+});
+
+test("an empty original delivery cost deducts nothing", () => {
   const quoted = quoteReturnRefund(
     [{ productId: "KC-033", itemTotalCents: 10000, deliveredAt: delivered, assembled: false, inOriginalBox: true }],
-    delivered + 14 * DAY,
+    delivered + DAY,
   );
-  assert.deepEqual(quoted, { refundCents: 8500 });
+  assert.ok("refundCents" in quoted);
+  assert.equal(quoted.originalShippingCents, 0);
+  assert.equal(quoted.refundCents, 10000);
 });
 
 test("Anderson return on day 15 is refused", () => {
   const quoted = quoteReturnRefund(
     [{ productId: "KC-033", itemTotalCents: 10000, deliveredAt: delivered, assembled: false, inOriginalBox: true }],
     delivered + 15 * DAY,
+    500,
   );
   assert.ok("error" in quoted);
 });
@@ -29,32 +99,12 @@ test("Anderson return that was assembled is refused", () => {
   assert.ok("error" in quoted);
 });
 
-test("a non-Anderson item refunds in full", () => {
-  const quoted = quoteReturnRefund(
-    [{ productId: "other-pan", itemTotalCents: 2000, deliveredAt: delivered, assembled: true, inOriginalBox: false }],
-    delivered + 40 * DAY,
-  );
-  assert.deepEqual(quoted, { refundCents: 2000 });
-});
-
-test("a mixed order applies the fee only to the Anderson line", () => {
-  const quoted = quoteReturnRefund(
-    [
-      { productId: "KC-033", itemTotalCents: 10000, deliveredAt: delivered, assembled: false, inOriginalBox: true },
-      { productId: "other-pan", itemTotalCents: 2000, deliveredAt: delivered, assembled: false, inOriginalBox: true },
-    ],
-    delivered + DAY,
-  );
-  assert.deepEqual(quoted, { refundCents: 10500 });
-});
-
 test("an Anderson item that is not in the original box is refused", () => {
   const quoted = quoteReturnRefund(
     [
       {
         itemCents: 10000,
         taxCents: 800,
-        shippingCents: 500,
         anderson: true,
         unassembled: true,
         originalBox: false,
@@ -66,43 +116,7 @@ test("an Anderson item that is not in the original box is refused", () => {
   assert.ok("error" in quoted);
 });
 
-test("an Anderson item on day 15 is refused when the flags are explicit", () => {
-  const quoted = quoteReturnRefund(
-    [
-      {
-        itemCents: 10000,
-        taxCents: 800,
-        shippingCents: 0,
-        anderson: true,
-        unassembled: true,
-        originalBox: true,
-        deliveredAt: delivered,
-      },
-    ],
-    delivered + 15 * DAY,
-  );
-  assert.ok("error" in quoted);
-});
-
-test("tax is refunded in full and return shipping is not deducted", () => {
-  const quoted = quoteReturnRefund(
-    [
-      {
-        itemCents: 10000,
-        taxCents: 800,
-        shippingCents: 1200,
-        anderson: true,
-        unassembled: true,
-        originalBox: true,
-        deliveredAt: delivered,
-      },
-    ],
-    delivered + DAY,
-  );
-  assert.deepEqual(quoted, { refundCents: 9300 });
-});
-
-test("a non-Anderson item has no fee", () => {
+test("a non-Anderson item refunds items plus tax", () => {
   const quoted = quoteReturnRefund(
     [
       {
@@ -116,17 +130,22 @@ test("a non-Anderson item has no fee", () => {
       },
     ],
     delivered + 40 * DAY,
+    300,
   );
-  assert.deepEqual(quoted, { refundCents: 2160 });
+  assert.deepEqual(quoted, {
+    itemCents: 2000,
+    taxCents: 160,
+    originalShippingCents: 300,
+    refundCents: 1860,
+  });
 });
 
-test("a mixed order quotes each line", () => {
+test("a mixed order subtracts original delivery once", () => {
   const quoted = quoteReturnRefund(
     [
       {
         itemCents: 10000,
         taxCents: 800,
-        shippingCents: 0,
         anderson: true,
         unassembled: true,
         originalBox: true,
@@ -135,7 +154,6 @@ test("a mixed order quotes each line", () => {
       {
         itemCents: 2000,
         taxCents: 100,
-        shippingCents: 300,
         anderson: false,
         unassembled: false,
         originalBox: false,
@@ -143,6 +161,40 @@ test("a mixed order quotes each line", () => {
       },
     ],
     delivered + DAY,
+    500,
   );
-  assert.deepEqual(quoted, { refundCents: 11400 });
+  assert.deepEqual(quoted, {
+    itemCents: 12000,
+    taxCents: 900,
+    originalShippingCents: 500,
+    refundCents: 12400,
+  });
+});
+
+test("the refund equals items plus tax minus shipping for several prices", () => {
+  const prices = [1000, 3333, 10000, 24999];
+  for (const itemCents of prices) {
+    const taxCents = 80;
+    const shipping = 450;
+    const quoted = quoteReturnRefund(
+      [
+        {
+          itemCents,
+          taxCents,
+          anderson: true,
+          unassembled: true,
+          originalBox: true,
+          deliveredAt: delivered,
+        },
+      ],
+      delivered + DAY,
+      shipping,
+    );
+    assert.ok("refundCents" in quoted);
+    assert.equal(quoted.refundCents, itemCents + taxCents - shipping);
+  }
+  const source = readFileSync(new URL("./anderson-refund.ts", import.meta.url), "utf8");
+  assert.equal(source.includes("0.15"), false);
+  assert.equal(source.includes("RESTOCK"), false);
+  assert.equal(/percent/i.test(source), false);
 });

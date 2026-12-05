@@ -86,23 +86,23 @@ export function presentOrder(
 /** Read-only quote for the operator desk. It does not call Stripe or record a refund. */
 function adminRefundQuote(order: StoreOrder, now: number) {
   if (!order.deliveredAt) return null;
+  const line = {
+    productId: order.productId,
+    itemCents: order.amountCents,
+    taxCents: 0,
+    anderson: Boolean(andersonBySku(order.productId)),
+    deliveredAt: order.deliveredAt,
+  };
   const quoted = quoteReturnRefund(
-    [
-      {
-        productId: order.productId,
-        itemCents: order.amountCents,
-        taxCents: 0,
-        shippingCents: 0,
-        anderson: Boolean(andersonBySku(order.productId)),
-        unassembled: true,
-        originalBox: true,
-        deliveredAt: order.deliveredAt,
-      },
-    ],
+    [{ ...line, unassembled: true, originalBox: true }],
     now,
+    0,
   );
-  if ("error" in quoted) return { error: quoted.error };
-  return { refundCents: quoted.refundCents };
+  return {
+    ...line,
+    quotedAt: now,
+    ...("error" in quoted ? { error: quoted.error } : quoted),
+  };
 }
 
 export function presentDelay(order: StoreOrder) {

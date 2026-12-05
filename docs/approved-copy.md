@@ -103,6 +103,16 @@ These strings render only when that program's href is set.
 
 Approved by Genie, Nov 16 2026.
 
+## Anderson returns
+
+At a glance, on the shelf cards: Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
+
+Returns notes, as two bullets: You pay return shipping, and the original delivery cost comes out of your refund. Tax is refunded in full.
+
+Defined at `src/lib/anderson-teak.ts` as `ANDERSON_FEE_GLANCE`, `ANDERSON_DELIVERY_REFUND`, and `ANDERSON_TAX_REFUND`. The glance line renders on shelf cards at `src/components/aisle-guide.tsx`. The two bullets render on the product page and the returns section at `src/components/anderson-product.tsx`.
+
+Approved by Genie, Dec 4 2026. Wordy v1.5.
+
 ## Error boundary
 
 Exact text: This page didn't load. Refresh to try again, or go back to the homepage.

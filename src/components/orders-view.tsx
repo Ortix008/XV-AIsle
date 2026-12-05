@@ -9,6 +9,7 @@ import { useAccount } from "@/lib/account-store";
 import { addBusinessDays, businessDayStamp } from "@/lib/business-days";
 import { prettyDate, todayISO } from "@/lib/dates";
 import { useDesk } from "@/lib/desk-store";
+import { quoteReturnRefund } from "@/lib/anderson-refund";
 import { money, round2 } from "@/lib/money";
 import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote } from "@/lib/order-flags";
 import type { Order } from "@/lib/types";
@@ -68,7 +69,15 @@ type DeskStoreOrder = {
   trackingStale?: boolean;
   carrier?: string | null;
   trackingNumber?: string | null;
-  refundQuote?: { refundCents: number } | { error: string } | null;
+  refundQuote?: {
+    productId: string;
+    itemCents: number;
+    taxCents: number;
+    anderson: boolean;
+    deliveredAt: number;
+    quotedAt: number;
+    error?: string;
+  } | null;
 };
 
 function safeHttps(value: string | null | undefined) {
@@ -186,6 +195,65 @@ function StoreOrders({ payoutNotes = false, empty = false }: { payoutNotes?: boo
   );
 }
 
+function RefundQuote({
+  order,
+  deliveryCost,
+  onDeliveryCost,
+}: {
+  order: DeskStoreOrder;
+  deliveryCost: string;
+  onDeliveryCost: (value: string) => void;
+}) {
+  const quote = order.refundQuote;
+  if (!quote) return null;
+  const parsed = deliveryCost.trim() === "" ? 0 : Number(deliveryCost);
+  const shippingCents = Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
+  const quoted = quoteReturnRefund(
+    [
+      {
+        productId: quote.productId,
+        itemCents: quote.itemCents,
+        taxCents: quote.taxCents,
+        anderson: quote.anderson,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: quote.deliveredAt,
+      },
+    ],
+    quote.quotedAt,
+    shippingCents,
+  );
+  return (
+    <div className="mt-2 text-muted-foreground">
+      <label className="block">
+        Original delivery cost (enter per order)
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          inputMode="decimal"
+          value={deliveryCost}
+          onChange={(event) => onDeliveryCost(event.target.value)}
+          className="mt-1 h-8 w-full border bg-background px-2 text-sm text-foreground sm:w-40"
+        />
+      </label>
+      {"error" in quoted ? (
+        <p className="mt-1">{quoted.error}</p>
+      ) : (
+        <p className="mt-1">
+          Items {money(quoted.itemCents / 100)}
+          {" · "}
+          Tax refunded {money(quoted.taxCents / 100)}
+          {" · "}
+          Original delivery deducted {money(quoted.originalShippingCents / 100)}
+          {" · "}
+          Refund {money(quoted.refundCents / 100)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StoreOrderCard({
   order,
   canAct,
@@ -207,6 +275,7 @@ function StoreOrderCard({
   const [expectedOn, setExpectedOn] = useState(() => businessDayStamp(addBusinessDays(Date.now(), 7)));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [deliveryCost, setDeliveryCost] = useState("");
   const supplierLink = safeHttps(order.supplierOrderUrl);
 
   async function post(path: string, body: unknown) {
@@ -246,12 +315,7 @@ function StoreOrderCard({
         </span>
       ) : null}
       {payoutNotes && order.payoutNote ? <span className="mt-0.5 block text-muted-foreground">{order.payoutNote}</span> : null}
-      {order.refundQuote ? (
-        <span className="mt-1 block text-muted-foreground">
-          Refund quote
-          {"refundCents" in order.refundQuote ? ` ${money(order.refundQuote.refundCents / 100)}` : ` ${order.refundQuote.error}`}
-        </span>
-      ) : null}
+      {order.refundQuote ? <RefundQuote order={order} deliveryCost={deliveryCost} onDeliveryCost={setDeliveryCost} /> : null}
       {blocked ? <span className="mt-1 block text-late">Test order. Do not place this with a supplier.</span> : null}
       {canAct && supplierLink && !blocked ? (
         <a className="mt-2 inline-block underline underline-offset-4" href={supplierLink} target="_blank" rel="noreferrer">

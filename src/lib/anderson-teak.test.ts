@@ -5,8 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ANDERSON_BAND_INTRO,
   ANDERSON_CHECKOUT_CLOSED_LINE,
+  ANDERSON_DELIVERY_REFUND,
   ANDERSON_FEE_GLANCE,
-  ANDERSON_FEE_REFUND,
+  ANDERSON_TAX_REFUND,
   ANDERSON_RETURNS_NOTE,
   ANDERSON_SELLER_LINE,
   ANDERSON_SHIPS_FROM,
@@ -42,16 +43,24 @@ describe("Anderson public copy rules", () => {
     ANDERSON_RETURNS_NOTE,
     ANDERSON_BAND_INTRO,
     ANDERSON_FEE_GLANCE,
-    ANDERSON_FEE_REFUND,
+    ANDERSON_DELIVERY_REFUND,
+    ANDERSON_TAX_REFUND,
     ...visible.map(andersonPublicBlob),
   ].join("\n");
 
-  it("uses 15 percent and never a percent sign beside 15", () => {
+  it("uses the approved return lines and no fee fraction", () => {
     const mark = "%";
-    assert.match(ANDERSON_FEE_GLANCE, /15 percent/);
-    assert.match(ANDERSON_FEE_REFUND, /15 percent/);
-    assert.equal(blob.includes(`15${mark}`), false);
-    assert.equal(new RegExp(`\\b15\\s*${mark}`).test(blob), false);
+    assert.equal(
+      ANDERSON_FEE_GLANCE,
+      "Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.",
+    );
+    assert.equal(
+      ANDERSON_DELIVERY_REFUND,
+      "You pay return shipping, and the original delivery cost comes out of your refund.",
+    );
+    assert.equal(ANDERSON_TAX_REFUND, "Tax is refunded in full.");
+    assert.equal(blob.toLowerCase().includes("percent"), false);
+    assert.equal(blob.includes(mark), false);
   });
 
   it("has no Prop 65 warning language and no 206 lb figure", () => {
