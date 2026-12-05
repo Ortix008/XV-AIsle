@@ -1,9 +1,4 @@
-import {
-  ANDERSON_ORDER_TRACKING,
-  ORDER_DELIVERED_HELP,
-  ORDER_DELIVERED_NO_TRACKING,
-  ORDER_TRACKING_PENDING,
-} from "@/lib/anderson-copy";
+import { ORDER_DELIVERED_HELP, ORDER_DELIVERED_NO_TRACKING, ORDER_TRACKING_PENDING } from "@/lib/anderson-copy";
 
 export function OrderDeliveryNote({
   carrier,
@@ -26,6 +21,16 @@ export function OrderDeliveryNote({
   const deliveredWithoutTracking = Boolean(deliveredAt) && !tracked;
   const beforeShip = !trackingNumber && status !== "shipped" && !deliveredAt;
   const tail = `${buyerConfirmedAt ? " You confirmed it." : ""}${buyerDisputeOpen ? " A dispute is open." : ""}`;
+  if (tracked) {
+    if (!deliveredAt) return null;
+    return (
+      <p className="text-muted-foreground">
+        Delivered.
+        {tail}
+      </p>
+    );
+  }
+  if (beforeShip) return null;
   if (deliveredWithoutTracking) {
     const [before, after] = ORDER_DELIVERED_HELP.split("{SUPPORT_EMAIL}");
     return (
@@ -48,8 +53,7 @@ export function OrderDeliveryNote({
   }
   return (
     <p className="text-muted-foreground">
-      {tracked ?? (beforeShip ? ANDERSON_ORDER_TRACKING : ORDER_TRACKING_PENDING)}
-      {deliveredAt ? " Delivered." : ""}
+      {ORDER_TRACKING_PENDING}
       {tail}
     </p>
   );

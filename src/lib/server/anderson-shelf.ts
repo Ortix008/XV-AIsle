@@ -47,6 +47,7 @@ export function ensureAndersonListings(database: DatabaseSync) {
   );
   for (const sku of ANDERSON_SKUS) {
     const published = sku.visible ? 1 : 0;
+    const leadDays = shelfLeadDays(sku.leadBusinessDays);
     upsert.run(
       sku.sku,
       accountId,
@@ -55,8 +56,8 @@ export function ensureAndersonListings(database: DatabaseSync) {
       sku.hook,
       sku.mapCents,
       sku.image.src,
-      sku.leadBusinessDays,
-      sku.leadBusinessDays,
+      leadDays,
+      leadDays,
       published,
       accountId,
       published === 1 ? 0 : 1,
@@ -64,6 +65,11 @@ export function ensureAndersonListings(database: DatabaseSync) {
       ANDERSON_STOCK_CAP,
     );
   }
+}
+
+/** Listings require a number. A missing lead stays off the Delivery block, which reads the SKU, not this column. */
+export function shelfLeadDays(lead: number | null) {
+  return typeof lead === "number" ? lead : 0;
 }
 
 function ownStoreAccountId(database: DatabaseSync) {

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
+import { shelfLeadDays } from "./server/anderson-shelf";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -159,6 +161,7 @@ describe("Anderson returns page", () => {
       .replaceAll("&quot;", '"')
       .replaceAll("&#x27;", "'");
     const fee = "You pay return shipping, and the original delivery cost comes out of your refund.";
+    assert.equal(html.includes("<h1>"), true);
     assert.equal(html.split(fee).length - 1, 1);
     const lines = [
       "Returns on this item must be unassembled and in the original box.",
@@ -257,6 +260,18 @@ describe("closed checkout mailto", () => {
     );
     assert.equal(html.includes(QA_TEST_BANNER), true);
     assert.equal(html.includes("ap-closed-panel"), false);
+  });
+});
+
+describe("Anderson shelf lead", () => {
+  it("stores a number when the lead is missing", () => {
+    assert.equal(shelfLeadDays(null), 0);
+    assert.equal(shelfLeadDays(5), 5);
+    const database = new DatabaseSync(":memory:");
+    database.exec("CREATE TABLE listings (ship_days_min INTEGER NOT NULL)");
+    database.prepare("INSERT INTO listings (ship_days_min) VALUES (?)").run(shelfLeadDays(null));
+    const row = database.prepare("SELECT ship_days_min FROM listings").get() as { ship_days_min: number };
+    assert.equal(row.ship_days_min, 0);
   });
 });
 

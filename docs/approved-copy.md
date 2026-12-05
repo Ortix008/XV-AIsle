@@ -172,6 +172,16 @@ Defined in `src/components/buyer-order.tsx`.
 
 Approved by Genie, Dec 5 2026. Wordy v1.11.
 
+## Damaged delivery line
+
+On `/shop/order`, directly above the delivery problem line, when the order is delivered, not confirmed, and no dispute is open: Arrived damaged? Email a photo to {SUPPORT_EMAIL} by [date].
+
+[date] is `damageWindowEndsAt` (delivered at plus 3 days), formatted the same way as the 7-day line. `{SUPPORT_EMAIL}` is the `SUPPORT_EMAIL` value at render time, as a mailto link. If `SUPPORT_EMAIL` is missing, this line is omitted. The line is not shown before delivery.
+
+Defined at `src/lib/anderson-copy.ts` as `ORDER_DAMAGE_LINE` and rendered in `src/components/buyer-order.tsx`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.12.
+
 ## Anderson box note
 
 Exact text: Once it's put together or glued, it can't come back.

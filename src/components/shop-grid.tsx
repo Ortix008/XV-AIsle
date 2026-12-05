@@ -51,7 +51,7 @@ export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCar
     <div className="shop-card-text">
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}
       <h3 className="shop-card-title">{listing.title}</h3>
-      <p className="shop-card-price">
+      <p className="shop-card-price" aria-hidden={listing.priceUnavailable ? true : undefined}>
         {listing.priceUnavailable
           ? PRICE_NOT_AVAILABLE
           : shopCardShowsPrice(listing.priceCents, showPrices)

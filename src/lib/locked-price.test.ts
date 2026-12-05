@@ -35,7 +35,8 @@ describe("locked Anderson price", () => {
       assert.equal(aisle.includes('disabled') && aisle.includes('aria-disabled="true"'), true);
 
       const kitchen = renderToStaticMarkup(createElement(TeakCard, { sku, showPrices: true }));
-      assert.equal(kitchen.includes(PRICE_NOT_AVAILABLE), true);
+      assert.equal(kitchen.split(PRICE_NOT_AVAILABLE).length - 1, 2);
+      assert.equal(kitchen.includes('aria-hidden="true"'), true);
       assert.equal(kitchen.includes("shop-card-price"), true);
       assert.equal(kitchen.includes('class="ap-price"'), false);
       assert.equal(/\$\d/.test(kitchen), false);

@@ -127,6 +127,7 @@
   --footer: #050607;
   --link: #c9cdc9;
   --tap: 44px;
+  --space-1: 4px;
   --mark: 32px;
   --aisle-hero-size-lg: 400px;
   --aisle-hero-h-sm: 15rem;
@@ -2653,6 +2654,10 @@ button.auth-x:disabled {
   line-height: 1.4;
 }
 
+.ap-teak .shop-card-price {
+  margin-bottom: var(--space-1);
+}
+
 @media (min-width: 640px) {
   .shop-card-title {
     font-size: 17px;
@@ -4375,6 +4380,14 @@ html.brand-font .hero-aisle h1 {
   border: 0;
   border-radius: 12px;
   font-weight: 700;
+}
+.ap-returns > h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0;
 }
 .ap-terms h2 {
   margin: 0;

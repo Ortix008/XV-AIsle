@@ -147,7 +147,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
       <h3 id={`teak-${sku.sku}`} className="ap-name">
         <Link href={andersonProductPath(sku.sku)}>{sku.name}</Link>
       </h3>
-      {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price">{PRICE_NOT_AVAILABLE}</p> : null}
+      {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>

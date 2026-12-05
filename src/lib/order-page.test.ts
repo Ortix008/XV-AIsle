@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { OrderFollowUp } from "../components/buyer-order";
 import { OrderCard } from "../components/order-card";
 import { OrderDeliveryNote } from "../components/order-delivery-note";
-import { ANDERSON_ORDER_TRACKING, ORDER_DELIVERED_NO_TRACKING, ORDER_TRACKING_PENDING } from "./anderson-copy";
+import { ANDERSON_ORDER_TRACKING, ORDER_DAMAGE_LINE, ORDER_DELIVERED_NO_TRACKING, ORDER_TRACKING_PENDING } from "./anderson-copy";
 import { shippingRowLabel, TRACKING_SHIP } from "./order-facts";
 
 function note(overrides: Partial<Parameters<typeof OrderDeliveryNote>[0]>) {
@@ -46,21 +47,69 @@ describe("order page delivery note", () => {
 
   it("shows the email-tracking line only before the order ships", () => {
     const waiting = note({});
-    assert.equal(waiting.includes(ANDERSON_ORDER_TRACKING), true);
-    assert.equal(waiting.includes("Delivered"), false);
+    assert.equal(waiting.includes(ANDERSON_ORDER_TRACKING), false);
+    assert.equal(waiting, "");
     const shipped = note({ status: "shipped" });
     assert.equal(shipped.includes(ANDERSON_ORDER_TRACKING), false);
     assert.equal(shipped.includes(ORDER_TRACKING_PENDING), true);
     const shippedWithNumber = note({ carrier: "UPS", trackingNumber: "1Z", status: "paid" });
-    assert.equal(shippedWithNumber.includes(ANDERSON_ORDER_TRACKING), false);
+    assert.equal(shippedWithNumber, "");
     const delivered = note({ deliveredAt: 1 });
     assert.equal(delivered.includes(ANDERSON_ORDER_TRACKING), false);
+    assert.equal(delivered.includes(ORDER_DELIVERED_NO_TRACKING), true);
     const tracked = note({ carrier: "UPS", trackingNumber: "1Z", status: "shipped", deliveredAt: 1 });
-    assert.equal(tracked.includes("UPS · 1Z"), true);
-    assert.equal(tracked.includes(" Delivered."), true);
+    assert.equal(tracked.includes("UPS · 1Z"), false);
+    assert.equal(tracked.includes("Delivered."), true);
     assert.equal(tracked.includes(ORDER_TRACKING_PENDING), false);
   });
 });
+
+function page(facts: {
+  status: string;
+  deliveredAt?: number | null;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  supportEmail?: string;
+  damageWindowEndsAt?: number | null;
+  windowEndsAt?: number | null;
+}) {
+  const order = {
+    number: "XV-1",
+    title: "Cart",
+    qty: 1,
+    amountCents: 100,
+    shipsFrom: "United States",
+    eta: facts.status === "paid" ? ANDERSON_ORDER_TRACKING : null,
+    productId: "KC-033",
+    status: facts.status,
+    deliveredAt: facts.deliveredAt ?? null,
+    carrier: facts.carrier ?? null,
+    trackingNumber: facts.trackingNumber ?? null,
+    buyerConfirmedAt: null,
+    buyerDisputeOpen: false,
+    windowEndsAt: facts.windowEndsAt ?? null,
+    damageWindowEndsAt: facts.damageWindowEndsAt ?? null,
+    returnAddress: null,
+  };
+  return renderToStaticMarkup(
+    createElement(
+      OrderCard,
+      { facts: order },
+      createElement(OrderFollowUp, {
+        order,
+        supportEmail: facts.supportEmail ?? "help@example.com",
+        note: "",
+        pending: false,
+        setNote: () => undefined,
+        send: () => undefined,
+      }),
+    ),
+  ).replaceAll("&#x27;", "'");
+}
+
+function times(html: string, sentence: string) {
+  return html.split(sentence).length - 1;
+}
 
 describe("order card shipping row", () => {
   const base = { number: "XV-1", title: "Cart", eta: ANDERSON_ORDER_TRACKING };
@@ -96,6 +145,52 @@ describe("order card shipping row", () => {
       trackingNumber: null,
     } as never);
     assert.equal(summary.eta, null);
+
+    const paid = page({ status: "paid" });
+    assert.equal(times(paid, ANDERSON_ORDER_TRACKING), 1);
+    assert.equal(paid.includes("Share this find"), true);
+    assert.equal(paid.indexOf(ANDERSON_ORDER_TRACKING) < paid.indexOf("Share this find"), true);
+
+    const shippedPage = page({ status: "shipped", carrier: "UPS", trackingNumber: "1Z999" });
+    assert.equal(times(shippedPage, "UPS · 1Z999"), 1);
+    assert.equal(times(shippedPage, ANDERSON_ORDER_TRACKING), 0);
+    assert.equal(shippedPage.includes("Delivered."), false);
+
+    const deliveredAt = Date.UTC(2026, 5, 1);
+    const damageAt = deliveredAt + 3 * 24 * 60 * 60 * 1000;
+    const windowAt = deliveredAt + 7 * 24 * 60 * 60 * 1000;
+    const deliveredPage = page({
+      status: "delivered",
+      deliveredAt,
+      carrier: "UPS",
+      trackingNumber: "1Z999",
+      damageWindowEndsAt: damageAt,
+      windowEndsAt: windowAt,
+    });
+    assert.equal(times(deliveredPage, "UPS · 1Z999"), 1);
+    assert.equal(times(deliveredPage, "Delivered."), 1);
+    assert.equal(times(deliveredPage, "Arrived damaged?"), 1);
+    assert.equal(deliveredPage.includes(`mailto:help@example.com`), true);
+    assert.equal(deliveredPage.includes(new Date(damageAt).toLocaleDateString()), true);
+    assert.equal(deliveredPage.includes(new Date(windowAt).toLocaleDateString()), true);
+    assert.equal(deliveredPage.indexOf("Arrived damaged?") < deliveredPage.indexOf("Problem with the delivery?"), true);
+
+    const noTrack = page({ status: "delivered", deliveredAt, damageWindowEndsAt: damageAt, windowEndsAt: windowAt });
+    assert.equal(noTrack.includes("Shipping"), false);
+    assert.equal(times(noTrack, ORDER_DELIVERED_NO_TRACKING), 1);
+
+    const early = page({ status: "paid", supportEmail: "" });
+    assert.equal(early.includes("Arrived damaged?"), false);
+    const missingEmail = page({
+      status: "delivered",
+      deliveredAt,
+      supportEmail: "",
+      damageWindowEndsAt: damageAt,
+      windowEndsAt: windowAt,
+    });
+    assert.equal(missingEmail.includes("Arrived damaged?"), false);
+    assert.equal(missingEmail.includes("Problem with the delivery?"), true);
+    assert.equal(ORDER_DAMAGE_LINE.includes("@"), false);
   });
 });
 

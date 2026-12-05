@@ -20,5 +20,8 @@ export const ORDER_DELIVERED_NO_TRACKING = "Marked as delivered. This order didn
 
 export const ORDER_DELIVERED_HELP = "Haven't got it? Email us at {SUPPORT_EMAIL} and we'll help.";
 
+/** Delivered order, above the delivery-problem line. Wordy v1.12. {SUPPORT_EMAIL} and {DATE} are filled at render time. */
+export const ORDER_DAMAGE_LINE = "Arrived damaged? Email a photo to {SUPPORT_EMAIL} by {DATE}.";
+
 /** The 12 /shop Anderson pages. Wordy v1.7. No day count. */
 export const ANDERSON_SHOP_TRACKING = "Tracking is emailed as soon as it ships.";

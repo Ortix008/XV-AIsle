@@ -56,7 +56,7 @@ export function AislePicks({
                   <p className="shop-card-eyebrow" aria-hidden />
                   <h3 className="shop-card-title">{pick.title}</h3>
                   {pick.priceUnavailable ? (
-                    <p className="shop-card-price">{PRICE_NOT_AVAILABLE}</p>
+                    <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p>
                   ) : showPrices && pick.priceCents != null ? (
                     <p className="shop-card-price">{money(pick.priceCents / 100)}</p>
                   ) : null}

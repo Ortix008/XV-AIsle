@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { AisleHero } from "@/components/aisle-hero";
 import { OrderCard } from "@/components/order-card";
 import { OrderDeliveryNote } from "@/components/order-delivery-note";
+import { ORDER_DAMAGE_LINE } from "@/lib/anderson-copy";
 import { formatISODate } from "@/lib/business-days";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,7 @@ type Receipt = {
   buyerConfirmedAt: number | null;
   buyerDisputeOpen: boolean;
   windowEndsAt: number | null;
+  damageWindowEndsAt: number | null;
   returnAddress: string | null;
 };
 
@@ -168,46 +170,85 @@ function OrderBody({ supportEmail }: { supportEmail: string }) {
       {order && !delay ? (
         <div className="order-sheet-wrap">
           <OrderCard facts={order}>
-            <div className="space-y-3 text-base">
-              <OrderDeliveryNote
-                carrier={order.carrier}
-                trackingNumber={order.trackingNumber}
-                status={order.status}
-                deliveredAt={order.deliveredAt}
-                buyerConfirmedAt={order.buyerConfirmedAt}
-                buyerDisputeOpen={order.buyerDisputeOpen}
-                supportEmail={supportEmail}
-              />
-              {order.windowEndsAt && !order.buyerConfirmedAt && !order.buyerDisputeOpen ? (
-                <p className="text-muted-foreground">
-                  Problem with the delivery? Please tell us by {new Date(order.windowEndsAt).toLocaleDateString()} using the form below.
-                </p>
-              ) : null}
-              {order.deliveredAt && !order.buyerConfirmedAt && !order.buyerDisputeOpen ? (
-                <form
-                  className="flex flex-col gap-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void send("confirm");
-                  }}
-                >
-                  <Button type="submit" className="product-pay" disabled={pending}>
-                    {pending ? "Saving…" : "I received this"}
-                  </Button>
-                  <label className="flex flex-col gap-1">
-                    Something wrong?
-                    <Textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} />
-                  </label>
-                  <Button type="button" variant="outline" className="product-pay" disabled={pending} onClick={() => void send("dispute")}>
-                    Dispute this delivery
-                  </Button>
-                </form>
-              ) : null}
-            </div>
+            <OrderFollowUp order={order} supportEmail={supportEmail} note={note} pending={pending} setNote={setNote} send={send} />
           </OrderCard>
         </div>
       ) : null}
     </>
+  );
+}
+
+export function OrderFollowUp({
+  order,
+  supportEmail,
+  note,
+  pending,
+  setNote,
+  send,
+}: {
+  order: Receipt;
+  supportEmail: string;
+  note: string;
+  pending: boolean;
+  setNote: (value: string) => void;
+  send: (action: "confirm" | "dispute") => void;
+}) {
+  const open = Boolean(order.deliveredAt && !order.buyerConfirmedAt && !order.buyerDisputeOpen);
+  const damage = open && supportEmail && order.damageWindowEndsAt ? ORDER_DAMAGE_LINE.split("{SUPPORT_EMAIL}") : null;
+  const [damageBefore, damageAfter] = damage ?? ["", ""];
+  const damageDate = damageAfter.replace("{DATE}", new Date(order.damageWindowEndsAt ?? 0).toLocaleDateString());
+  const tracked = Boolean(order.carrier && order.trackingNumber);
+  const beforeShip = !order.trackingNumber && order.status !== "shipped" && !order.deliveredAt;
+  const noteVisible = Boolean(order.deliveredAt) || (!tracked && !beforeShip);
+  if (!noteVisible && !open) return null;
+  return (
+    <div className="space-y-3 text-base">
+      {noteVisible ? (
+        <OrderDeliveryNote
+          carrier={order.carrier}
+          trackingNumber={order.trackingNumber}
+          status={order.status}
+          deliveredAt={order.deliveredAt}
+          buyerConfirmedAt={order.buyerConfirmedAt}
+          buyerDisputeOpen={order.buyerDisputeOpen}
+          supportEmail={supportEmail}
+        />
+      ) : null}
+      {damage ? (
+        <p className="text-muted-foreground">
+          {damageBefore}
+          <a className="tap-target" href={`mailto:${supportEmail}`}>
+            {supportEmail}
+          </a>
+          {damageDate}
+        </p>
+      ) : null}
+      {open && order.windowEndsAt ? (
+        <p className="text-muted-foreground">
+          Problem with the delivery? Please tell us by {new Date(order.windowEndsAt).toLocaleDateString()} using the form below.
+        </p>
+      ) : null}
+      {open ? (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send("confirm");
+          }}
+        >
+          <Button type="submit" className="product-pay" disabled={pending}>
+            {pending ? "Saving…" : "I received this"}
+          </Button>
+          <label className="flex flex-col gap-1">
+            Something wrong?
+            <Textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} />
+          </label>
+          <Button type="button" variant="outline" className="product-pay" disabled={pending} onClick={() => void send("dispute")}>
+            Dispute this delivery
+          </Button>
+        </form>
+      ) : null}
+    </div>
   );
 }
 

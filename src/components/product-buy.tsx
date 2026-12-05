@@ -231,7 +231,7 @@ export function ProductBuy({
         {pricesOn || listing.sample || locked ? (
           <div className="product-price-row">
             {locked ? (
-              <p className="shop-card-price">{PRICE_NOT_AVAILABLE}</p>
+              <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p>
             ) : pricesOn && listing.priceCents != null ? (
               <p className="product-price">{money(listing.priceCents / 100)}</p>
             ) : null}
