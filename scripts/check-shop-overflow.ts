@@ -1,20 +1,35 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-const port = 4391;
-const debugPort = 9333;
+function freePort() {
+  return new Promise<number>((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      const chosen = typeof address === "object" && address ? address.port : 0;
+      probe.close(() => resolve(chosen));
+    });
+  });
+}
+
+let port = 0;
+let debugPort = 0;
 const width = 390;
 const dbPath = join(mkdtempSync(join(tmpdir(), "xv-overflow-")), "store.sqlite");
 process.env.DATABASE_PATH = dbPath;
 delete process.env.DEMO_SEED;
 
 async function main() {
+port = await freePort();
+debugPort = await freePort();
 const { getDb } = await import("../src/lib/server/db");
-getDb();
-const account = getDb().prepare("SELECT id FROM accounts LIMIT 1").get() as { id: string } | undefined;
+const database = getDb();
+const account = database.prepare("SELECT id FROM accounts LIMIT 1").get() as { id: string } | undefined;
 if (!account) throw new Error("the overflow check has no store account");
 getDb()
   .prepare(
@@ -29,18 +44,34 @@ getDb()
      )`,
   )
   .run(account.id);
+database.close();
 
 const children: ChildProcess[] = [];
 
 function stop() {
-  for (const child of children) child.kill("SIGTERM");
+  for (const child of children) {
+    if (child.pid) {
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {
+        child.kill("SIGKILL");
+      }
+    }
+  }
 }
 
 let serverLog = "";
 const server = spawn("npx", ["next", "start", "-H", "127.0.0.1", "-p", String(port)], {
   cwd: process.cwd(),
-  env: { ...process.env, DATABASE_PATH: dbPath, NEXT_TELEMETRY_DISABLED: "1" },
+  env: {
+    ...process.env,
+    DATABASE_PATH: dbPath,
+    APP_URL: `http://127.0.0.1:${port}`,
+    SUPPORT_EMAIL: "help@example.com",
+    NEXT_TELEMETRY_DISABLED: "1",
+  },
   stdio: ["ignore", "pipe", "pipe"],
+  detached: true,
 });
 server.stdout?.on("data", (chunk: Buffer) => {
   serverLog = `${serverLog}${chunk.toString()}`.slice(-2000);
@@ -61,14 +92,14 @@ const chrome = spawn(
     "--window-size=390,844",
     "about:blank",
   ],
-  { stdio: ["ignore", "ignore", "pipe"] },
+  { stdio: ["ignore", "ignore", "pipe"], detached: true },
 );
 children.push(chrome);
 
 async function ready(url: string) {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
       if (response.ok || response.status === 404) return;
     } catch {
       await delay(250);
@@ -112,6 +143,7 @@ function connect(url: string): Promise<Cdp> {
 async function measure(path: string) {
   const created = (await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(`http://127.0.0.1:${port}${path}`)}`, {
     method: "PUT",
+    signal: AbortSignal.timeout(5000),
   }).then((response) => response.json())) as { webSocketDebuggerUrl: string };
   const cdp = await connect(created.webSocketDebuggerUrl);
   await cdp.send("Page.enable");
@@ -160,11 +192,9 @@ try {
 
 main()
   .then(() => {
-    stop();
     process.exit(0);
   })
   .catch((error: unknown) => {
-    stop();
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   });
