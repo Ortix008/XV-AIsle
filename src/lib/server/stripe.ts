@@ -32,6 +32,7 @@ export type StripeSession = {
   customer: string | null;
   subscription: string | null;
   amount_total: number | null;
+  total_details?: { amount_tax?: number | null } | null;
   metadata: Record<string, string>;
   payment_intent?: string | StripePaymentIntent | null;
 };

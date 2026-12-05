@@ -1,4 +1,3 @@
-import { quoteReturnRefund } from "../anderson-refund";
 import { andersonBySku } from "../anderson-teak";
 import { isBlockedTestOrder, placingIsOverdue, trackingIsStale } from "../order-flags";
 import { publicShopListing, type StoreListing, type StoreOrder } from "./store";
@@ -83,25 +82,16 @@ export function presentOrder(
   };
 }
 
-/** Read-only quote for the operator desk. It does not call Stripe or record a refund. */
-function adminRefundQuote(order: StoreOrder, now: number) {
+/** Inputs for the operator quote. Conditions and delivery cost stay in the browser. */
+export function adminRefundQuote(order: StoreOrder, now: number) {
   if (!order.deliveredAt) return null;
-  const line = {
+  return {
     productId: order.productId,
     itemCents: order.amountCents,
-    taxCents: 0,
+    taxCents: order.taxCents,
     anderson: Boolean(andersonBySku(order.productId)),
     deliveredAt: order.deliveredAt,
-  };
-  const quoted = quoteReturnRefund(
-    [{ ...line, unassembled: true, originalBox: true }],
-    now,
-    0,
-  );
-  return {
-    ...line,
     quotedAt: now,
-    ...("error" in quoted ? { error: quoted.error } : quoted),
   };
 }
 

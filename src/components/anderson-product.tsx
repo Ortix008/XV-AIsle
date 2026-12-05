@@ -77,6 +77,7 @@ export function AndersonProduct({
         </div>
         <h1>{sku.name}</h1>
         {showPrices ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
+        {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
         </p>
@@ -123,6 +124,7 @@ export function AndersonProduct({
           closed={shopperCheckoutRefused()}
           closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
           supportEmail={supportAddress()}
+          canOrder={sku.shippingCents != null}
         />
       </div>
     </article>

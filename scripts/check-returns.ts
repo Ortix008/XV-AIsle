@@ -342,8 +342,8 @@ async function main() {
   const { GET } = await import("../src/app/api/store/receipt/route");
   const receipt = await GET(new Request(`http://127.0.0.1/api/store/receipt?token=${pending.receiptToken}`));
   const receiptBody = (await receipt.json()) as { order?: { returnAddress?: string } };
-  assert(receiptBody.order?.returnAddress === RETURNS_EMAILED, "an unconfirmed order page emails the return address later");
-  assert(!receiptBody.order?.returnAddress?.includes(STREET), "an unconfirmed order page hides the supplier street");
+  assert(receiptBody.order?.returnAddress?.includes(STREET), "an order page shows a saved return address before the supplier is confirmed");
+  assert(receiptBody.order?.returnAddress !== RETURNS_EMAILED, "a saved return address is not replaced by the email fallback");
   assert(!receiptBody.order?.returnAddress?.includes("100 Example Street"), "the order page does not swap in the ship-to street");
   getDb().prepare("UPDATE listings SET supplier_us_confirmed = 1, ships_from = ? WHERE product_id = 'return-pan'").run("Elizabeth, NJ");
   const confirmedListing = getListing("return-pan");
@@ -617,7 +617,10 @@ async function main() {
     seededResponse.status === 200 && seededBody.summary?.number === SAMPLE_ORDER_NUMBER,
     "the seeded order uses the sample receipt number",
   );
-  assert(seededBody.summary?.returnAddress === RETURNS_EMAILED, "an unconfirmed confirmation page emails the return address later");
+  assert(
+    seededBody.summary?.returnAddress?.includes(SAMPLE_RETURN_PARTS.line1) === true,
+    "a confirmation page shows the saved return address before the supplier is confirmed",
+  );
   const sampleSupplier = getDb().prepare("SELECT id FROM accounts WHERE email = ?").get("sample-supplier@example.com") as
     | { id: string }
     | undefined;

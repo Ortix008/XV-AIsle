@@ -23,7 +23,7 @@ export function orderSummary(order: StoreOrder): OrderSummary {
     amountCents: order.amountCents,
     shipsFrom: listing && usSupplierConfirmed(listing) ? SHOPPER_PLACE : null,
     eta: etaFromListing(listing),
-    returnAddress: listing && usSupplierConfirmed(listing) ? formatOrderReturn(order) : RETURNS_EMAILED,
+    returnAddress: formatOrderReturn(order) || RETURNS_EMAILED,
     productId: order.productId,
   };
 }

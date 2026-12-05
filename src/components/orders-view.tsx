@@ -10,6 +10,7 @@ import { addBusinessDays, businessDayStamp } from "@/lib/business-days";
 import { prettyDate, todayISO } from "@/lib/dates";
 import { useDesk } from "@/lib/desk-store";
 import { quoteReturnRefund } from "@/lib/anderson-refund";
+import { ANDERSON_RETURN_BOX } from "@/lib/anderson-teak";
 import { money, round2 } from "@/lib/money";
 import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote } from "@/lib/order-flags";
 import type { Order } from "@/lib/types";
@@ -72,7 +73,7 @@ type DeskStoreOrder = {
   refundQuote?: {
     productId: string;
     itemCents: number;
-    taxCents: number;
+    taxCents: number | null;
     anderson: boolean;
     deliveredAt: number;
     quotedAt: number;
@@ -102,6 +103,15 @@ function dollarsToCents(raw: string) {
 
 function statusLabel(status: string) {
   return liveStatus[status] ?? status;
+}
+
+export function storeStatusLine(status: string, deliveredAt: number | null) {
+  if (deliveredAt != null || status === "delivered") {
+    if (deliveredAt == null) return "Delivered";
+    const date = new Date(deliveredAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return `Delivered ${date}`;
+  }
+  return statusLabel(status);
 }
 
 function ShopperNotes() {
@@ -199,10 +209,18 @@ function RefundQuote({
   order,
   deliveryCost,
   onDeliveryCost,
+  unassembled,
+  originalBox,
+  onUnassembled,
+  onOriginalBox,
 }: {
   order: DeskStoreOrder;
   deliveryCost: string;
   onDeliveryCost: (value: string) => void;
+  unassembled: boolean;
+  originalBox: boolean;
+  onUnassembled: (value: boolean) => void;
+  onOriginalBox: (value: boolean) => void;
 }) {
   const quote = order.refundQuote;
   if (!quote) return null;
@@ -213,16 +231,18 @@ function RefundQuote({
       {
         productId: quote.productId,
         itemCents: quote.itemCents,
-        taxCents: quote.taxCents,
+        taxCents: quote.taxCents ?? 0,
         anderson: quote.anderson,
-        unassembled: true,
-        originalBox: true,
+        unassembled,
+        originalBox,
         deliveredAt: quote.deliveredAt,
       },
     ],
     quote.quotedAt,
     shippingCents,
   );
+  const taxLine = quote.taxCents == null ? "none recorded" : money(quote.taxCents / 100);
+  const conditionsOpen = !unassembled || !originalBox;
   return (
     <div className="mt-2 text-muted-foreground">
       <label className="block">
@@ -237,13 +257,22 @@ function RefundQuote({
           className="mt-1 h-8 w-full border bg-background px-2 text-sm text-foreground sm:w-40"
         />
       </label>
-      {"error" in quoted ? (
+      <label className="mt-2 flex min-h-11 items-center gap-2">
+        <input type="checkbox" checked={unassembled} onChange={(event) => onUnassembled(event.target.checked)} />
+        Unassembled
+      </label>
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" checked={originalBox} onChange={(event) => onOriginalBox(event.target.checked)} />
+        In original box
+      </label>
+      <p className="mt-1">Tax refunded {taxLine}</p>
+      {conditionsOpen ? (
+        <p className="mt-1">{ANDERSON_RETURN_BOX}</p>
+      ) : "error" in quoted ? (
         <p className="mt-1">{quoted.error}</p>
       ) : (
         <p className="mt-1">
           Items {money(quoted.itemCents / 100)}
-          {" · "}
-          Tax refunded {money(quoted.taxCents / 100)}
           {" · "}
           Original delivery deducted {money(quoted.originalShippingCents / 100)}
           {" · "}
@@ -276,6 +305,8 @@ function StoreOrderCard({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState("");
+  const [unassembled, setUnassembled] = useState(false);
+  const [originalBox, setOriginalBox] = useState(false);
   const supplierLink = safeHttps(order.supplierOrderUrl);
 
   async function post(path: string, body: unknown) {
@@ -300,8 +331,7 @@ function StoreOrderCard({
       <span className="font-mono text-xs">{order.number}</span>
       <span className="ml-2 font-medium">{order.title}</span>
       <span className="mt-0.5 block text-muted-foreground">
-        {order.deliveredAt ? "Delivered · " : ""}
-        {statusLabel(order.status)}
+        {storeStatusLine(order.status, order.deliveredAt)}
         {order.supplierDetail ? ` · ${order.supplierDetail}` : ""}
       </span>
       {canAct && review ? <span className="mt-1 block text-late">{review}</span> : null}
@@ -315,7 +345,17 @@ function StoreOrderCard({
         </span>
       ) : null}
       {payoutNotes && order.payoutNote ? <span className="mt-0.5 block text-muted-foreground">{order.payoutNote}</span> : null}
-      {order.refundQuote ? <RefundQuote order={order} deliveryCost={deliveryCost} onDeliveryCost={setDeliveryCost} /> : null}
+      {order.refundQuote ? (
+        <RefundQuote
+          order={order}
+          deliveryCost={deliveryCost}
+          onDeliveryCost={setDeliveryCost}
+          unassembled={unassembled}
+          originalBox={originalBox}
+          onUnassembled={setUnassembled}
+          onOriginalBox={setOriginalBox}
+        />
+      ) : null}
       {blocked ? <span className="mt-1 block text-late">Test order. Do not place this with a supplier.</span> : null}
       {canAct && supplierLink && !blocked ? (
         <a className="mt-2 inline-block underline underline-offset-4" href={supplierLink} target="_blank" rel="noreferrer">

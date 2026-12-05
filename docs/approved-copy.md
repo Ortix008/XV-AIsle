@@ -103,6 +103,14 @@ These strings render only when that program's href is set.
 
 Approved by Genie, Nov 16 2026.
 
+## Anderson return address
+
+Exact text: Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.
+
+Defined at `src/lib/anderson-teak.ts` as `ANDERSON_RETURNS_NOTE`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.6.
+
 ## Anderson returns
 
 At a glance, on the shelf cards: Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.

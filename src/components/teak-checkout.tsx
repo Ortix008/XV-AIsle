@@ -10,11 +10,13 @@ export function TeakCheckout({
   closed,
   closedLine,
   supportEmail,
+  canOrder = true,
 }: {
   productId: string;
   closed: boolean;
   closedLine: string;
   supportEmail: string;
+  canOrder?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -74,6 +76,8 @@ export function TeakCheckout({
       </form>
     );
   }
+
+  if (!canOrder) return null;
 
   return (
     <form className="ap-checkout" onSubmit={onSubmit}>

@@ -175,9 +175,11 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
           </dd>
         </div>
       </dl>
-      <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
-        Add to cart
-      </Link>
+      {sku.shippingCents != null ? (
+        <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
+          Add to cart
+        </Link>
+      ) : null}
     </article>
   );
 }

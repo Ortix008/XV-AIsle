@@ -41,7 +41,7 @@ export const ANDERSON_RETURN_BOX =
   "It has to be unassembled and in its original box. Once it's put together or glued, it can't come back.";
 
 export const ANDERSON_RETURNS_NOTE =
-  "Returns go back to Anderson Teak's US warehouse. You'll find the full return address on your order page.";
+  "Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.";
 
 export const ANDERSON_DAMAGE_LINE = "Arrived damaged? Reach out to us and we'll help.";
 
@@ -91,6 +91,8 @@ export type AndersonSku = {
   benefits: readonly string[];
   specs: string;
   safety?: string;
+  /** Shopper-facing shipping amount. Null until a figure is ready to show. */
+  shippingCents: number | null;
 };
 
 function photo(sku: string, width: number, height: number, alt: string): AndersonSku["image"] {
@@ -108,7 +110,7 @@ export function deliveryEstimate(leadBusinessDays: number) {
   return `Leaves the warehouse in about ${leadBusinessDays} business days, then ${ANDERSON_TRANSIT} to reach you. That's an estimate, so we can't promise a specific day. Tracking is emailed when it ships.`;
 }
 
-export const ANDERSON_SKUS: readonly AndersonSku[] = [
+const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
   {
     sku: "KC-053",
     visible: false,
@@ -386,6 +388,11 @@ export const ANDERSON_SKUS: readonly AndersonSku[] = [
       '18" W x 18" D x 19" H · 27 lb · teak with water-based sealer · assembly required · 2-year Anderson limited warranty.',
   },
 ];
+
+export const ANDERSON_SKUS: readonly AndersonSku[] = ANDERSON_SKU_ROWS.map((row) => ({
+  ...row,
+  shippingCents: null,
+}));
 
 export function visibleAndersonSkus(skus: readonly AndersonSku[] = ANDERSON_SKUS) {
   return skus.filter((sku) => sku.visible);
