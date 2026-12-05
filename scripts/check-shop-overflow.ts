@@ -90,9 +90,11 @@ function browserBin() {
       continue;
     }
   }
-  execFileSync("sudo", ["apt-get", "update"], { stdio: "inherit" });
-  execFileSync("sudo", ["apt-get", "install", "-y", "chromium-browser"], { stdio: "inherit" });
-  return "chromium-browser";
+  execFileSync("curl", ["-fsSL", "-o", "/tmp/google-chrome.deb", "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"], {
+    stdio: "inherit",
+  });
+  execFileSync("sudo", ["apt-get", "install", "-y", "/tmp/google-chrome.deb"], { stdio: "inherit" });
+  return "google-chrome";
 }
 
 const chrome = spawn(
