@@ -37,8 +37,7 @@ export const ANDERSON_RETURN_WINDOW = "You have 14 days to start a return.";
 
 export const ANDERSON_RETURN_SHIPPING = "Return shipping is paid by the shopper.";
 
-export const ANDERSON_RETURN_BOX =
-  "It has to be unassembled and in its original box. Once it's put together or glued, it can't come back.";
+export { ANDERSON_RETURN_BOX } from "./anderson-copy";
 
 export const ANDERSON_RETURNS_NOTE =
   "Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.";

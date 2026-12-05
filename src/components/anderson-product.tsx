@@ -11,7 +11,7 @@ import {
   ANDERSON_RECALL_HREF,
   ANDERSON_RECALL_LINE,
   ANDERSON_RETURN_BOX,
-  ANDERSON_RETURN_SHIPPING,
+  ANDERSON_FEE_GLANCE,
   ANDERSON_RETURN_WINDOW,
   ANDERSON_RETURNS_HEADING,
   ANDERSON_RETURNS_NOTE,
@@ -32,8 +32,8 @@ export function AndersonReturns() {
     <section className="ap-returns" id="anderson-returns">
       <h2>{ANDERSON_RETURNS_HEADING}</h2>
       <ul>
+        <li>{ANDERSON_FEE_GLANCE}</li>
         <li>{ANDERSON_RETURN_WINDOW}</li>
-        <li>{ANDERSON_RETURN_SHIPPING}</li>
         <li>{ANDERSON_DELIVERY_REFUND}</li>
         <li>{ANDERSON_TAX_REFUND}</li>
         <li>{ANDERSON_RETURN_BOX}</li>
@@ -90,11 +90,12 @@ export function AndersonProduct({
         <section className="ap-terms">
           <h2>{ANDERSON_RETURNS_HEADING}</h2>
           <ul>
+            <li>{ANDERSON_FEE_GLANCE}</li>
+            <li>{ANDERSON_DAMAGE_LINE}</li>
             <li>{ANDERSON_DELIVERY_REFUND}</li>
             <li>{ANDERSON_TAX_REFUND}</li>
             <li>{ANDERSON_RETURN_BOX}</li>
             <li>{ANDERSON_RETURN_WINDOW}</li>
-            <li>{ANDERSON_RETURN_SHIPPING}</li>
             <li>{ANDERSON_RETURNS_NOTE}</li>
           </ul>
         </section>

@@ -5,7 +5,8 @@ import { AislePicks, type AislePick } from "@/components/aisle-picks";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
 import { money } from "@/lib/money";
-import { productShipLine, usSupplierConfirmed } from "@/lib/order-facts";
+import { usSupplierConfirmed } from "@/lib/order-facts";
+import { andersonShopRobots, shopProductShipLine } from "@/lib/server/anderson-window";
 import { accountFromToken } from "@/lib/server/accounts";
 import { readShopStock, releaseHeldStock, soldOutByProduct } from "@/lib/server/inventory";
 import { publicListing } from "@/lib/server/order-view";
@@ -61,6 +62,7 @@ export async function generateMetadata({ params }: { params: Promise<{ productId
       description,
       images: [image.url],
     },
+    robots: andersonShopRobots(listing.productId),
   };
 }
 
@@ -144,7 +146,7 @@ export default async function ProductPage({
         unconfirmed={!held && comingSoonListing(listing)}
         showReturnAddress={operator}
         nameUsSupplier={usSupplierConfirmed(listing)}
-        shipWindow={productShipLine(listing)}
+        shipWindow={shopProductShipLine(listing)}
         stock={{ unitsLeft: stock.unitsLeft, variants: stock.variants }}
       />
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />

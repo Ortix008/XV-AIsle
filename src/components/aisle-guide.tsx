@@ -37,7 +37,6 @@ import {
   ANDERSON_HOLIDAY_NOTE,
   ANDERSON_RECALL_HREF,
   ANDERSON_RECALL_LINE,
-  ANDERSON_RETURN_SHIPPING,
   ANDERSON_RETURN_WINDOW,
   ANDERSON_SELLER_LINE,
   andersonProductPath,
@@ -158,7 +157,6 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
         <p>{ANDERSON_HOLIDAY_NOTE}</p>
         <p>{ANDERSON_FEE_GLANCE}</p>
         <p>{ANDERSON_RETURN_WINDOW}</p>
-        <p>{ANDERSON_RETURN_SHIPPING}</p>
       </div>
       <dl className="ap-receipt">
         <div>

@@ -10,7 +10,7 @@ import { addBusinessDays, businessDayStamp } from "@/lib/business-days";
 import { prettyDate, todayISO } from "@/lib/dates";
 import { useDesk } from "@/lib/desk-store";
 import { quoteReturnRefund } from "@/lib/anderson-refund";
-import { ANDERSON_RETURN_BOX } from "@/lib/anderson-teak";
+import { ANDERSON_RETURN_BOX, ANDERSON_RETURN_LATE } from "@/lib/anderson-copy";
 import { money, round2 } from "@/lib/money";
 import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote } from "@/lib/order-flags";
 import type { Order } from "@/lib/types";
@@ -205,7 +205,7 @@ function StoreOrders({ payoutNotes = false, empty = false }: { payoutNotes?: boo
   );
 }
 
-function RefundQuote({
+export function RefundQuote({
   order,
   deliveryCost,
   onDeliveryCost,
@@ -242,6 +242,36 @@ function RefundQuote({
     shippingCents,
   );
   const taxLine = quote.taxCents == null ? "none recorded" : money(quote.taxCents / 100);
+  if (!quote.anderson) {
+    const plain = quoteReturnRefund(
+      [
+        {
+          productId: quote.productId,
+          itemCents: quote.itemCents,
+          taxCents: quote.taxCents ?? 0,
+          anderson: false,
+          deliveredAt: quote.deliveredAt,
+        },
+      ],
+      quote.quotedAt,
+      0,
+    );
+    return (
+      <div className="mt-2 text-muted-foreground">
+        <p>Tax refunded {taxLine}</p>
+        {"error" in plain ? (
+          <p className="mt-1">{plain.error}</p>
+        ) : (
+          <p className="mt-1">
+            Items {money(plain.itemCents / 100)}
+            {" · "}
+            Refund {money(plain.refundCents / 100)}
+          </p>
+        )}
+      </div>
+    );
+  }
+  const pastWindow = "error" in quoted && quoted.error === ANDERSON_RETURN_LATE;
   const conditionsOpen = !unassembled || !originalBox;
   return (
     <div className="mt-2 text-muted-foreground">
@@ -266,7 +296,9 @@ function RefundQuote({
         In original box
       </label>
       <p className="mt-1">Tax refunded {taxLine}</p>
-      {conditionsOpen ? (
+      {pastWindow ? (
+        <p className="mt-1">{ANDERSON_RETURN_LATE}</p>
+      ) : conditionsOpen ? (
         <p className="mt-1">{ANDERSON_RETURN_BOX}</p>
       ) : "error" in quoted ? (
         <p className="mt-1">{quoted.error}</p>

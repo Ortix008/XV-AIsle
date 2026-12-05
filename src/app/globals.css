@@ -4470,10 +4470,10 @@ html.brand-font .hero-aisle h1 {
   .ap-product-details .ap-chip-row,
   .ap-product-details > h1,
   .ap-product-details > .ap-price { order: 1; }
-  .ap-product-details .ap-checkout { order: 2; }
   .ap-product-details .ap-facts { order: 3; }
-  /* Column gap is 16px, so 8px more puts 24px under the size line. */
-  .ap-product-details .ap-closed-panel { order: 4; margin-top: 8px; }
+  /* After terms and the receipt, same sequence as the narrow layout. */
+  .ap-product-details .ap-checkout,
+  .ap-product-details .ap-closed-panel { order: 6; }
   .ap-chips { grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   .ap-verdict, .ap-teak { padding: 24px; }
   .ap-grid { gap: 24px; }

@@ -12,6 +12,7 @@ import { publicGridListings } from "@/lib/server/shop-catalog";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
 import { sitemapPagePaths } from "@/lib/sitemap-paths";
+import { andersonShopHiddenFromIndex } from "@/lib/server/anderson-window";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export function sitemapListsProduct(listing: {
   image?: string | null;
   kind?: string | null;
 }) {
+  if (andersonShopHiddenFromIndex(listing.productId)) return false;
   if (isQaCheckoutListing(listing)) return false;
   if (!visibleOnShop(listing)) return false;
   if (listing.kind === "bundle") return false;

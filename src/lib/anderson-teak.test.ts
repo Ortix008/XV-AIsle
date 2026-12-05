@@ -88,8 +88,13 @@ describe("TVL-059 product page", () => {
   it("includes the 154 lb top and never 206", () => {
     const sku = visibleAndersonSkus().find((item) => item.sku === "TVL-059");
     assert.ok(sku);
-    const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" })).replaceAll("&quot;", '"');
+    const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }))
+      .replaceAll("&quot;", '"')
+      .replaceAll("&#x27;", "'");
     assert.equal(html.includes("154 lb"), true);
+    assert.equal(html.includes("Returns on this item must be unassembled and in the original box."), true);
+    assert.equal(html.includes("Arrived damaged? Reach out to us and we'll help."), true);
+    assert.equal(html.includes("Return shipping is paid by the shopper."), false);
     assert.equal(html.includes("206"), false);
     const sizeLine = `${sku.dimensions} · ${sku.weightLb} lb`;
     assert.equal(html.split(sizeLine).length - 1, 1);

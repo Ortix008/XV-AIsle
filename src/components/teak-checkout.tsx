@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
 
@@ -63,7 +64,7 @@ export function TeakCheckout({
   }
 
   if (closed) {
-    const [before, after] = closedLine.split("{SUPPORT_EMAIL}");
+    const [before] = closedLine.split("{SUPPORT_EMAIL}");
     return (
       <form className="ap-checkout ap-closed-panel">
         <p className="ap-closed">{before.trimEnd()}</p>
@@ -71,13 +72,18 @@ export function TeakCheckout({
           <a className="tap-target" href={`mailto:${supportEmail}`}>
             {supportEmail}
           </a>
-          {after}
         </p>
       </form>
     );
   }
 
-  if (!canOrder) return null;
+  if (!canOrder) {
+    return (
+      <form className="ap-checkout ap-closed-panel">
+        <p className="ap-closed">{TEAK_NOT_ORDERABLE}</p>
+      </form>
+    );
+  }
 
   return (
     <form className="ap-checkout" onSubmit={onSubmit}>

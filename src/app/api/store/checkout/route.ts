@@ -45,6 +45,9 @@ function retrieveWithTimeout(sessionId: string) {
 }
 
 export async function GET(request: Request) {
+  if (checkoutGate.refused()) {
+    return checkoutJson({ error: "Card checkout isn't open yet." }, 503);
+  }
   const sessionId = new URL(request.url).searchParams.get("session_id");
   if (!sessionId) return checkoutJson({ error: "Missing checkout." }, 400);
   const recorded = paidOnFile(sessionId);

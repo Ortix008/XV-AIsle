@@ -121,6 +121,16 @@ Defined at `src/lib/anderson-teak.ts` as `ANDERSON_FEE_GLANCE`, `ANDERSON_DELIVE
 
 Approved by Genie, Dec 4 2026. Wordy v1.5.
 
+## Anderson tracking (no day count)
+
+Shopper order page: We'll email you tracking as soon as your order ships.
+
+The 12 /shop Anderson pages: Tracking is emailed as soon as it ships.
+
+Defined at `src/lib/anderson-copy.ts` as `ANDERSON_ORDER_TRACKING` and `ANDERSON_SHOP_TRACKING`. The aisle product pages keep the Delivery estimate block.
+
+Approved by Genie, Dec 5 2026. Wordy v1.7.
+
 ## Error boundary
 
 Exact text: This page didn't load. Refresh to try again, or go back to the homepage.

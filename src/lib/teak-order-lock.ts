@@ -1,6 +1,7 @@
+import { TEAK_NOT_ORDERABLE } from "./anderson-copy";
 import { andersonBySku } from "./anderson-teak";
 
-export const TEAK_NOT_ORDERABLE = "This item isn't available to order yet.";
+export { TEAK_NOT_ORDERABLE };
 
 /** Anderson items stay out of cart and checkout until a shipping amount is on the catalog. */
 export function teakOrderBlock(productId: string) {

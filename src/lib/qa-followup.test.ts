@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { ANDERSON_RETURN_BOX, ANDERSON_RETURNS_NOTE, ANDERSON_SKUS } from "./anderson-teak";
 import { quoteReturnRefund } from "./anderson-refund";
 import { storeStatusLine } from "../components/orders-view";
+import { ANDERSON_ORDER_TRACKING, ANDERSON_RETURN_LATE, ANDERSON_SHOP_TRACKING } from "./anderson-copy";
 import { RETURNS_EMAILED } from "./return-address";
 import { TEAK_NOT_ORDERABLE } from "./teak-order-lock";
 
@@ -104,6 +107,8 @@ test("tax cents and the Anderson return fallback come from the order", async () 
     returnLine1: null,
   } as never);
   assert.equal(summary.returnAddress, RETURNS_EMAILED);
+  assert.equal(summary.eta, ANDERSON_ORDER_TRACKING);
+  assert.equal(summary.eta.includes("days"), false);
 });
 
 test("Anderson cart and checkout stay locked until a shipping amount is set", async () => {
@@ -172,4 +177,128 @@ test("Anderson cart and checkout stay locked until a shipping amount is set", as
     sku.shippingCents = previous;
     checkoutGate.refused = original;
   }
+});
+
+test("operator box rules and delivery cost apply only to Anderson orders", async () => {
+  const { RefundQuote } = await import("../components/orders-view");
+  const plain = renderToStaticMarkup(
+    createElement(RefundQuote, {
+      order: {
+        refundQuote: {
+          productId: "pan-1",
+          itemCents: 4000,
+          taxCents: 320,
+          anderson: false,
+          deliveredAt: delivered,
+          quotedAt: delivered + DAY,
+        },
+      } as never,
+      deliveryCost: "10",
+      onDeliveryCost: () => undefined,
+      unassembled: false,
+      originalBox: false,
+      onUnassembled: () => undefined,
+      onOriginalBox: () => undefined,
+    }),
+  );
+  assert.equal(plain.includes("Unassembled"), false);
+  assert.equal(plain.includes("In original box"), false);
+  assert.equal(plain.includes("Original delivery cost"), false);
+  assert.equal(plain.includes(ANDERSON_RETURN_BOX), false);
+  assert.equal(plain.includes("$43.20"), true);
+
+  const late = renderToStaticMarkup(
+    createElement(RefundQuote, {
+      order: {
+        refundQuote: {
+          productId: "KC-033",
+          itemCents: 10000,
+          taxCents: 0,
+          anderson: true,
+          deliveredAt: delivered,
+          quotedAt: delivered + 15 * DAY,
+        },
+      } as never,
+      deliveryCost: "",
+      onDeliveryCost: () => undefined,
+      unassembled: false,
+      originalBox: false,
+      onUnassembled: () => undefined,
+      onOriginalBox: () => undefined,
+    }),
+  );
+  assert.equal(late.includes(ANDERSON_RETURN_LATE), true);
+  assert.equal(late.includes(ANDERSON_RETURN_BOX), false);
+});
+
+test("a locked Anderson item shows the shared not-orderable line", async () => {
+  const { TeakCheckout } = await import("../components/teak-checkout");
+  const html = renderToStaticMarkup(
+    createElement(TeakCheckout, {
+      productId: "KC-033",
+      closed: false,
+      closedLine: "Email us at {SUPPORT_EMAIL}.",
+      supportEmail: "help@example.com",
+      canOrder: false,
+    }),
+  );
+  assert.equal(html.replaceAll("&#x27;", "'").includes(TEAK_NOT_ORDERABLE), true);
+  assert.equal(html.includes("ap-closed-panel"), true);
+  const closed = renderToStaticMarkup(
+    createElement(TeakCheckout, {
+      productId: "KC-033",
+      closed: true,
+      closedLine: "Email us at {SUPPORT_EMAIL}.",
+      supportEmail: "help@example.com",
+      canOrder: false,
+    }),
+  );
+  assert.equal(closed.includes("help@example.com.</a>"), false);
+  assert.equal(closed.includes(">help@example.com</a>"), true);
+});
+
+test("closed checkout leaves Anderson shop pages out of the sitemap and drops the day window", async () => {
+  const { andersonShopHiddenFromIndex, andersonShopRobots, shopProductShipLine } = await import("./server/anderson-window");
+  const { sitemapListsProduct } = await import("../app/sitemap");
+  assert.equal(andersonShopHiddenFromIndex("KC-033"), true);
+  assert.equal(andersonShopHiddenFromIndex("pan-1"), false);
+  assert.deepEqual(andersonShopRobots("KC-033"), { index: false, follow: false });
+  assert.equal(andersonShopRobots("pan-1"), undefined);
+  assert.equal(
+    sitemapListsProduct({
+      productId: "KC-033",
+      supplierName: "Anderson Teak",
+      published: true,
+      image: "/anderson/KC-033-800.webp",
+      shipsFrom: "United States",
+      supplierUsConfirmed: true,
+    }),
+    false,
+  );
+  const anderson = shopProductShipLine({
+    productId: "KC-033",
+    supplierName: "Anderson Teak",
+    supplierUsConfirmed: true,
+    shipsFrom: "United States",
+    shipDaysMin: 2,
+    shipDaysMax: 2,
+  });
+  assert.equal(anderson, ANDERSON_SHOP_TRACKING);
+  assert.equal(anderson.includes("day"), false);
+  const other = shopProductShipLine({
+    productId: "pan-1",
+    supplierName: "Northwharf",
+    supplierUsConfirmed: true,
+    shipsFrom: "United States",
+    shipDaysMin: 2,
+    shipDaysMax: 4,
+  });
+  assert.equal(other, "Our expected window is 2–4 days after you pay.");
+});
+
+test("closed checkout GET returns 503 before Stripe", async () => {
+  const { GET } = await import("../app/api/store/checkout/route");
+  const response = await GET(new Request("http://localhost/api/store/checkout?session_id=cs_test_closed"));
+  assert.equal(response.status, 503);
+  assert.equal(((await response.json()) as { error: string }).error, "Card checkout isn't open yet.");
 });
