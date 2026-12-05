@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -81,8 +81,22 @@ server.stderr?.on("data", (chunk: Buffer) => {
 });
 children.push(server);
 
+function browserBin() {
+  for (const name of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
+    try {
+      execFileSync("which", [name], { stdio: "ignore" });
+      return name;
+    } catch {
+      continue;
+    }
+  }
+  execFileSync("sudo", ["apt-get", "update"], { stdio: "inherit" });
+  execFileSync("sudo", ["apt-get", "install", "-y", "chromium-browser"], { stdio: "inherit" });
+  return "chromium-browser";
+}
+
 const chrome = spawn(
-  "google-chrome",
+  browserBin(),
   [
     "--headless=new",
     "--no-sandbox",
