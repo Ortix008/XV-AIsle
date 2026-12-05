@@ -12,5 +12,13 @@ export const PRICE_NOT_AVAILABLE = "Not available yet";
 /** Shopper order page. Wordy v1.7. No day count. */
 export const ANDERSON_ORDER_TRACKING = "We'll email you tracking as soon as your order ships.";
 
+/** Order page when tracking is still missing and the order is not delivered. */
+export const ORDER_TRACKING_PENDING = "Tracking is not on this order yet.";
+
+/** Order page, delivered with no tracking. Wordy v1.10. {SUPPORT_EMAIL} is filled at render time. */
+export const ORDER_DELIVERED_NO_TRACKING = "Marked as delivered. This order didn't have tracking.";
+
+export const ORDER_DELIVERED_HELP = "Haven't got it? Email us at {SUPPORT_EMAIL} and we'll help.";
+
 /** The 12 /shop Anderson pages. Wordy v1.7. No day count. */
 export const ANDERSON_SHOP_TRACKING = "Tracking is emailed as soon as it ships.";

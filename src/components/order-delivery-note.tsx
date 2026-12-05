@@ -1,0 +1,52 @@
+import {
+  ORDER_DELIVERED_HELP,
+  ORDER_DELIVERED_NO_TRACKING,
+  ORDER_TRACKING_PENDING,
+} from "@/lib/anderson-copy";
+
+export function OrderDeliveryNote({
+  carrier,
+  trackingNumber,
+  deliveredAt,
+  buyerConfirmedAt,
+  buyerDisputeOpen,
+  supportEmail,
+}: {
+  carrier: string | null;
+  trackingNumber: string | null;
+  deliveredAt: number | null;
+  buyerConfirmedAt: number | null;
+  buyerDisputeOpen: boolean;
+  supportEmail: string;
+}) {
+  const tracked = carrier && trackingNumber ? `${carrier} · ${trackingNumber}` : null;
+  const deliveredWithoutTracking = Boolean(deliveredAt) && !tracked;
+  const tail = `${buyerConfirmedAt ? " You confirmed it." : ""}${buyerDisputeOpen ? " A dispute is open." : ""}`;
+  if (deliveredWithoutTracking) {
+    const [before, after] = ORDER_DELIVERED_HELP.split("{SUPPORT_EMAIL}");
+    return (
+      <>
+        <p className="text-muted-foreground">
+          {ORDER_DELIVERED_NO_TRACKING}
+          {tail}
+        </p>
+        {supportEmail ? (
+          <p className="text-muted-foreground">
+            {before}
+            <a className="tap-target" href={`mailto:${supportEmail}`}>
+              {supportEmail}
+            </a>
+            {after}
+          </p>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <p className="text-muted-foreground">
+      {tracked ?? ORDER_TRACKING_PENDING}
+      {deliveredAt ? " Delivered." : ""}
+      {tail}
+    </p>
+  );
+}

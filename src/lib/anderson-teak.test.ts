@@ -15,7 +15,7 @@ import {
   andersonPublicBlob,
   visibleAndersonSkus,
 } from "./anderson-teak";
-import { AndersonProduct } from "../components/anderson-product";
+import { AndersonProduct, AndersonReturns } from "../components/anderson-product";
 import { TeakCheckout } from "../components/teak-checkout";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
 import { QA_TEST_BANNER } from "./shelf-copy";
@@ -150,6 +150,30 @@ describe("TVL-059 product page", () => {
     assert.equal(html.includes("206"), false);
     const sizeLine = `${sku.dimensions} · ${sku.weightLb} lb`;
     assert.equal(html.split(sizeLine).length - 1, 1);
+  });
+});
+
+describe("Anderson returns page", () => {
+  it("uses the product Returns box order and states the fee once", () => {
+    const html = renderToStaticMarkup(createElement(AndersonReturns))
+      .replaceAll("&quot;", '"')
+      .replaceAll("&#x27;", "'");
+    const fee = "You pay return shipping, and the original delivery cost comes out of your refund.";
+    assert.equal(html.split(fee).length - 1, 1);
+    const lines = [
+      "Returns on this item must be unassembled and in the original box.",
+      "Tax is refunded in full.",
+      "Arrived damaged? Reach out to us and we'll help.",
+      "Once it's put together or glued, it can't come back.",
+      "You have 14 days to start a return.",
+      "Returns go back to Anderson Teak's US warehouse.",
+    ];
+    let cursor = -1;
+    for (const line of lines) {
+      const at = html.indexOf(line);
+      assert.equal(at > cursor, true, line);
+      cursor = at;
+    }
   });
 });
 

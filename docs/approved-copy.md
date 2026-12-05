@@ -115,7 +115,7 @@ Approved by Genie, Dec 5 2026. Wordy v1.6.
 
 At a glance, on the shelf cards: Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
 
-On each of the 12 Anderson product pages the Returns box is these lines, in order, and no other bullet:
+On each of the 12 Anderson product pages, and on `/aisles/anderson-teak/returns`, the Returns box is these lines, in order, and no other bullet:
 
 1. Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
 2. Tax is refunded in full.
@@ -126,7 +126,7 @@ On each of the 12 Anderson product pages the Returns box is these lines, in orde
 
 The sentence "You pay return shipping, and the original delivery cost comes out of your refund." appears only inside line 1.
 
-Defined at `src/lib/anderson-teak.ts` (`ANDERSON_FEE_GLANCE`, `ANDERSON_TAX_REFUND`, `ANDERSON_DAMAGE_LINE`, `ANDERSON_RETURN_WINDOW`, `ANDERSON_RETURNS_NOTE`) and `src/lib/anderson-copy.ts` (`ANDERSON_RETURN_BOX`). The glance line also renders on shelf cards at `src/components/aisle-guide.tsx`.
+Defined at `src/lib/anderson-teak.ts` (`ANDERSON_FEE_GLANCE`, `ANDERSON_TAX_REFUND`, `ANDERSON_DAMAGE_LINE`, `ANDERSON_RETURN_WINDOW`, `ANDERSON_RETURNS_NOTE`) and `src/lib/anderson-copy.ts` (`ANDERSON_RETURN_BOX`). The product pages and `/aisles/anderson-teak/returns` both render that list from `src/components/anderson-product.tsx`. The glance line also renders on shelf cards at `src/components/aisle-guide.tsx`.
 
 Approved by Genie, Dec 5 2026. Wordy v1.5, v1.8, and v1.9.
 
@@ -142,13 +142,25 @@ Approved by Genie, Dec 5 2026.
 
 ## Anderson tracking (no day count)
 
-Shopper order page: We'll email you tracking as soon as your order ships.
+Shopper order page, before delivery: We'll email you tracking as soon as your order ships.
 
 The 12 /shop Anderson pages: Tracking is emailed as soon as it ships.
 
 Defined at `src/lib/anderson-copy.ts` as `ANDERSON_ORDER_TRACKING` and `ANDERSON_SHOP_TRACKING`. The aisle product pages keep the Delivery estimate block.
 
 Approved by Genie, Dec 5 2026. Wordy v1.7.
+
+## Delivered order with no tracking
+
+On `/shop/order`, when the order is delivered and has no carrier or tracking number, the status line is: Marked as delivered. This order didn't have tracking.
+
+Under it, when `SUPPORT_EMAIL` is set: Haven't got it? Email us at {SUPPORT_EMAIL} and we'll help. The address is the `SUPPORT_EMAIL` value at render time, as a mailto link. If `SUPPORT_EMAIL` is missing, that help line is omitted.
+
+"Tracking is not on this order yet." does not render together with Delivered.
+
+Defined at `src/lib/anderson-copy.ts` as `ORDER_DELIVERED_NO_TRACKING` and `ORDER_DELIVERED_HELP`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.10.
 
 ## Anderson box note
 
