@@ -282,7 +282,7 @@ export function ShopGrid({
                 <ShopCardCopy listing={listing} showPrices={pricesOn} />
                 {listing.priceUnavailable ? (
                   <button type="button" className="product-pay" disabled aria-disabled="true">
-                    Continue to checkout
+                    {PRICE_NOT_AVAILABLE}
                   </button>
                 ) : null}
               </Link>

@@ -75,8 +75,14 @@ describe("locked Anderson price", () => {
           shareHref: "https://x.com/intent/post",
         }),
       );
+      assert.equal(buy.includes("shop-card-price"), true);
+      assert.equal(buy.includes('class="product-price"'), false);
       assert.equal(buy.includes(PRICE_NOT_AVAILABLE), true);
-      assert.equal(buy.includes("Continue to checkout"), true);
+      assert.equal(buy.includes("Continue to checkout"), false);
+      assert.equal(aisle.includes("shop-card-price"), true);
+      assert.equal(aisle.includes('class="ap-price"'), false);
+      assert.equal(kitchen.includes(PRICE_NOT_AVAILABLE), true);
+      assert.equal(picks.includes("Continue to checkout"), false);
       assert.equal(buy.includes('aria-disabled="true"'), true);
       assert.equal(/\$\d/.test(buy), false);
 

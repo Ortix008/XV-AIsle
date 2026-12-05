@@ -172,6 +172,7 @@ function OrderBody({ supportEmail }: { supportEmail: string }) {
               <OrderDeliveryNote
                 carrier={order.carrier}
                 trackingNumber={order.trackingNumber}
+                status={order.status}
                 deliveredAt={order.deliveredAt}
                 buyerConfirmedAt={order.buyerConfirmedAt}
                 buyerDisputeOpen={order.buyerDisputeOpen}
@@ -179,8 +180,7 @@ function OrderBody({ supportEmail }: { supportEmail: string }) {
               />
               {order.windowEndsAt && !order.buyerConfirmedAt && !order.buyerDisputeOpen ? (
                 <p className="text-muted-foreground">
-                  If you do not dispute it, the seller can be paid after{" "}
-                  {new Date(order.windowEndsAt).toLocaleDateString()}.
+                  Problem with the delivery? Please tell us by {new Date(order.windowEndsAt).toLocaleDateString()} using the form below.
                 </p>
               ) : null}
               {order.deliveredAt && !order.buyerConfirmedAt && !order.buyerDisputeOpen ? (

@@ -142,7 +142,7 @@ Approved by Genie, Dec 5 2026.
 
 ## Anderson tracking (no day count)
 
-Shopper order page, before delivery: We'll email you tracking as soon as your order ships.
+Shopper order page, only before the order ships (no tracking number, status is not shipped, and it is not delivered): We'll email you tracking as soon as your order ships. Hidden once the order is shipped or delivered.
 
 The 12 /shop Anderson pages: Tracking is emailed as soon as it ships.
 
@@ -161,6 +161,16 @@ Under it, when `SUPPORT_EMAIL` is set: Haven't got it? Email us at {SUPPORT_EMAI
 Defined at `src/lib/anderson-copy.ts` as `ORDER_DELIVERED_NO_TRACKING` and `ORDER_DELIVERED_HELP`.
 
 Approved by Genie, Dec 5 2026. Wordy v1.10.
+
+## Delivery problem line
+
+On `/shop/order`, when the order is delivered, not confirmed, and no dispute is open: Problem with the delivery? Please tell us by [date] using the form below.
+
+[date] is `order.windowEndsAt` (delivered at plus 7 days). The payout rules are unchanged.
+
+Defined in `src/components/buyer-order.tsx`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.11.
 
 ## Anderson box note
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
+import { PRICE_NOT_AVAILABLE, TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
 
@@ -82,7 +82,7 @@ export function TeakCheckout({
       <form className="ap-checkout ap-closed-panel">
         <p className="ap-closed">{TEAK_NOT_ORDERABLE}</p>
         <button type="button" className="ap-buy" disabled aria-disabled="true">
-          {ADD_TO_CART_LABEL}
+          {PRICE_NOT_AVAILABLE}
         </button>
       </form>
     );

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OrderDeliveryNote } from "../components/order-delivery-note";
-import { ORDER_DELIVERED_NO_TRACKING, ORDER_TRACKING_PENDING } from "./anderson-copy";
+import { ANDERSON_ORDER_TRACKING, ORDER_DELIVERED_NO_TRACKING, ORDER_TRACKING_PENDING } from "./anderson-copy";
 
 function note(overrides: Partial<Parameters<typeof OrderDeliveryNote>[0]>) {
   const html = renderToStaticMarkup(
     createElement(OrderDeliveryNote, {
       carrier: null,
       trackingNumber: null,
+      status: "paid",
       deliveredAt: null,
       buyerConfirmedAt: null,
       buyerDisputeOpen: false,
@@ -40,14 +42,40 @@ describe("order page delivery note", () => {
     assert.equal(html.includes("mailto:"), false);
   });
 
-  it("keeps the pending line only before delivery", () => {
+  it("shows the email-tracking line only before the order ships", () => {
     const waiting = note({});
-    assert.equal(waiting.includes(ORDER_TRACKING_PENDING), true);
+    assert.equal(waiting.includes(ANDERSON_ORDER_TRACKING), true);
     assert.equal(waiting.includes("Delivered"), false);
-    const tracked = note({ carrier: "UPS", trackingNumber: "1Z", deliveredAt: 1 });
+    const shipped = note({ status: "shipped" });
+    assert.equal(shipped.includes(ANDERSON_ORDER_TRACKING), false);
+    assert.equal(shipped.includes(ORDER_TRACKING_PENDING), true);
+    const shippedWithNumber = note({ carrier: "UPS", trackingNumber: "1Z", status: "paid" });
+    assert.equal(shippedWithNumber.includes(ANDERSON_ORDER_TRACKING), false);
+    const delivered = note({ deliveredAt: 1 });
+    assert.equal(delivered.includes(ANDERSON_ORDER_TRACKING), false);
+    const tracked = note({ carrier: "UPS", trackingNumber: "1Z", status: "shipped", deliveredAt: 1 });
     assert.equal(tracked.includes("UPS · 1Z"), true);
     assert.equal(tracked.includes(" Delivered."), true);
     assert.equal(tracked.includes(ORDER_TRACKING_PENDING), false);
+  });
+});
+
+describe("order page dispute line", () => {
+  it("drops the old payout sentence from shopper source", () => {
+    function files(dir: string): string[] {
+      return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return files(path);
+        return entry.name.endsWith(".ts") || entry.name.endsWith(".tsx") ? [path] : [];
+      });
+    }
+    const banned = "the seller can" + " be paid";
+    for (const file of files("src")) {
+      assert.equal(readFileSync(file, "utf8").includes(banned), false, file);
+    }
+    const page = readFileSync("src/components/buyer-order.tsx", "utf8");
+    assert.equal(page.includes("Problem with the delivery? Please tell us by"), true);
+    assert.equal(page.includes("order.windowEndsAt"), true);
   });
 });
 

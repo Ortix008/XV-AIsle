@@ -183,7 +183,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
         </Link>
       ) : (
         <button type="button" className="ap-buy" disabled aria-disabled="true">
-          Add to cart
+          {PRICE_NOT_AVAILABLE}
         </button>
       )}
     </article>

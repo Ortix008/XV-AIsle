@@ -62,7 +62,7 @@ export function AislePicks({
                   ) : null}
                   {pick.priceUnavailable ? (
                     <button type="button" className="product-pay" disabled aria-disabled="true">
-                      Continue to checkout
+                      {PRICE_NOT_AVAILABLE}
                     </button>
                   ) : null}
                   {pick.soldOut ? <p className="shop-card-price">{SOLD_OUT_LABEL}</p> : null}

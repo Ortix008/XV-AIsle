@@ -231,7 +231,7 @@ export function ProductBuy({
         {pricesOn || listing.sample || locked ? (
           <div className="product-price-row">
             {locked ? (
-              <p className="product-price">{PRICE_NOT_AVAILABLE}</p>
+              <p className="shop-card-price">{PRICE_NOT_AVAILABLE}</p>
             ) : pricesOn && listing.priceCents != null ? (
               <p className="product-price">{money(listing.priceCents / 100)}</p>
             ) : null}
@@ -290,7 +290,7 @@ export function ProductBuy({
               </button>
             ) : locked ? (
               <button type="button" className="product-pay" disabled aria-disabled="true">
-                Continue to checkout
+                {PRICE_NOT_AVAILABLE}
               </button>
             ) : buyClosed || details ? null : (
               <Button type="submit" className="product-pay" disabled={pending}>

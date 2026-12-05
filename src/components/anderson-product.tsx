@@ -79,7 +79,7 @@ export function AndersonProduct({
           <p className="ap-sku">{sku.sku}</p>
         </div>
         <h1>{sku.name}</h1>
-        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="ap-price">{PRICE_NOT_AVAILABLE}</p> : null}
+        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price">{PRICE_NOT_AVAILABLE}</p> : null}
         {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
