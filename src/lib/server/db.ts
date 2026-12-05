@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { withoutAssembledInUsa } from "../order-facts";
+import { ensureAndersonListings } from "./anderson-shelf";
 import { ensureStockSchema } from "../stock-caps";
 
 let db: DatabaseSync | null = null;
@@ -249,6 +250,7 @@ export function getDb() {
   addColumn(next, "orders", "reserve_release_flag", "TEXT");
   addColumn(next, "ledger", "created_at", "INTEGER");
   addColumn(next, "orders", "supplier_paid_cents", "INTEGER");
+  addColumn(next, "orders", "tax_cents", "INTEGER");
   addColumn(next, "orders", "placed_at", "INTEGER");
   addColumn(next, "orders", "place_reminded_at", "INTEGER");
   addColumn(next, "orders", "tracking_updated_at", "INTEGER");
@@ -270,6 +272,7 @@ export function getDb() {
   addColumn(next, "listings", "import_images", "TEXT");
   scrubAssembledInUsa(next);
   ensureStockSchema(next);
+  ensureAndersonListings(next);
   db = next;
   return next;
 }

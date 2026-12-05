@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 import { FindShare } from "@/components/find-share";
-import { useOptionalAccount } from "@/lib/account-store";
-import { SHOPPER_PLACE, TRACKING_SHIP } from "@/lib/order-facts";
+import { SHOPPER_PLACE, shippingRowLabel } from "@/lib/order-facts";
 import { RETURNS_EMAILED } from "@/lib/return-address";
 
 export type OrderCardFacts = {
@@ -13,6 +12,10 @@ export type OrderCardFacts = {
   amountCents?: number | null;
   shipsFrom?: string | null;
   eta?: string | null;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  status?: string | null;
+  deliveredAt?: number | null;
   returnAddress?: string | null;
   productId?: string | null;
 };
@@ -22,11 +25,8 @@ function money(cents: number) {
 }
 
 export function OrderCard({ facts, children }: { facts: OrderCardFacts; children?: ReactNode }) {
-  const session = useOptionalAccount();
-  const account = session?.account;
-  const operator = account?.role === "admin" && account.emailVerified === true;
   const shipsFrom = facts.shipsFrom?.trim() || null;
-  const eta = facts.eta?.trim() || null;
+  const shipping = shippingRowLabel(facts);
   const returns = facts.returnAddress?.trim() || RETURNS_EMAILED;
   return (
     <section className="order-sheet">
@@ -50,17 +50,15 @@ export function OrderCard({ facts, children }: { facts: OrderCardFacts; children
             <dd className="mt-1">{SHOPPER_PLACE}</dd>
           </div>
         ) : null}
-        <div>
-          <dt className="text-xs tracking-wide text-muted-foreground">Shipping</dt>
-          <dd className="mt-1">{eta ?? TRACKING_SHIP}</dd>
-        </div>
+        {shipping ? (
+          <div>
+            <dt className="text-xs tracking-wide text-muted-foreground">Shipping</dt>
+            <dd className="mt-1">{shipping}</dd>
+          </div>
+        ) : null}
       </dl>
-      {operator ? (
-        <>
-          <p className="mt-5 text-xs tracking-wide text-muted-foreground">Returns</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{returns}</p>
-        </>
-      ) : null}
+      <p className="mt-5 text-xs tracking-wide text-muted-foreground">Returns</p>
+      <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{returns}</p>
       {facts.productId ? (
         <div className="mt-5">
           <FindShare title={facts.title} productId={facts.productId} />

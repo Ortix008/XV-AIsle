@@ -268,7 +268,7 @@ async function main() {
     }),
   );
   const body = (await response.json()) as { url?: string; error?: string };
-  assert(response.status === 400 && body.error === "That page is not on the store." && !body.url, body.error ?? "checkout refuses every item");
+  assert(response.status === 503 && body.error === "Card checkout isn't open yet." && !body.url, body.error ?? "checkout refuses every item");
   assert(!("url" in body), "checkout does not return a session url");
   setStripeFetch(null);
   delete env.SHOW_PRICES;

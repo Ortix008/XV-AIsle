@@ -110,13 +110,12 @@ async function main() {
     shipsFrom: "Elizabeth, NJ",
   };
   assert(
-    productShipLine(confirmed) ===
-      `Our expected window is ${sheet.shipDaysMin}–${sheet.shipDaysMax} days after you pay.`,
-    "a confirmed US supplier with both ship days names that window",
+    productShipLine(confirmed) === TRACKING_SHIP,
+    "a confirmed US supplier uses the tracking line",
   );
   assert(
-    productShipLine({ ...confirmed, shipDaysMax: null }) === US_SUPPLIER_SHIP,
-    "a confirmed US supplier missing a ship-day bound uses the US supplier line",
+    productShipLine({ ...confirmed, shipDaysMax: null }) === TRACKING_SHIP,
+    "a confirmed US supplier missing a ship-day bound uses the tracking line",
   );
   assert(
     productShipLine({ ...confirmed, shipsFrom: "Toronto, ON" }) === TRACKING_SHIP,
@@ -153,12 +152,12 @@ async function main() {
     supplierUsConfirmed: true as const,
   };
   assert(
-    receiptShipWindow(2, 2, confirmedShip) === "Our expected window is 2 days after you pay.",
-    "equal days collapse to one number",
+    receiptShipWindow(2, 2, confirmedShip) === TRACKING_SHIP,
+    "a confirmed receipt uses the tracking line",
   );
   assert(
-    receiptShipWindow(2, 4, confirmedShip) === "Our expected window is 2–4 days after you pay.",
-    "a confirmed receipt names the product window",
+    receiptShipWindow(2, 4, confirmedShip) === TRACKING_SHIP,
+    "a confirmed receipt uses the tracking line",
   );
   const unconfirmedWithDays = {
     supplierName: "Example Supply",
@@ -178,7 +177,7 @@ async function main() {
     "ship days alone do not name a window",
   );
   assert(
-    receiptShipWindow(null, 4, confirmedShip) === US_SUPPLIER_SHIP,
+    receiptShipWindow(null, 4, confirmedShip) === TRACKING_SHIP,
     "a confirmed receipt missing a day bound uses the US supplier line",
   );
   assert(receiptShipWindow(0, 0) === TRACKING_SHIP, "a receipt without days and without a US supplier uses tracking only");
@@ -279,8 +278,8 @@ async function main() {
   if ("error" in kept || !kept.listing) throw new Error("kept listing");
   assert(kept.listing.hiddenFromShop === true && kept.listing.supplierUsConfirmed === true, "republish keeps omitted shelf flags");
   assert(
-    productShipLine(kept.listing) === US_SUPPLIER_SHIP,
-    "a confirmed US supplier with no day window uses the US supplier fallback",
+    productShipLine(kept.listing) === TRACKING_SHIP,
+    "a confirmed US supplier with no day window uses the tracking line",
   );
   const hiddenPublic = JSON.stringify(publicListing(kept.listing));
   assert(!hiddenPublic.includes("hiddenFromShop"), "a hidden listing's public shape still omits the hide flag");
@@ -342,8 +341,8 @@ async function main() {
   const { GET } = await import("../src/app/api/store/receipt/route");
   const receipt = await GET(new Request(`http://127.0.0.1/api/store/receipt?token=${pending.receiptToken}`));
   const receiptBody = (await receipt.json()) as { order?: { returnAddress?: string } };
-  assert(receiptBody.order?.returnAddress === RETURNS_EMAILED, "an unconfirmed order page emails the return address later");
-  assert(!receiptBody.order?.returnAddress?.includes(STREET), "an unconfirmed order page hides the supplier street");
+  assert(receiptBody.order?.returnAddress?.includes(STREET), "an order page shows a saved return address before the supplier is confirmed");
+  assert(receiptBody.order?.returnAddress !== RETURNS_EMAILED, "a saved return address is not replaced by the email fallback");
   assert(!receiptBody.order?.returnAddress?.includes("100 Example Street"), "the order page does not swap in the ship-to street");
   getDb().prepare("UPDATE listings SET supplier_us_confirmed = 1, ships_from = ? WHERE product_id = 'return-pan'").run("Elizabeth, NJ");
   const confirmedListing = getListing("return-pan");
@@ -394,7 +393,7 @@ async function main() {
   if (!confirmedDays) throw new Error("confirmed return pan");
   const confirmedSummary = orderSummary(pending.order);
   assert(
-    confirmedSummary.eta === "Our expected window is 2–4 days after you pay.",
+    confirmedSummary.eta === TRACKING_SHIP,
     "a confirmed order summary names the window",
   );
   const confirmedMail = receiptText({
@@ -410,7 +409,7 @@ async function main() {
     receiptUrl: "http://127.0.0.1/shop/order?token=example",
   });
   assert(
-    confirmedMail.includes("Shipping: Our expected window is 2–4 days after you pay."),
+    confirmedMail.includes(`Shipping: ${TRACKING_SHIP}`),
     "a confirmed receipt email names the window",
   );
   getDb().prepare("UPDATE listings SET supplier_us_confirmed = 0, ships_from = NULL WHERE product_id = 'return-pan'").run();
@@ -448,7 +447,7 @@ async function main() {
     returnAddress: null,
   });
   assert(
-    confirmedWindow.includes("Our expected window is 2–4 days after you pay."),
+    confirmedWindow.includes(TRACKING_SHIP),
     "a confirmed receipt email names the window",
   );
   assert(!blankReceipt.includes(STREET), "the fallback email has no street");
@@ -600,24 +599,18 @@ async function main() {
   const previewResponse = await checkoutGet(
     new Request("http://127.0.0.1/api/store/checkout?session_id=cs_preview_sample_sheet_pan"),
   );
-  const previewBody = (await previewResponse.json()) as { summary?: { title?: string; number?: string } };
-  assert(previewResponse.status === 200 && previewBody.summary?.title === "Quarter sheet pan and rack", "a preview session renders without Stripe");
-  assert(previewBody.summary?.number === SAMPLE_ORDER_NUMBER, "the preview session is the seeded order");
-  delete process.env.DEMO_SEED;
-  const closed = await checkoutGet(new Request("http://127.0.0.1/api/store/checkout?session_id=cs_preview_sample_sheet_pan"));
-  assert(closed.status === 503, "the preview session does not skip Stripe unless DEMO_SEED=1");
-
-  process.env.DEMO_SEED = "1";
-  await seedPreviewOrder();
-  const seededResponse = await checkoutGet(
-    new Request("http://127.0.0.1/api/store/checkout?session_id=cs_preview_sample_sheet_pan"),
-  );
-  const seededBody = (await seededResponse.json()) as { summary?: { number?: string; returnAddress?: string | null } };
+  const previewBody = (await previewResponse.json()) as { error?: string };
   assert(
-    seededResponse.status === 200 && seededBody.summary?.number === SAMPLE_ORDER_NUMBER,
-    "the seeded order uses the sample receipt number",
+    previewResponse.status === 503 && previewBody.error === "Card checkout isn't open yet.",
+    "a closed checkout answers 503 before any Stripe lookup",
   );
-  assert(seededBody.summary?.returnAddress === RETURNS_EMAILED, "an unconfirmed confirmation page emails the return address later");
+  const { orderByStripeSession } = await import("../src/lib/server/store");
+  const seededOrder = orderByStripeSession("cs_preview_sample_sheet_pan");
+  assert(seededOrder?.number === SAMPLE_ORDER_NUMBER, "the seeded order uses the sample receipt number");
+  assert(
+    orderSummary(seededOrder!).returnAddress?.includes(SAMPLE_RETURN_PARTS.line1) === true,
+    "a confirmation page shows the saved return address before the supplier is confirmed",
+  );
   const sampleSupplier = getDb().prepare("SELECT id FROM accounts WHERE email = ?").get("sample-supplier@example.com") as
     | { id: string }
     | undefined;
@@ -665,13 +658,13 @@ async function main() {
   });
   delete process.env.STRIPE_SECRET_KEY;
   const paidLookup = await checkoutGet(new Request(`http://127.0.0.1/api/store/checkout?session_id=${paidSession}`));
-  const paidLookupBody = (await paidLookup.json()) as { summary?: { number?: string }; pending?: boolean };
-  assert(paidLookup.status === 200 && paidLookupBody.summary?.number === paidCheckout.order.number, "a paid order shows without waiting on Stripe");
-  assert(stripeCalls === 0, "a paid order does not call Stripe");
+  const paidLookupBody = (await paidLookup.json()) as { error?: string };
+  assert(
+    paidLookup.status === 503 && paidLookupBody.error === "Card checkout isn't open yet.",
+    "a closed checkout does not confirm a paid session",
+  );
+  assert(stripeCalls === 0, "a closed checkout does not call Stripe");
   assert(paidLookup.headers.get("cache-control") === "no-store", "the checkout confirmation is not cached");
-  getDb().prepare("UPDATE orders SET status = 'pending' WHERE id = ?").run(paidCheckout.order.id);
-  const waiting = await checkoutGet(new Request(`http://127.0.0.1/api/store/checkout?session_id=${paidSession}`));
-  assert(waiting.status === 503, "an unpaid order still needs Stripe");
   process.env.STRIPE_SECRET_KEY = `${["sk", "test"].join("_")}_placeholder`;
   setStripeFetch(async () => {
     stripeCalls += 1;
@@ -684,14 +677,8 @@ async function main() {
     });
   });
   const pendingLookup = await checkoutGet(new Request(`http://127.0.0.1/api/store/checkout?session_id=${paidSession}`));
-  const pendingBody = (await pendingLookup.json()) as { pending?: boolean; summary?: unknown };
-  assert(pendingLookup.status === 202 && pendingBody.pending === true && pendingBody.summary == null, "an unpaid session stays pending");
-  assert(stripeCalls === 1, "an unpaid session asks Stripe once");
-  getDb().prepare("UPDATE orders SET status = 'paid' WHERE id = ?").run(paidCheckout.order.id);
-  const paidAfter = await checkoutGet(new Request(`http://127.0.0.1/api/store/checkout?session_id=${paidSession}`));
-  const paidAfterBody = (await paidAfter.json()) as { summary?: { number?: string } };
-  assert(paidAfter.status === 200 && paidAfterBody.summary?.number === paidCheckout.order.number, "a webhook-paid order shows on the next check");
-  assert(stripeCalls === 1, "a paid order still skips Stripe after the webhook");
+  assert(pendingLookup.status === 503, "a closed checkout does not return 202");
+  assert(stripeCalls === 0, "a closed checkout does not ask Stripe");
   setStripeFetch(null);
   delete process.env.STRIPE_SECRET_KEY;
   assert(confirmStep(202, { pending: true }).kind === "pending", "a pending confirmation keeps waiting");

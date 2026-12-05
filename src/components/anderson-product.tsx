@@ -1,0 +1,137 @@
+/* eslint-disable @next/next/no-img-element */
+import { TeakCheckout } from "@/components/teak-checkout";
+import { checkoutGate } from "@/lib/checkout-gate";
+import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { shopperMaySeePrice } from "@/lib/server/price-visibility";
+import { showShopPrices } from "@/lib/shop-prices";
+import { supportAddress } from "@/lib/signup-copy";
+import {
+  ANDERSON_CHECKOUT_CLOSED_LINE,
+  ANDERSON_DAMAGE_LINE,
+  ANDERSON_TAX_REFUND,
+  ANDERSON_RECALL_HREF,
+  ANDERSON_RECALL_LINE,
+  ANDERSON_RETURN_BOX,
+  ANDERSON_FEE_GLANCE,
+  ANDERSON_RETURN_WINDOW,
+  ANDERSON_RETURNS_HEADING,
+  ANDERSON_RETURNS_NOTE,
+  ANDERSON_SELLER_LINE,
+  DELIVERY_ESTIMATE_NOTE,
+  DELIVERY_HEADING,
+  DELIVERY_HOLIDAY,
+  DELIVERY_SHIPS_FROM,
+  DELIVERY_TRACKING,
+  andersonOfferJsonLd,
+  deliveryLeadLine,
+  formatMapPrice,
+  type AndersonSku,
+} from "@/lib/anderson-teak";
+
+export function AndersonReturns() {
+  return (
+    <section className="ap-returns" id="anderson-returns">
+      <h1>{ANDERSON_RETURNS_HEADING}</h1>
+      <ul>
+        <li>{ANDERSON_FEE_GLANCE}</li>
+        <li>{ANDERSON_TAX_REFUND}</li>
+        <li>{ANDERSON_DAMAGE_LINE}</li>
+        <li>{ANDERSON_RETURN_BOX}</li>
+        <li>{ANDERSON_RETURN_WINDOW}</li>
+        <li>{ANDERSON_RETURNS_NOTE}</li>
+      </ul>
+    </section>
+  );
+}
+
+export function AndersonProduct({
+  sku,
+  origin,
+  showPrices = showShopPrices(),
+}: {
+  sku: AndersonSku;
+  origin: string;
+  showPrices?: boolean;
+}) {
+  const orderable = sku.shippingCents != null;
+  const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
+  const locked = showPrices && !orderable;
+  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn)).replace(/</g, "\\u003c");
+  return (
+    <article className="ap-product-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <div className="ap-product-plate">
+        <div className="ap-plate">
+          <img
+            src={sku.image.src}
+            srcSet={sku.image.srcSet}
+            sizes="(min-width: 1024px) 58vw, 100%"
+            alt={sku.image.alt}
+            width={sku.image.width}
+            height={sku.image.height}
+            decoding="async"
+          />
+        </div>
+      </div>
+      <div className="ap-product-details">
+        <div className="ap-chip-row">
+          <p className="ap-sold-chip">{ANDERSON_SELLER_LINE}</p>
+          <p className="ap-sku">{sku.sku}</p>
+        </div>
+        <h1>{sku.name}</h1>
+        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
+        {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
+        <p className="ap-facts">
+          {sku.dimensions} · {sku.weightLb} lb
+        </p>
+        <ul className="ap-benefit-rows">
+          {sku.benefits.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        {sku.safety ? <p className="ap-safety-line">{sku.safety}</p> : null}
+        <section className="ap-terms">
+          <h2>{ANDERSON_RETURNS_HEADING}</h2>
+          <ul>
+            <li>{ANDERSON_FEE_GLANCE}</li>
+            <li>{ANDERSON_TAX_REFUND}</li>
+            <li>{ANDERSON_DAMAGE_LINE}</li>
+            <li>{ANDERSON_RETURN_BOX}</li>
+            <li>{ANDERSON_RETURN_WINDOW}</li>
+            <li>{ANDERSON_RETURNS_NOTE}</li>
+          </ul>
+        </section>
+        {typeof sku.leadBusinessDays === "number" ? (
+          <section className="ap-terms">
+            <h2>{DELIVERY_HEADING}</h2>
+            <ul>
+              <li>{DELIVERY_SHIPS_FROM}</li>
+              <li>{deliveryLeadLine(sku.leadBusinessDays)}</li>
+              <li>{DELIVERY_ESTIMATE_NOTE}</li>
+              <li>{DELIVERY_TRACKING}</li>
+              <li>{DELIVERY_HOLIDAY}</li>
+            </ul>
+          </section>
+        ) : null}
+        <dl className="ap-receipt">
+          <div>
+            <dt>Recall check</dt>
+            <dd>
+              {ANDERSON_RECALL_LINE}{" "}
+              <a className="ap-cpsc" href={ANDERSON_RECALL_HREF}>
+                View CPSC search
+              </a>
+            </dd>
+          </div>
+        </dl>
+        <TeakCheckout
+          productId={sku.sku}
+          closed={checkoutGate.refused()}
+          closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
+          supportEmail={supportAddress()}
+          canOrder={orderable}
+        />
+      </div>
+    </article>
+  );
+}
