@@ -225,7 +225,7 @@ export function OrderFollowUp({
       ) : null}
       {open && order.windowEndsAt ? (
         <p className="text-muted-foreground">
-          Problem with the delivery? Please tell us by {new Date(order.windowEndsAt).toLocaleDateString()} using the form below.
+          Another problem with the delivery? Please tell us by {new Date(order.windowEndsAt).toLocaleDateString()} using the form below.
         </p>
       ) : null}
       {open ? (

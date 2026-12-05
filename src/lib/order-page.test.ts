@@ -173,7 +173,7 @@ describe("order card shipping row", () => {
     assert.equal(deliveredPage.includes(`mailto:help@example.com`), true);
     assert.equal(deliveredPage.includes(new Date(damageAt).toLocaleDateString()), true);
     assert.equal(deliveredPage.includes(new Date(windowAt).toLocaleDateString()), true);
-    assert.equal(deliveredPage.indexOf("Arrived damaged?") < deliveredPage.indexOf("Problem with the delivery?"), true);
+    assert.equal(deliveredPage.indexOf("Arrived damaged?") < deliveredPage.indexOf("Another problem with the delivery?"), true);
 
     const noTrack = page({ status: "delivered", deliveredAt, damageWindowEndsAt: damageAt, windowEndsAt: windowAt });
     assert.equal(noTrack.includes("Shipping"), false);
@@ -189,7 +189,7 @@ describe("order card shipping row", () => {
       windowEndsAt: windowAt,
     });
     assert.equal(missingEmail.includes("Arrived damaged?"), false);
-    assert.equal(missingEmail.includes("Problem with the delivery?"), true);
+    assert.equal(missingEmail.includes("Another problem with the delivery?"), true);
     assert.equal(ORDER_DAMAGE_LINE.includes("@"), false);
   });
 });
@@ -208,7 +208,7 @@ describe("order page dispute line", () => {
       assert.equal(readFileSync(file, "utf8").includes(banned), false, file);
     }
     const page = readFileSync("src/components/buyer-order.tsx", "utf8");
-    assert.equal(page.includes("Problem with the delivery? Please tell us by"), true);
+    assert.equal(page.includes("Another problem with the delivery? Please tell us by"), true);
     assert.equal(page.includes("order.windowEndsAt"), true);
   });
 });

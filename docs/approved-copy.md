@@ -164,13 +164,13 @@ Approved by Genie, Dec 5 2026. Wordy v1.10.
 
 ## Delivery problem line
 
-On `/shop/order`, when the order is delivered, not confirmed, and no dispute is open: Problem with the delivery? Please tell us by [date] using the form below.
+On `/shop/order`, when the order is delivered, not confirmed, and no dispute is open: Another problem with the delivery? Please tell us by [date] using the form below.
 
 [date] is `order.windowEndsAt` (delivered at plus 7 days). The payout rules are unchanged.
 
 Defined in `src/components/buyer-order.tsx`.
 
-Approved by Genie, Dec 5 2026. Wordy v1.11.
+Approved by Genie, Dec 5 2026. Wordy v1.11a.
 
 ## Damaged delivery line
 
