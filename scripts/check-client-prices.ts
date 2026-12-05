@@ -7,6 +7,7 @@ const NEEDLES = [
   "KC-053",
   "BCA-055",
   "Hidden SKU",
+  "days after you pay",
   ...MAP_CENTS.map(String),
   ...MAP_CENTS.map((cents) => (cents / 100).toFixed(2)),
 ];

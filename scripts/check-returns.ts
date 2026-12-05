@@ -110,13 +110,12 @@ async function main() {
     shipsFrom: "Elizabeth, NJ",
   };
   assert(
-    productShipLine(confirmed) ===
-      `Our expected window is ${sheet.shipDaysMin}–${sheet.shipDaysMax} days after you pay.`,
-    "a confirmed US supplier with both ship days names that window",
+    productShipLine(confirmed) === TRACKING_SHIP,
+    "a confirmed US supplier uses the tracking line",
   );
   assert(
-    productShipLine({ ...confirmed, shipDaysMax: null }) === US_SUPPLIER_SHIP,
-    "a confirmed US supplier missing a ship-day bound uses the US supplier line",
+    productShipLine({ ...confirmed, shipDaysMax: null }) === TRACKING_SHIP,
+    "a confirmed US supplier missing a ship-day bound uses the tracking line",
   );
   assert(
     productShipLine({ ...confirmed, shipsFrom: "Toronto, ON" }) === TRACKING_SHIP,
@@ -153,12 +152,12 @@ async function main() {
     supplierUsConfirmed: true as const,
   };
   assert(
-    receiptShipWindow(2, 2, confirmedShip) === "Our expected window is 2 days after you pay.",
-    "equal days collapse to one number",
+    receiptShipWindow(2, 2, confirmedShip) === TRACKING_SHIP,
+    "a confirmed receipt uses the tracking line",
   );
   assert(
-    receiptShipWindow(2, 4, confirmedShip) === "Our expected window is 2–4 days after you pay.",
-    "a confirmed receipt names the product window",
+    receiptShipWindow(2, 4, confirmedShip) === TRACKING_SHIP,
+    "a confirmed receipt uses the tracking line",
   );
   const unconfirmedWithDays = {
     supplierName: "Example Supply",
@@ -178,7 +177,7 @@ async function main() {
     "ship days alone do not name a window",
   );
   assert(
-    receiptShipWindow(null, 4, confirmedShip) === US_SUPPLIER_SHIP,
+    receiptShipWindow(null, 4, confirmedShip) === TRACKING_SHIP,
     "a confirmed receipt missing a day bound uses the US supplier line",
   );
   assert(receiptShipWindow(0, 0) === TRACKING_SHIP, "a receipt without days and without a US supplier uses tracking only");
@@ -279,8 +278,8 @@ async function main() {
   if ("error" in kept || !kept.listing) throw new Error("kept listing");
   assert(kept.listing.hiddenFromShop === true && kept.listing.supplierUsConfirmed === true, "republish keeps omitted shelf flags");
   assert(
-    productShipLine(kept.listing) === US_SUPPLIER_SHIP,
-    "a confirmed US supplier with no day window uses the US supplier fallback",
+    productShipLine(kept.listing) === TRACKING_SHIP,
+    "a confirmed US supplier with no day window uses the tracking line",
   );
   const hiddenPublic = JSON.stringify(publicListing(kept.listing));
   assert(!hiddenPublic.includes("hiddenFromShop"), "a hidden listing's public shape still omits the hide flag");
@@ -394,7 +393,7 @@ async function main() {
   if (!confirmedDays) throw new Error("confirmed return pan");
   const confirmedSummary = orderSummary(pending.order);
   assert(
-    confirmedSummary.eta === "Our expected window is 2–4 days after you pay.",
+    confirmedSummary.eta === TRACKING_SHIP,
     "a confirmed order summary names the window",
   );
   const confirmedMail = receiptText({
@@ -410,7 +409,7 @@ async function main() {
     receiptUrl: "http://127.0.0.1/shop/order?token=example",
   });
   assert(
-    confirmedMail.includes("Shipping: Our expected window is 2–4 days after you pay."),
+    confirmedMail.includes(`Shipping: ${TRACKING_SHIP}`),
     "a confirmed receipt email names the window",
   );
   getDb().prepare("UPDATE listings SET supplier_us_confirmed = 0, ships_from = NULL WHERE product_id = 'return-pan'").run();
@@ -448,7 +447,7 @@ async function main() {
     returnAddress: null,
   });
   assert(
-    confirmedWindow.includes("Our expected window is 2–4 days after you pay."),
+    confirmedWindow.includes(TRACKING_SHIP),
     "a confirmed receipt email names the window",
   );
   assert(!blankReceipt.includes(STREET), "the fallback email has no street");

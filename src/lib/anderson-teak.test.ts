@@ -95,9 +95,47 @@ describe("TVL-059 product page", () => {
     assert.equal(html.includes("Returns on this item must be unassembled and in the original box."), true);
     assert.equal(html.includes("Arrived damaged? Reach out to us and we'll help."), true);
     assert.equal(html.includes("Return shipping is paid by the shopper."), false);
+    const fee = "You pay return shipping, and the original delivery cost comes out of your refund.";
+    assert.equal(html.split(fee).length - 1, 1);
+    const feeAt = html.indexOf(fee);
+    const taxAt = html.indexOf("Tax is refunded in full.");
+    const damageAt = html.indexOf("Arrived damaged?");
+    assert.equal(feeAt < taxAt && taxAt < damageAt, true);
     assert.equal(html.includes("206"), false);
     const sizeLine = `${sku.dimensions} · ${sku.weightLb} lb`;
     assert.equal(html.split(sizeLine).length - 1, 1);
+  });
+});
+
+describe("locked Anderson item", () => {
+  it("shows the lock line and no price when shipping is unset, even with prices on", () => {
+    const previous = process.env.SHOW_PRICES;
+    process.env.SHOW_PRICES = "1";
+    try {
+      const sku = visibleAndersonSkus().find((item) => item.sku === "TVL-059");
+      assert.ok(sku);
+      assert.equal(sku.shippingCents, null);
+      const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1", showPrices: true }));
+      assert.equal(/\$\d/.test(html), false);
+      const locked = renderToStaticMarkup(
+        createElement(TeakCheckout, {
+          productId: sku.sku,
+          closed: false,
+          closedLine: "Email us at {SUPPORT_EMAIL}.",
+          supportEmail: "help@example.com",
+          canOrder: false,
+        }),
+      );
+      assert.equal(locked.includes("available to order yet"), true);
+      const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+      assert.ok(match);
+      const data = JSON.parse(match[1].replaceAll("\\u003c", "<")) as Record<string, unknown>;
+      assert.equal("offers" in data, false);
+      assert.equal(JSON.stringify(data).includes('"price"'), false);
+    } finally {
+      if (previous === undefined) delete process.env.SHOW_PRICES;
+      else process.env.SHOW_PRICES = previous;
+    }
   });
 });
 

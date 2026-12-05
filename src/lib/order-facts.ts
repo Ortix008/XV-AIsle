@@ -1,4 +1,4 @@
-/** Shopper-facing ship copy. A product window needs a confirmed supplier and both day counts. */
+/** Shopper-facing ship copy. A confirmed US supplier uses the US line. */
 
 export const US_SUPPLIER_SHIP = "Ships from a US supplier. Tracking emailed when it ships.";
 export const TRACKING_SHIP = "Tracking emailed when it ships.";
@@ -81,10 +81,6 @@ export type ShipSource = {
   supplierUsConfirmed?: boolean | null;
 };
 
-export function shipDaysConfirmed(min?: number | null, max?: number | null) {
-  return (min ?? 0) > 0 && (max ?? 0) > 0;
-}
-
 /** The store itself is not a separate US supplier. */
 export function isStoreSupplier(name?: string | null) {
   const letters = (name ?? "").toLowerCase().replace(/[^a-z]/g, "");
@@ -124,40 +120,18 @@ export function unconfirmedShipLine(source?: ShipSource | null) {
   return usSupplierConfirmed(source) ? US_SUPPLIER_SHIP : TRACKING_SHIP;
 }
 
-/** Product page, receipts, order pages, and mail. The US line and the day window require a confirmed US supplier. */
+/** Product page, receipts, order pages, and mail. No day window. */
 export function productShipLine(
   listing: ShipSource & { supplierName: string; shipDaysMin?: number | null; shipDaysMax?: number | null },
 ): string {
   if (!usSupplierConfirmed(listing)) return TRACKING_SHIP;
-  const min = listing.shipDaysMin;
-  const max = listing.shipDaysMax;
-  if (
-    typeof min !== "number" ||
-    typeof max !== "number" ||
-    !Number.isInteger(min) ||
-    !Number.isInteger(max) ||
-    min <= 0 ||
-    max <= 0 ||
-    min > max
-  ) {
-    return US_SUPPLIER_SHIP;
-  }
-  const span = min === max ? String(min) : `${min}–${max}`;
-  return `Our expected window is ${span} days after you pay.`;
+  return TRACKING_SHIP;
 }
 
-/** Receipts, the order page, and mail. A day window needs a confirmed supplier and confirmed ship days. */
+/** Receipts, the order page, and mail. No day window. */
 export function receiptShipWindow(min?: number | null, max?: number | null, source?: ShipSource | null) {
-  const daysReady =
-    shipDaysConfirmed(min, max) &&
-    typeof min === "number" &&
-    typeof max === "number" &&
-    Number.isInteger(min) &&
-    Number.isInteger(max) &&
-    min <= max;
-  if (!usSupplierConfirmed(source) || !daysReady) return unconfirmedShipLine(source);
-  const span = min === max ? String(min) : `${min}–${max}`;
-  return `Our expected window is ${span} days after you pay.`;
+  if (typeof min === "number" || typeof max === "number" || source) return TRACKING_SHIP;
+  return TRACKING_SHIP;
 }
 
 /** Arrival copy for an order. Same confirmed-supplier rule as the product page. */

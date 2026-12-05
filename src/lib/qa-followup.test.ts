@@ -293,7 +293,7 @@ test("closed checkout leaves Anderson shop pages out of the sitemap and drops th
     shipDaysMin: 2,
     shipDaysMax: 4,
   });
-  assert.equal(other, "Our expected window is 2–4 days after you pay.");
+  assert.equal(other, "Tracking emailed when it ships.");
 });
 
 test("closed checkout GET returns 503 before Stripe", async () => {

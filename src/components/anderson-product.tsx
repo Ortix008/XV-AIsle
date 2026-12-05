@@ -53,7 +53,9 @@ export function AndersonProduct({
   origin: string;
   showPrices?: boolean;
 }) {
-  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, showPrices)).replace(/</g, "\\u003c");
+  const orderable = sku.shippingCents != null;
+  const pricesOn = showPrices && orderable;
+  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn)).replace(/</g, "\\u003c");
   return (
     <article className="ap-product-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -76,7 +78,7 @@ export function AndersonProduct({
           <p className="ap-sku">{sku.sku}</p>
         </div>
         <h1>{sku.name}</h1>
-        {showPrices ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
+        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : null}
         {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
@@ -91,9 +93,8 @@ export function AndersonProduct({
           <h2>{ANDERSON_RETURNS_HEADING}</h2>
           <ul>
             <li>{ANDERSON_FEE_GLANCE}</li>
-            <li>{ANDERSON_DAMAGE_LINE}</li>
-            <li>{ANDERSON_DELIVERY_REFUND}</li>
             <li>{ANDERSON_TAX_REFUND}</li>
+            <li>{ANDERSON_DAMAGE_LINE}</li>
             <li>{ANDERSON_RETURN_BOX}</li>
             <li>{ANDERSON_RETURN_WINDOW}</li>
             <li>{ANDERSON_RETURNS_NOTE}</li>
@@ -125,7 +126,7 @@ export function AndersonProduct({
           closed={shopperCheckoutRefused()}
           closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
           supportEmail={supportAddress()}
-          canOrder={sku.shippingCents != null}
+          canOrder={orderable}
         />
       </div>
     </article>
