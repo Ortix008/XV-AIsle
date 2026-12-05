@@ -2,6 +2,29 @@
 
 export const US_SUPPLIER_SHIP = "Ships from a US supplier. Tracking emailed when it ships.";
 export const TRACKING_SHIP = "Tracking emailed when it ships.";
+
+/** True until a tracking number, a shipped or delivered status, or a delivery time exists. */
+export function awaitingShipment(order: {
+  trackingNumber?: string | null;
+  status?: string | null;
+  deliveredAt?: number | null;
+}) {
+  return !order.trackingNumber && order.status !== "shipped" && order.status !== "delivered" && !order.deliveredAt;
+}
+
+/** Shipping-row text. After shipment, the pre-ship sentence and the tracking fallback are omitted. */
+export function shippingRowLabel(facts: {
+  eta?: string | null;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  status?: string | null;
+  deliveredAt?: number | null;
+}) {
+  if (!awaitingShipment(facts)) {
+    return facts.carrier && facts.trackingNumber ? `${facts.carrier} · ${facts.trackingNumber}` : null;
+  }
+  return facts.eta?.trim() || TRACKING_SHIP;
+}
 /** Place line a shopper may see. No city, no supplier name. */
 export const SHOPPER_PLACE = "Ships from a US supplier.";
 

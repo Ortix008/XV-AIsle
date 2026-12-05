@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { OrderCard } from "../components/order-card";
 import { OrderDeliveryNote } from "../components/order-delivery-note";
 import { ANDERSON_ORDER_TRACKING, ORDER_DELIVERED_NO_TRACKING, ORDER_TRACKING_PENDING } from "./anderson-copy";
+import { shippingRowLabel, TRACKING_SHIP } from "./order-facts";
 
 function note(overrides: Partial<Parameters<typeof OrderDeliveryNote>[0]>) {
   const html = renderToStaticMarkup(
@@ -57,6 +59,43 @@ describe("order page delivery note", () => {
     assert.equal(tracked.includes("UPS · 1Z"), true);
     assert.equal(tracked.includes(" Delivered."), true);
     assert.equal(tracked.includes(ORDER_TRACKING_PENDING), false);
+  });
+});
+
+describe("order card shipping row", () => {
+  const base = { number: "XV-1", title: "Cart", eta: ANDERSON_ORDER_TRACKING };
+
+  it("shows the pre-ship sentence, then drops it once shipped or delivered", async () => {
+    const pre = renderToStaticMarkup(createElement(OrderCard, { facts: { ...base, status: "paid" } })).replaceAll("&#x27;", "'");
+    assert.equal(pre.includes("Shipping"), true);
+    assert.equal(pre.includes(ANDERSON_ORDER_TRACKING), true);
+
+    const shipped = renderToStaticMarkup(
+      createElement(OrderCard, { facts: { ...base, status: "shipped", carrier: "UPS", trackingNumber: "1Z" } }),
+    ).replaceAll("&#x27;", "'");
+    assert.equal(shipped.includes(ANDERSON_ORDER_TRACKING), false);
+    assert.equal(shipped.includes(TRACKING_SHIP), false);
+    assert.equal(shipped.includes("UPS · 1Z"), true);
+
+    const delivered = renderToStaticMarkup(
+      createElement(OrderCard, { facts: { ...base, status: "delivered", deliveredAt: 1 } }),
+    ).replaceAll("&#x27;", "'");
+    assert.equal(delivered.includes("Shipping"), false);
+    assert.equal(delivered.includes(ANDERSON_ORDER_TRACKING), false);
+    assert.equal(delivered.includes(TRACKING_SHIP), false);
+    assert.equal(shippingRowLabel({ eta: ANDERSON_ORDER_TRACKING, status: "delivered", deliveredAt: 1 }), null);
+    const { orderSummary } = await import("./server/order-summary");
+    const summary = orderSummary({
+      productId: "KC-033",
+      number: "XV-1",
+      title: "Cart",
+      qty: 1,
+      amountCents: 100,
+      status: "delivered",
+      deliveredAt: 1,
+      trackingNumber: null,
+    } as never);
+    assert.equal(summary.eta, null);
   });
 });
 

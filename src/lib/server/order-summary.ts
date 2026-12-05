@@ -1,4 +1,4 @@
-import { SHOPPER_PLACE, usSupplierConfirmed } from "@/lib/order-facts";
+import { awaitingShipment, SHOPPER_PLACE, usSupplierConfirmed } from "@/lib/order-facts";
 import { shopperOrderEta } from "@/lib/server/anderson-window";
 import { RETURNS_EMAILED } from "@/lib/return-address";
 import { formatOrderReturn } from "./supplier-returns";
@@ -23,7 +23,7 @@ export function orderSummary(order: StoreOrder): OrderSummary {
     qty: order.qty,
     amountCents: order.amountCents,
     shipsFrom: listing && usSupplierConfirmed(listing) ? SHOPPER_PLACE : null,
-    eta: shopperOrderEta(listing),
+    eta: awaitingShipment(order) ? shopperOrderEta(listing) : null,
     returnAddress: formatOrderReturn(order) || RETURNS_EMAILED,
     productId: order.productId,
   };
