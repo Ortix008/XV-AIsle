@@ -83,6 +83,9 @@ export function ProductBuy({
   locked = false,
   woodWarning = false,
   checkoutRefused,
+  paymentNote = null,
+  shippingLine = null,
+  payDisabled = false,
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -98,6 +101,9 @@ export function ProductBuy({
   woodWarning?: boolean;
   /** Server-evaluated. Client code must not re-read CHECKOUT_OPEN. */
   checkoutRefused?: boolean;
+  paymentNote?: string | null;
+  shippingLine?: string | null;
+  payDisabled?: boolean;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -139,7 +145,7 @@ export function ProductBuy({
 
   async function checkout(event: FormEvent) {
     event.preventDefault();
-    if (held || unconfirmed || soldOut || locked || !pricesOn || buyClosed) return;
+    if (payDisabled || held || unconfirmed || soldOut || locked || !pricesOn || buyClosed) return;
     if (!details) {
       setPending(true);
       setError(null);
@@ -247,6 +253,12 @@ export function ProductBuy({
         <p className="product-desc">{shopperDescription(listing.description)}</p>
         <form {...formReveal} onSubmit={checkout} className="product-checkout">
           <div className="product-buy">
+            {paymentNote ? (
+              <p className="status-chip qa-test-band" role="status">
+                {paymentNote}
+              </p>
+            ) : null}
+            {shippingLine ? <p className="product-note">{shippingLine}</p> : null}
             {woodWarning ? <Prop65Warning /> : null}
             {variants.length > 0 ? (
               <label className="product-qty-field">
@@ -300,7 +312,7 @@ export function ProductBuy({
                 {PRICE_NOT_AVAILABLE}
               </button>
             ) : buyClosed || details ? null : (
-              <Button type="submit" className="product-pay" disabled={pending}>
+              <Button type="submit" className="product-pay" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined}>
                 Continue to checkout
               </Button>
             )}
@@ -343,7 +355,7 @@ export function ProductBuy({
                   {error}
                 </p>
               ) : null}
-              <Button type="submit" disabled={pending} className="product-pay">
+              <Button type="submit" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined} className="product-pay">
                 {pending ? "Opening checkout…" : `Pay ${money(((listing.priceCents ?? 0) * qtyShown) / 100)}`}
               </Button>
             </div>

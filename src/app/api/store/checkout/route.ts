@@ -101,7 +101,7 @@ export async function POST(request: Request) {
   const teak = teakOrderBlock(body.productId);
   if (teak) return Response.json({ error: teak }, { status: 409 });
   const teakSku = isAndersonTeakSku(body.productId);
-  const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "") : null;
+  const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "") : null;
   if (destination) return Response.json({ error: destination }, { status: 400 });
   if (!shopperCardCharge()) {
     console.error("Card checkout refused because card payment is not available.");

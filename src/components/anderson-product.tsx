@@ -66,7 +66,8 @@ export function AndersonProduct({
     shippingCents: sku.shippingCents,
     addsShippingCharge: storeCheckoutAddsShippingCharge(),
   });
-  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn)).replace(/</g, "\\u003c");
+  const buyable = Boolean(pricesOn && !checkoutClosed && sku.shippingCents != null);
+  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn, buyable)).replace(/</g, "\\u003c");
   return (
     <article className="ap-product-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />

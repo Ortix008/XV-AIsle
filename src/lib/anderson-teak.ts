@@ -421,7 +421,7 @@ export function andersonPublicBlob(sku: AndersonSku) {
   return [sku.name, sku.hook, ...sku.benefits, sku.specs, sku.safety ?? "", sku.image.alt].join("\n");
 }
 
-export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn = false) {
+export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn = false, buyable = false) {
   const product: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -438,7 +438,7 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
     url: `${origin}${andersonProductPath(sku.sku)}`,
     priceCurrency: "USD",
     price: (sku.mapCents / 100).toFixed(2),
-    availability: "https://schema.org/InStock",
+    availability: buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     seller: { "@type": "Organization", name: "XV-AIsle" },
   };
   return product;

@@ -8,7 +8,7 @@ export const TEAK_CARD_CHARGE_LINE = "Stripe charges your card when you place yo
 export const TEAK_SHIPPING_INCLUDED_LINE = "Shipping is included in the price.";
 
 export const TEAK_EXCLUDED_ADDRESS =
-  "Sorry, we can't ship teak to this address right now. Teak ships only to the lower 48 states, not to Alaska, Hawaii, Puerto Rico, other US territories or military (APO, FPO, DPO) addresses.";
+  "Sorry, we can't ship this item to this address right now. It ships only to the lower 48 states, not to Alaska, Hawaii, Puerto Rico, other US territories or military (APO, FPO, DPO) addresses.";
 
 export const TEAK_PAYMENT_UNAVAILABLE_LINE = "Card payment isn't available right now. Please check back soon.";
 
@@ -65,7 +65,12 @@ export function teakShippingIncludedLine(input: {
 }
 
 function clean(value: string) {
-  return value.trim().toLowerCase().replace(/\./g, "").replace(/,/g, " ").replace(/\s+/g, " ");
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function normalizeCountry(value: string) {
@@ -78,35 +83,80 @@ function normalizeCountry(value: string) {
   return cleaned.toUpperCase();
 }
 
+const CONTIGUOUS_REGIONS = new Set([
+  "AL", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA",
+  "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC",
+]);
+
+function knownRegion(code: string) {
+  return EXCLUDED_REGIONS.has(code) || CONTIGUOUS_REGIONS.has(code);
+}
+
 function normalizeRegion(value: string) {
   const cleaned = clean(value);
   if (!cleaned) return "";
   if (/^[a-z]{2}$/.test(cleaned)) return cleaned.toUpperCase();
-  const named = REGION_NAMES[cleaned];
+  const compact = cleaned.replace(/ /g, "");
+  const named = REGION_NAMES[cleaned] ?? REGION_NAMES[compact];
   if (named) return named;
+  const tail = cleaned.match(/ ([a-z]{2})$/);
+  if (tail) {
+    const code = tail[1].toUpperCase();
+    if (knownRegion(code)) return code;
+  }
   for (const [name, code] of Object.entries(REGION_NAMES)) {
     if (cleaned.startsWith(`${name} `) || cleaned.endsWith(` ${name}`) || cleaned.includes(` ${name} `)) return code;
   }
   return "";
 }
 
+/** Five-digit ZIP, including ZIP+4 and surrounding spaces. Null when it is not a ZIP. */
+export function teakZip5(value: string) {
+  const digits = value.trim().replace(/[\s-]/g, "");
+  if (!/^\d{5}(?:\d{4})?$/.test(digits)) return null;
+  return digits.slice(0, 5);
+}
+
+/** Excluded ZIP prefix, whatever state was typed. */
+export function teakZipExcluded(value: string) {
+  const zip = teakZip5(value);
+  if (!zip) return false;
+  if (zip === "96799") return true;
+  const prefix = Number(zip.slice(0, 3));
+  if (prefix >= 995 && prefix <= 999) return true;
+  if (prefix === 967 || prefix === 968) return true;
+  if (prefix === 6 || prefix === 7 || prefix === 9 || prefix === 8) return true;
+  if (prefix === 969) return true;
+  if (prefix >= 90 && prefix <= 98) return true;
+  if (prefix === 340) return true;
+  if (prefix >= 962 && prefix <= 966) return true;
+  return false;
+}
+
 /** Shopper message for a teak address, or null when the address can ship. */
-export function teakDestinationMessage(country: string, region: string) {
+export function teakDestinationMessage(country: string, region: string, postal = "") {
   const countryCode = normalizeCountry(country);
   if (countryCode && countryCode !== "US") return TEAK_US_ONLY_ERROR;
+  if (teakZipExcluded(postal)) return TEAK_EXCLUDED_ADDRESS;
   if (EXCLUDED_REGIONS.has(normalizeRegion(region))) return TEAK_EXCLUDED_ADDRESS;
   return null;
 }
 
 /** True for a non-US country or a non-contiguous / military US region. */
-export function teakDestinationRefused(country: string, region: string) {
-  return teakDestinationMessage(country, region) !== null;
+export function teakDestinationRefused(country: string, region: string, postal = "") {
+  return teakDestinationMessage(country, region, postal) !== null;
 }
 
-export function teakStripeAddressRefused(address: { country?: string | null; state?: string | null } | null | undefined) {
+export function teakStripeAddressRefused(
+  address: { country?: string | null; state?: string | null; postal_code?: string | null } | null | undefined,
+) {
   if (!address) return false;
-  if (!`${address.country ?? ""}`.trim() && !`${address.state ?? ""}`.trim()) return false;
-  return teakDestinationRefused(address.country ?? "", address.state ?? "");
+  const country = address.country ?? "";
+  const state = address.state ?? "";
+  const postal = address.postal_code ?? "";
+  if (!country.trim() && !state.trim() && !postal.trim()) return false;
+  return teakDestinationRefused(country, state, postal);
 }
 
 /** Backstop only. Empty Stripe shipping does not flag. A matching stored address does not flag. */

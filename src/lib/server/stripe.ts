@@ -27,6 +27,7 @@ export type StripePaymentIntent = {
 export type StripeAddress = {
   country?: string | null;
   state?: string | null;
+  postal_code?: string | null;
 };
 
 export type StripeSession = {

@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ANDERSON_SKUS, visibleAndersonSkus } from "./anderson-teak";
 import { AndersonProduct } from "../components/anderson-product";
+import { ProductBuy } from "../components/product-buy";
 import { TeakCheckout } from "../components/teak-checkout";
 import { QA_TEST_BANNER } from "./shelf-copy";
 import {
@@ -378,9 +379,148 @@ test("card payment unavailable shows the fallback and disables the order button"
     if (previousLive === undefined) delete process.env.STRIPE_ALLOW_LIVE;
     else process.env.STRIPE_ALLOW_LIVE = previousLive;
   }
+  assert.equal(
+    TEAK_EXCLUDED_ADDRESS,
+    "Sorry, we can't ship this item to this address right now. It ships only to the lower 48 states, not to Alaska, Hawaii, Puerto Rico, other US territories or military (APO, FPO, DPO) addresses.",
+  );
   assert.equal(teakDestinationMessage("US", "AK"), TEAK_EXCLUDED_ADDRESS);
   assert.equal(teakDestinationMessage("US", "HI"), TEAK_EXCLUDED_ADDRESS);
   assert.equal(teakDestinationMessage("CA", "ON"), TEAK_US_ONLY_ERROR);
   assert.equal(teakDestinationDeskNote("destination"), TEAK_DESTINATION_DESK_NOTE);
   assert.equal(teakDestinationDeskNote("review"), null);
+});
+
+test("state names, trailing codes, and excluded ZIP prefixes are refused, and contiguous ZIPs are allowed", () => {
+  const refused = [
+    "alaska",
+    "Hawaii",
+    "Puerto Rico",
+    "Puerto-Rico",
+    "puerto rico",
+    "Guam",
+    "U.S. Virgin Islands",
+    "Virgin Islands",
+    "American Samoa",
+    "Northern Mariana Islands",
+    "Anchorage AK",
+  ];
+  for (const region of refused) {
+    assert.equal(teakDestinationMessage("US", region, "10001"), TEAK_EXCLUDED_ADDRESS, region);
+  }
+  const prefixes = [
+    ...Array.from({ length: 5 }, (_, index) => String(995 + index)),
+    "967",
+    "968",
+    "006",
+    "007",
+    "009",
+    "008",
+    "969",
+    ...Array.from({ length: 9 }, (_, index) => String(90 + index).padStart(3, "0")),
+    "340",
+    ...Array.from({ length: 5 }, (_, index) => String(962 + index)),
+  ];
+  for (const prefix of prefixes) {
+    const zip = `${prefix}01`;
+    assert.equal(teakDestinationMessage("US", "FL", zip), TEAK_EXCLUDED_ADDRESS, prefix);
+    assert.equal(teakDestinationMessage("US", "FL", `  ${zip}-1234  `), TEAK_EXCLUDED_ADDRESS, `${prefix} zip+4`);
+  }
+  assert.equal(teakDestinationMessage("US", "HI", "96799"), TEAK_EXCLUDED_ADDRESS, "96799");
+  assert.equal(teakDestinationMessage("US", "FL", "99501"), TEAK_EXCLUDED_ADDRESS, "FL with an Alaska ZIP");
+  for (const [region, zip] of [
+    ["NY", "10001"],
+    ["FL", "32801"],
+    ["CA", "90210"],
+    ["WA", "98101"],
+    ["FL", "33101"],
+  ] as const) {
+    assert.equal(teakDestinationMessage("US", region, zip), null, `${region} ${zip}`);
+  }
+});
+
+test("the shop sku page shows the same payment fallback as the product page", () => {
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  const previousPrices = process.env.SHOW_PRICES;
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  const sku = visibleAndersonSkus().find((item) => item.sku === "KC-033");
+  assert.ok(sku);
+  const orderable = { ...sku, shippingCents: 0 };
+  process.env.CHECKOUT_OPEN = "1";
+  process.env.SHOW_PRICES = "1";
+  delete process.env.STRIPE_SECRET_KEY;
+  try {
+    const textOf = (html: string) => html.replaceAll("&#x27;", "'");
+    const aisle = textOf(renderToStaticMarkup(createElement(AndersonProduct, { sku: orderable, origin: "http://127.0.0.1" })));
+    const shop = textOf(
+      renderToStaticMarkup(
+        createElement(ProductBuy, {
+          listing: {
+            productId: orderable.sku,
+            sku: orderable.sku,
+            title: orderable.name,
+            description: orderable.hook,
+            image: orderable.image.src,
+            supplierName: "Anderson Teak",
+            priceCents: orderable.mapCents,
+          },
+          returnNote: "Returns go back to Anderson Teak's US warehouse.",
+          shareHref: "https://x.com/intent/post",
+          showPrices: true,
+          paymentNote: TEAK_PAYMENT_UNAVAILABLE_LINE,
+          payDisabled: true,
+        }),
+      ),
+    );
+    assert.equal(aisle.includes(TEAK_PAYMENT_UNAVAILABLE_LINE), true);
+    assert.equal(shop.includes(TEAK_PAYMENT_UNAVAILABLE_LINE), true);
+    assert.equal(shop.includes(TEAK_EXCLUDED_ADDRESS), false);
+    assert.match(shop, /disabled/);
+    assert.match(shop, /aria-disabled="true"/);
+    assert.equal(shop.includes("You can start a return within"), true);
+    assert.equal(aisle.includes("Returns go back to Anderson Teak's US warehouse."), true);
+  } finally {
+    if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
+    else process.env.CHECKOUT_OPEN = previousCheckout;
+    if (previousPrices === undefined) delete process.env.SHOW_PRICES;
+    else process.env.SHOW_PRICES = previousPrices;
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousKey;
+  }
+});
+
+test("catalog and structured data stay out of stock when checkout is closed or teak is locked", async () => {
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  const previousPrices = process.env.SHOW_PRICES;
+  const { andersonOfferJsonLd } = await import("./anderson-teak");
+  const { productShopperJsonLd } = await import("./shop-prices");
+  const sku = visibleAndersonSkus().find((item) => item.sku === "KC-033");
+  assert.ok(sku);
+  const lockedOffer = andersonOfferJsonLd({ ...sku, shippingCents: 0 }, "http://127.0.0.1", true, false);
+  const lockedOffers = lockedOffer.offers as { availability: string };
+  assert.equal(lockedOffers.availability, "https://schema.org/OutOfStock");
+  assert.equal(JSON.stringify(lockedOffer).includes("InStock"), false);
+  const hiddenOffer = andersonOfferJsonLd(sku, "http://127.0.0.1", false, false);
+  assert.equal("offers" in hiddenOffer, false);
+  const shopOffer = productShopperJsonLd({ name: "Cart", url: "http://127.0.0.1/shop/KC-033", priceCents: 35400 }, true, false);
+  assert.equal((shopOffer.offers as { availability: string }).availability, "https://schema.org/OutOfStock");
+  try {
+    delete process.env.CHECKOUT_OPEN;
+    process.env.SHOW_PRICES = "1";
+    const { GET } = await import("../app/api/store/catalog/route");
+    const closed = (await (await GET()).json()) as { products: { id: string; availability: string }[] };
+    const closedItem = closed.products.find((item) => item.id === "KC-033");
+    assert.ok(closedItem);
+    assert.equal(closedItem.availability, "out of stock");
+    process.env.CHECKOUT_OPEN = "1";
+    const open = (await (await GET()).json()) as { products: { id: string; availability: string }[] };
+    const openItem = open.products.find((item) => item.id === "KC-033");
+    assert.ok(openItem);
+    assert.equal(openItem.availability, "out of stock");
+    assert.equal(open.products.some((item) => item.availability === "in stock"), false);
+  } finally {
+    if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
+    else process.env.CHECKOUT_OPEN = previousCheckout;
+    if (previousPrices === undefined) delete process.env.SHOW_PRICES;
+    else process.env.SHOW_PRICES = previousPrices;
+  }
 });
