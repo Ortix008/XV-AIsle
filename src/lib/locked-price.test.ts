@@ -19,15 +19,18 @@ describe("locked Anderson price", () => {
     const refused = checkoutGate.refused;
     process.env.SHOW_PRICES = "1";
     checkoutGate.refused = () => false;
+    let previousShipping: number | null = null;
     try {
       const { getDb } = await import("./server/db");
       getDb();
       const sku = visibleAndersonSkus().find((item) => item.sku === SKU);
       assert.ok(sku);
-      assert.equal(sku.shippingCents, null);
+      const lockedSku = { ...sku, shippingCents: null };
+      previousShipping = sku.shippingCents;
+      sku.shippingCents = null;
 
       const aisle = renderToStaticMarkup(
-        createElement(AndersonProduct, { sku, origin: "http://127.0.0.1", showPrices: true }),
+        createElement(AndersonProduct, { sku: lockedSku, origin: "http://127.0.0.1", showPrices: true }),
       );
       assert.equal(aisle.includes(PRICE_NOT_AVAILABLE), true);
       assert.equal(/\$\d/.test(aisle), false);
@@ -103,6 +106,8 @@ describe("locked Anderson price", () => {
       assert.equal(JSON.stringify(row).includes("Offer"), false);
       assert.equal(/\$\d/.test(JSON.stringify(row)), false);
     } finally {
+      const sku = visibleAndersonSkus().find((item) => item.sku === SKU);
+      if (sku) sku.shippingCents = previousShipping;
       checkoutGate.refused = refused;
       if (previous === undefined) delete process.env.SHOW_PRICES;
       else process.env.SHOW_PRICES = previous;

@@ -4,10 +4,21 @@
  * KC-053 and BCA-055 stay in the list with visible:false so hiding a SKU is a one-line change.
  */
 
+import { SHIPPING_INCLUDED_SKUS } from "./anderson-shipping";
+
 export const ANDERSON_SELLER_LINE = "Sold by XV-AIsle · Ships from Anderson Teak";
 
 export const ANDERSON_FEE_GLANCE =
   "Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.";
+
+export const ANDERSON_INCLUDED_REFUND =
+  "Because shipping is included, your refund is the full item price, with nothing taken out for delivery.";
+
+/** Shipping-included items replace only the delivery-deduction sentence. Everything else stays. */
+export function andersonReturnsFee(shippingCents: number | null) {
+  if (shippingCents !== 0) return ANDERSON_FEE_GLANCE;
+  return `Returns on this item must be unassembled and in the original box. You pay return shipping. ${ANDERSON_INCLUDED_REFUND}`;
+}
 
 export const ANDERSON_DELIVERY_REFUND =
   "You pay return shipping, and the original delivery cost comes out of your refund.";
@@ -90,7 +101,7 @@ export type AndersonSku = {
   benefits: readonly string[];
   specs: string;
   safety?: string;
-  /** Shopper-facing shipping amount. Null until a figure is ready to show. */
+  /** Shopper-facing shipping amount. 0 means shipping is included. Null until a figure is ready to show. */
   shippingCents: number | null;
 };
 
@@ -390,7 +401,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
 
 export const ANDERSON_SKUS: readonly AndersonSku[] = ANDERSON_SKU_ROWS.map((row) => ({
   ...row,
-  shippingCents: null,
+  shippingCents: SHIPPING_INCLUDED_SKUS.has(row.sku) ? 0 : null,
 }));
 
 export function visibleAndersonSkus(skus: readonly AndersonSku[] = ANDERSON_SKUS) {

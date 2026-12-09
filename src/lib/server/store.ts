@@ -23,6 +23,7 @@ import { sendBrandOrder, sendCustomerReceipt, sendOpsAlert, sendShippedMail } fr
 import { formatOrderReturn, resolveReturnAddress } from "./supplier-returns";
 import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
+import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
 
 export type StoreListing = {
   productId: string;
@@ -866,7 +867,8 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
     return { error: "Add the street, city, and state." as const };
   }
   if (ship.postal.trim().length < 4 || ship.postal.length > 12) return { error: "Add the postal code." as const };
-  if ((ship.country.trim() || "US").toUpperCase() !== "US") return { error: "This store ships in the US." as const };
+  const country = normalizeCountry(ship.country.trim() || "US");
+  if (country !== "US") return { error: TEAK_US_ONLY_ERROR };
   const id = randomUUID();
   const receiptToken = randomBytes(32).toString("hex");
   const page = listingFrom(listing);
@@ -949,7 +951,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
         ship.city.trim(),
         ship.region.trim(),
         ship.postal.trim(),
-        (ship.country.trim() || "US").toUpperCase(),
+        country,
         created,
         `order_${id}`,
         orderSplit.feeBps,

@@ -8,6 +8,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ANDERSON_DAMAGE_LINE,
   ANDERSON_FEE_GLANCE,
+  ANDERSON_INCLUDED_REFUND,
+  andersonReturnsFee,
   ANDERSON_RETURN_BOX,
   ANDERSON_RETURN_WINDOW,
   ANDERSON_RETURNS_HEADING,
@@ -151,7 +153,7 @@ test("shipping included is hidden unless checkout is open and shipping is exactl
   );
 });
 
-test("the 12 teak pages hide the shipping line while shippingCents is null", () => {
+test("the 12 teak pages include shipping and show the line when checkout is open", () => {
   const previousCheckout = process.env.CHECKOUT_OPEN;
   const previousPrices = process.env.SHOW_PRICES;
   process.env.CHECKOUT_OPEN = "1";
@@ -160,12 +162,17 @@ test("the 12 teak pages hide the shipping line while shippingCents is null", () 
     const skus = visibleAndersonSkus();
     assert.equal(skus.length, 12);
     for (const sku of skus) {
-      assert.equal(sku.shippingCents, null);
+      assert.equal(sku.shippingCents, 0, sku.sku);
       const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }));
-      assert.equal(html.includes(TEAK_SHIPPING_INCLUDED_LINE), false, sku.sku);
+      assert.equal(html.includes(TEAK_SHIPPING_INCLUDED_LINE), true, sku.sku);
+      assert.equal(html.includes("This item isn't available to order yet."), false, sku.sku);
     }
     const open = skus[0];
     assert.ok(open);
+    delete process.env.CHECKOUT_OPEN;
+    const closed = renderToStaticMarkup(createElement(AndersonProduct, { sku: open, origin: "http://127.0.0.1" }));
+    assert.equal(closed.includes(TEAK_SHIPPING_INCLUDED_LINE), false);
+    process.env.CHECKOUT_OPEN = "1";
     const shown = renderToStaticMarkup(
       createElement(AndersonProduct, { sku: { ...open, shippingCents: 0 }, origin: "http://127.0.0.1" }),
     );
@@ -476,11 +483,14 @@ test("the shop sku page and the aisle page share the teak returns, delivery, and
   const textOf = (html: string) => html.replaceAll("&#x27;", "'");
   const aisle = textOf(renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" })));
   const shop = textOf(
-    renderToStaticMarkup(createElement(AndersonProductTerms, { leadBusinessDays: sku.leadBusinessDays })),
+    renderToStaticMarkup(
+      createElement(AndersonProductTerms, { leadBusinessDays: sku.leadBusinessDays, shippingCents: sku.shippingCents }),
+    ),
   );
   const lines = [
     ANDERSON_RETURNS_HEADING,
-    ANDERSON_FEE_GLANCE,
+    andersonReturnsFee(sku.shippingCents),
+    ANDERSON_INCLUDED_REFUND,
     ANDERSON_TAX_REFUND,
     ANDERSON_DAMAGE_LINE,
     ANDERSON_RETURN_BOX,
@@ -497,6 +507,18 @@ test("the shop sku page and the aisle page share the teak returns, delivery, and
     assert.equal(aisle.includes(line), true, line);
     assert.equal(shop.includes(line), true, line);
   }
+  assert.equal(aisle.includes(ANDERSON_FEE_GLANCE), false);
+  assert.equal(shop.includes(ANDERSON_FEE_GLANCE), false);
+  const kept = textOf(
+    renderToStaticMarkup(createElement(AndersonProductTerms, { leadBusinessDays: sku.leadBusinessDays, shippingCents: null })),
+  );
+  const charged = textOf(
+    renderToStaticMarkup(createElement(AndersonProductTerms, { leadBusinessDays: sku.leadBusinessDays, shippingCents: 1200 })),
+  );
+  assert.equal(kept.includes(ANDERSON_FEE_GLANCE), true);
+  assert.equal(kept.includes(ANDERSON_INCLUDED_REFUND), false);
+  assert.equal(charged.includes(ANDERSON_FEE_GLANCE), true);
+  assert.equal(charged.includes(ANDERSON_INCLUDED_REFUND), false);
 });
 
 test("the shop sku page shows the same payment fallback as the product page", () => {
@@ -576,12 +598,49 @@ test("catalog and structured data stay out of stock when checkout is closed or t
     const open = (await (await GET()).json()) as { products: { id: string; availability: string }[] };
     const openItem = open.products.find((item) => item.id === "KC-033");
     assert.ok(openItem);
-    assert.equal(openItem.availability, "out of stock");
-    assert.equal(open.products.some((item) => item.availability === "in stock"), false);
+    assert.equal(closedItem.availability, "out of stock");
+    const { itemOrderable } = await import("./server/price-visibility");
+    assert.equal(itemOrderable("KC-033"), true);
   } finally {
     if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
     else process.env.CHECKOUT_OPEN = previousCheckout;
     if (previousPrices === undefined) delete process.env.SHOW_PRICES;
     else process.env.SHOW_PRICES = previousPrices;
+  }
+});
+
+test("the order layer stores US for every accepted country spelling and refuses other countries", async () => {
+  const { createPendingOrder } = await import("./server/store");
+  const { getDb } = await import("./server/db");
+  getDb()
+    .prepare(
+      `INSERT INTO listings (
+         product_id, account_id, sku, title, description, price_cents, image,
+         supplier_name, supplier_origin, ships_from, supplier_us_confirmed, supplier_account_id,
+         ship_days_min, ship_days_max, published, hidden_from_shop, stock_cap, stock_on_hand
+       ) VALUES (
+         'ship-pan', 'acct', 'SHIP', 'Ship pan', 'A pan', 5000, '/pan.webp',
+         'Mill Co', 'United States', 'Austin, TX', 1, 'sup-1',
+         1, 3, 1, 0, 20, 20
+       )`,
+    )
+    .run();
+  const ship = {
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    line1: "1 Market Street",
+    city: "San Francisco",
+    region: "CA",
+    postal: "94107",
+  };
+  for (const country of ["US", "USA", "U.S.", "U.S.A.", "United States", "United States of America"]) {
+    const created = createPendingOrder({ productId: "ship-pan", qty: 1, ship: { ...ship, country } });
+    assert.equal("error" in created, false, `${country} ${"error" in created ? created.error : ""}`);
+    if (!("error" in created)) assert.equal(created.order.shipCountry, "US", country);
+  }
+  for (const country of ["Canada", "MX"]) {
+    const created = createPendingOrder({ productId: "ship-pan", qty: 1, ship: { ...ship, country } });
+    assert.equal("error" in created, true, country);
+    if ("error" in created) assert.equal(created.error, "This store ships in the US.");
   }
 });

@@ -119,6 +119,7 @@ test("Anderson cart and checkout stay locked until a shipping amount is set", as
   const sku = ANDERSON_SKUS.find((item) => item.sku === "KC-033");
   assert.ok(sku);
   const previous = sku.shippingCents;
+  sku.shippingCents = null;
   try {
     const { getDb } = await import("./server/db");
     getDb()

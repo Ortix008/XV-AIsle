@@ -1,4 +1,5 @@
 import { ANDERSON_RETURN_BOX, ANDERSON_RETURN_LATE } from "./anderson-copy";
+import { shippingIncludedSku } from "./anderson-shipping";
 import { RETURN_WINDOW_DAYS } from "./policies";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,7 +56,10 @@ export function quoteReturnRefund(
     itemCents += lineItems;
     taxCents += lineTax;
   }
-  const shipping = Number.isFinite(originalShippingCents) && originalShippingCents > 0 ? Math.round(originalShippingCents) : 0;
+  const typed = Number.isFinite(originalShippingCents) && originalShippingCents > 0 ? Math.round(originalShippingCents) : 0;
+  const included = lines.some((line) => line.anderson === true && shippingIncludedSku(line.productId));
+  const chargedAnderson = lines.some((line) => line.anderson === true && !shippingIncludedSku(line.productId));
+  const shipping = included && !chargedAnderson ? 0 : typed;
   const andersonRefund = Math.max(0, andersonDue - shipping);
   const otherDue = itemCents + taxCents - andersonDue;
   return {

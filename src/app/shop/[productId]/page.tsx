@@ -179,7 +179,9 @@ export default async function ProductPage({
         shippingLine={shippingLine}
         payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
       />
-      {teakSku ? <AndersonProductTerms leadBusinessDays={teakSku.leadBusinessDays} /> : null}
+      {teakSku ? (
+        <AndersonProductTerms leadBusinessDays={teakSku.leadBusinessDays} shippingCents={teakSku.shippingCents} />
+      ) : null}
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
     </ShopFrame>
   );

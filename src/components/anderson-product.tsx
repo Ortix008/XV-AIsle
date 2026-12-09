@@ -15,7 +15,7 @@ import {
   ANDERSON_RECALL_HREF,
   ANDERSON_RECALL_LINE,
   ANDERSON_RETURN_BOX,
-  ANDERSON_FEE_GLANCE,
+  andersonReturnsFee,
   ANDERSON_RETURN_WINDOW,
   ANDERSON_RETURNS_HEADING,
   ANDERSON_RETURNS_NOTE,
@@ -31,10 +31,10 @@ import {
   type AndersonSku,
 } from "@/lib/anderson-teak";
 
-function AndersonReturnsList() {
+function AndersonReturnsList({ shippingCents = null }: { shippingCents?: number | null }) {
   return (
     <ul>
-      <li>{ANDERSON_FEE_GLANCE}</li>
+      <li>{andersonReturnsFee(shippingCents)}</li>
       <li>{ANDERSON_TAX_REFUND}</li>
       <li>{ANDERSON_DAMAGE_LINE}</li>
       <li>{ANDERSON_RETURN_BOX}</li>
@@ -70,12 +70,18 @@ export function AndersonDelivery({ leadBusinessDays }: { leadBusinessDays: numbe
 }
 
 /** Returns and delivery the aisle product page shows for a teak SKU. */
-export function AndersonProductTerms({ leadBusinessDays }: { leadBusinessDays: number | null }) {
+export function AndersonProductTerms({
+  leadBusinessDays,
+  shippingCents = null,
+}: {
+  leadBusinessDays: number | null;
+  shippingCents?: number | null;
+}) {
   return (
     <>
       <section className="ap-terms">
         <h2>{ANDERSON_RETURNS_HEADING}</h2>
-        <AndersonReturnsList />
+        <AndersonReturnsList shippingCents={shippingCents} />
       </section>
       {typeof leadBusinessDays === "number" ? <AndersonDelivery leadBusinessDays={leadBusinessDays} /> : null}
     </>
@@ -129,7 +135,9 @@ export function AndersonProduct({
           {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
           <Prop65Warning />
         </div>
-        {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
+        {pricesOn && sku.shippingCents != null && sku.shippingCents > 0 ? (
+          <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p>
+        ) : null}
         {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
@@ -140,7 +148,7 @@ export function AndersonProduct({
           ))}
         </ul>
         {sku.safety ? <p className="ap-safety-line">{sku.safety}</p> : null}
-        <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} />
+        <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} shippingCents={sku.shippingCents} />
         <dl className="ap-receipt">
           <div>
             <dt>Recall check</dt>

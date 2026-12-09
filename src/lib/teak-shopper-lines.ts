@@ -73,7 +73,7 @@ function clean(value: string) {
     .trim();
 }
 
-function normalizeCountry(value: string) {
+export function normalizeCountry(value: string) {
   const cleaned = clean(value);
   if (!cleaned) return "";
   const compact = cleaned.replace(/ /g, "");
