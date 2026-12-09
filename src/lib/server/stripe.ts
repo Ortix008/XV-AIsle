@@ -24,6 +24,11 @@ export type StripePaymentIntent = {
   latest_charge?: string | StripeCharge | null;
 };
 
+export type StripeAddress = {
+  country?: string | null;
+  state?: string | null;
+};
+
 export type StripeSession = {
   id: string;
   url: string | null;
@@ -35,6 +40,8 @@ export type StripeSession = {
   total_details?: { amount_tax?: number | null } | null;
   metadata: Record<string, string>;
   payment_intent?: string | StripePaymentIntent | null;
+  shipping_details?: { address?: StripeAddress | null } | null;
+  collected_information?: { shipping_details?: { address?: StripeAddress | null } | null } | null;
 };
 
 const DEFAULT_VERSION = "2026-07-29.dahlia";
@@ -64,6 +71,18 @@ export function stripeConfigured() {
 export function stripeTestMode() {
   const value = key();
   return Boolean(value && TEST_PREFIXES.some((prefix) => value.startsWith(prefix)));
+}
+
+/**
+ * Which approved payment note applies. Null when the key is missing or a live
+ * key is not allowed. The key itself is never returned.
+ */
+export function shopperCardCharge(): "test" | "live" | null {
+  const secret = key();
+  if (!secret) return null;
+  if (isLiveKey(secret) && process.env.STRIPE_ALLOW_LIVE === "1") return "live";
+  if (TEST_PREFIXES.some((prefix) => secret.startsWith(prefix))) return "test";
+  return null;
 }
 
 export function stripeVersion() {
@@ -146,7 +165,7 @@ function integrationSuffix(seed: string) {
   return suffix;
 }
 
-export async function createCheckoutSession(input: {
+export type StoreCheckoutInput = {
   kind: CheckoutKind;
   accountId: string;
   orderId?: string;
@@ -158,24 +177,18 @@ export async function createCheckoutSession(input: {
   successPath: string;
   cancelPath: string;
   attemptId?: string;
-}) {
-  switch (input.kind) {
-    case "membership":
-      throw new Error("Membership is not offered.");
-    case "order":
-      break;
-    default: {
-      const _never: never = input.kind;
-      throw new Error(`Checkout is not offered: ${_never}`);
-    }
-  }
+  /** Anderson teak only. Limits Stripe's shipping countries to the US. */
+  usShippingOnly?: boolean;
+};
+
+export function buildStoreCheckoutBody(input: StoreCheckoutInput, now = Date.now()) {
   const origin = appOrigin();
   const idempotencyKey = input.orderId
     ? `checkout-order-${input.orderId}`
     : `checkout-order-${input.accountId}-${input.attemptId ?? randomUUID()}`;
   const body = new URLSearchParams();
   body.set("mode", "payment");
-  body.set("expires_at", String(checkoutExpiresAt(Date.now())));
+  body.set("expires_at", String(checkoutExpiresAt(now)));
   body.set("success_url", `${origin}${input.successPath}`);
   body.set("cancel_url", `${origin}${input.cancelPath}`);
   body.set("client_reference_id", input.orderId ?? input.accountId);
@@ -194,12 +207,54 @@ export async function createCheckoutSession(input: {
   body.set("line_items[0][price_data][currency]", "usd");
   body.set("line_items[0][price_data][unit_amount]", String(input.amountCents));
   body.set("line_items[0][price_data][product_data][name]", input.name);
+  if (input.usShippingOnly) body.set("shipping_address_collection[allowed_countries][0]", "US");
   if (input.orderId) {
     body.set("payment_intent_data[transfer_group]", input.transferGroup || `order_${input.orderId}`);
     body.set("payment_intent_data[metadata][kind]", "order");
     body.set("payment_intent_data[metadata][order_id]", input.orderId);
     body.set("payment_intent_data[metadata][account_id]", input.accountId);
   }
+  return { body, idempotencyKey };
+}
+
+/** True when the store session would add a shipping charge. Country limits are not a charge. */
+export function storeCheckoutAddsShippingCharge(usShippingOnly = false) {
+  const { body } = buildStoreCheckoutBody({
+    kind: "order",
+    accountId: "acct",
+    name: "Item",
+    amountCents: 100,
+    successPath: "/ok",
+    cancelPath: "/no",
+    usShippingOnly,
+  });
+  for (const key of body.keys()) {
+    if (key.startsWith("shipping_options")) return true;
+    if (key.startsWith("shipping_cost")) return true;
+  }
+  return false;
+}
+
+/** True when any capture_method on the store session is manual. Omitted means Stripe's automatic capture. */
+export function storeCheckoutUsesManualCapture(body: URLSearchParams) {
+  for (const [key, value] of body.entries()) {
+    if ((key === "capture_method" || key.endsWith("[capture_method]")) && value === "manual") return true;
+  }
+  return false;
+}
+
+export async function createCheckoutSession(input: StoreCheckoutInput) {
+  switch (input.kind) {
+    case "membership":
+      throw new Error("Membership is not offered.");
+    case "order":
+      break;
+    default: {
+      const _never: never = input.kind;
+      throw new Error(`Checkout is not offered: ${_never}`);
+    }
+  }
+  const { body, idempotencyKey } = buildStoreCheckoutBody(input);
   return (await stripeForm("/v1/checkout/sessions", body, idempotencyKey)) as StripeSession;
 }
 

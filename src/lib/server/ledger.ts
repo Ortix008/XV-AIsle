@@ -28,6 +28,7 @@ import {
   reverseTransfer,
   type StripeSession,
 } from "./stripe";
+import { isAndersonTeakSku, TEAK_DESTINATION_FLAG, teakStripeAddressRefused } from "../teak-shopper-lines";
 
 export type LedgerParty = "reseller" | "supplier";
 export type LedgerStatus = "pending" | "transferred" | "reversed" | "canceled";
@@ -609,6 +610,17 @@ export async function releaseTransfers(orderId: string) {
   return { transferred, blocked: null };
 }
 
+function flagTeakStripeDestination(orderId: string, productId: string, session: StripeSession) {
+  if (!isAndersonTeakSku(productId)) return;
+  const address = session.shipping_details?.address ?? session.collected_information?.shipping_details?.address ?? null;
+  if (!teakStripeAddressRefused(address)) return;
+  getDb()
+    .prepare(
+      "UPDATE orders SET fulfillment_flag = ? WHERE id = ? AND (fulfillment_flag IS NULL OR fulfillment_flag = '')",
+    )
+    .run(TEAK_DESTINATION_FLAG, orderId);
+}
+
 export async function settleCheckoutSession(session: StripeSession) {
   const kind = session.metadata?.kind;
   if (kind === "membership") {
@@ -675,6 +687,7 @@ export async function settleCheckoutSession(session: StripeSession) {
     }
     const paid = getOrder(orderId);
     if (!paid || paid.status === "pending") return { error: "Payment is not complete." as const };
+    flagTeakStripeDestination(orderId, current.productId, session);
     commitPaidStock(orderId);
     writePendingLedger(paid);
     recordPaidSale(orderId);

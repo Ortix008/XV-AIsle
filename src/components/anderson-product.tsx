@@ -4,7 +4,9 @@ import { TeakCheckout } from "@/components/teak-checkout";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
+import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
 import { showShopPrices } from "@/lib/shop-prices";
+import { teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
 import { supportAddress } from "@/lib/signup-copy";
 import {
   ANDERSON_CHECKOUT_CLOSED_LINE,
@@ -57,6 +59,13 @@ export function AndersonProduct({
   const orderable = sku.shippingCents != null;
   const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
   const locked = showPrices && !orderable;
+  const checkoutClosed = checkoutGate.refused();
+  const paymentNote = teakPaymentNote(checkoutClosed ? null : shopperCardCharge(), !checkoutClosed);
+  const shippingLine = teakShippingIncludedLine({
+    checkoutOpen: !checkoutClosed,
+    shippingCents: sku.shippingCents,
+    addsShippingCharge: storeCheckoutAddsShippingCharge(),
+  });
   const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn)).replace(/</g, "\\u003c");
   return (
     <article className="ap-product-page">
@@ -85,6 +94,7 @@ export function AndersonProduct({
           <Prop65Warning />
         </div>
         {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
+        {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
         </p>
@@ -130,10 +140,12 @@ export function AndersonProduct({
         </dl>
         <TeakCheckout
           productId={sku.sku}
-          closed={checkoutGate.refused()}
+          closed={checkoutClosed}
           closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
           supportEmail={supportAddress()}
           canOrder={orderable}
+          paymentNote={paymentNote}
+          shippingLine={shippingLine}
         />
       </div>
     </article>

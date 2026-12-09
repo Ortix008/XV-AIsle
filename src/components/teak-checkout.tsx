@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { PRICE_NOT_AVAILABLE, TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
-import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
 
 /** Posts to the existing store checkout. Stripe stays on whatever key the server already has (test keys only unless STRIPE_ALLOW_LIVE is set). */
@@ -12,12 +11,16 @@ export function TeakCheckout({
   closedLine,
   supportEmail,
   canOrder = true,
+  paymentNote = null,
+  shippingLine = null,
 }: {
   productId: string;
   closed: boolean;
   closedLine: string;
   supportEmail: string;
   canOrder?: boolean;
+  paymentNote?: string | null;
+  shippingLine?: string | null;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -90,9 +93,12 @@ export function TeakCheckout({
 
   return (
     <form className="ap-checkout" onSubmit={onSubmit}>
-      <p className="status-chip qa-test-band" role="status">
-        {QA_TEST_BANNER}
-      </p>
+      {paymentNote ? (
+        <p className="status-chip qa-test-band" role="status">
+          {paymentNote}
+        </p>
+      ) : null}
+      {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
       <label className="ap-qty">
         Quantity
         <input

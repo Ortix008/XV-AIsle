@@ -258,6 +258,7 @@ describe("closed checkout mailto", () => {
         closed: false,
         closedLine: ANDERSON_CHECKOUT_CLOSED_LINE,
         supportEmail: "support@example.test",
+        paymentNote: QA_TEST_BANNER,
       }),
     );
     assert.equal(html.includes(QA_TEST_BANNER), true);
