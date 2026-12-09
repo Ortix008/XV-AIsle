@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AislePicks, type AislePick } from "@/components/aisle-picks";
+import { AndersonProductTerms } from "@/components/anderson-product";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
 import { money } from "@/lib/money";
@@ -178,6 +179,7 @@ export default async function ProductPage({
         shippingLine={shippingLine}
         payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
       />
+      {teakSku ? <AndersonProductTerms leadBusinessDays={teakSku.leadBusinessDays} /> : null}
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
     </ShopFrame>
   );

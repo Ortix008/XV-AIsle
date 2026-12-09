@@ -76,7 +76,13 @@ function clean(value: string) {
 function normalizeCountry(value: string) {
   const cleaned = clean(value);
   if (!cleaned) return "";
-  if (cleaned === "us" || cleaned === "usa" || cleaned === "united states" || cleaned === "united states of america") {
+  const compact = cleaned.replace(/ /g, "");
+  if (
+    compact === "us" ||
+    compact === "usa" ||
+    cleaned === "united states" ||
+    cleaned === "united states of america"
+  ) {
     return "US";
   }
   if (/^[a-z]{2}$/.test(cleaned)) return cleaned.toUpperCase();
@@ -89,24 +95,38 @@ const CONTIGUOUS_REGIONS = new Set([
   "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC",
 ]);
 
-function knownRegion(code: string) {
-  return EXCLUDED_REGIONS.has(code) || CONTIGUOUS_REGIONS.has(code);
+const EXCLUDED_NAME_TOKENS = Object.entries(REGION_NAMES)
+  .map(([name, code]) => ({ parts: name.split(" "), code }))
+  .sort((left, right) => right.parts.length - left.parts.length);
+
+function regionTokens(value: string) {
+  const cleaned = clean(value);
+  if (!cleaned) return [];
+  return cleaned.split(" ");
+}
+
+/** Excluded name or code as a whole token. "Michigan" does not match HI, and "Virginia" does not match Virgin Islands. */
+function excludedRegionToken(tokens: string[]) {
+  for (let index = 0; index < tokens.length; index += 1) {
+    for (const phrase of EXCLUDED_NAME_TOKENS) {
+      if (phrase.parts.length > tokens.length - index) continue;
+      const matches = phrase.parts.every((part, offset) => tokens[index + offset] === part);
+      if (matches) return phrase.code;
+    }
+    const token = tokens[index] ?? "";
+    if (token.length === 2 && EXCLUDED_REGIONS.has(token.toUpperCase())) return token.toUpperCase();
+  }
+  return "";
 }
 
 function normalizeRegion(value: string) {
-  const cleaned = clean(value);
-  if (!cleaned) return "";
-  if (/^[a-z]{2}$/.test(cleaned)) return cleaned.toUpperCase();
-  const compact = cleaned.replace(/ /g, "");
-  const named = REGION_NAMES[cleaned] ?? REGION_NAMES[compact];
-  if (named) return named;
-  const tail = cleaned.match(/ ([a-z]{2})$/);
-  if (tail) {
-    const code = tail[1].toUpperCase();
-    if (knownRegion(code)) return code;
-  }
-  for (const [name, code] of Object.entries(REGION_NAMES)) {
-    if (cleaned.startsWith(`${name} `) || cleaned.endsWith(` ${name}`) || cleaned.includes(` ${name} `)) return code;
+  const tokens = regionTokens(value);
+  if (tokens.length === 0) return "";
+  const excluded = excludedRegionToken(tokens);
+  if (excluded) return excluded;
+  for (let index = tokens.length - 1; index >= 0; index -= 1) {
+    const token = tokens[index] ?? "";
+    if (token.length === 2 && CONTIGUOUS_REGIONS.has(token.toUpperCase())) return token.toUpperCase();
   }
   return "";
 }
@@ -128,7 +148,7 @@ export function teakZipExcluded(value: string) {
   if (prefix === 967 || prefix === 968) return true;
   if (prefix === 6 || prefix === 7 || prefix === 9 || prefix === 8) return true;
   if (prefix === 969) return true;
-  if (prefix >= 90 && prefix <= 98) return true;
+  if (prefix >= 90 && prefix <= 99) return true;
   if (prefix === 340) return true;
   if (prefix >= 962 && prefix <= 966) return true;
   return false;

@@ -31,19 +31,54 @@ import {
   type AndersonSku,
 } from "@/lib/anderson-teak";
 
+function AndersonReturnsList() {
+  return (
+    <ul>
+      <li>{ANDERSON_FEE_GLANCE}</li>
+      <li>{ANDERSON_TAX_REFUND}</li>
+      <li>{ANDERSON_DAMAGE_LINE}</li>
+      <li>{ANDERSON_RETURN_BOX}</li>
+      <li>{ANDERSON_RETURN_WINDOW}</li>
+      <li>{ANDERSON_RETURNS_NOTE}</li>
+    </ul>
+  );
+}
+
 export function AndersonReturns() {
   return (
     <section className="ap-returns" id="anderson-returns">
       <h1>{ANDERSON_RETURNS_HEADING}</h1>
+      <AndersonReturnsList />
+    </section>
+  );
+}
+
+/** Delivery block from the aisle product page. Hidden when that SKU has no lead time. */
+export function AndersonDelivery({ leadBusinessDays }: { leadBusinessDays: number }) {
+  return (
+    <section className="ap-terms">
+      <h2>{DELIVERY_HEADING}</h2>
       <ul>
-        <li>{ANDERSON_FEE_GLANCE}</li>
-        <li>{ANDERSON_TAX_REFUND}</li>
-        <li>{ANDERSON_DAMAGE_LINE}</li>
-        <li>{ANDERSON_RETURN_BOX}</li>
-        <li>{ANDERSON_RETURN_WINDOW}</li>
-        <li>{ANDERSON_RETURNS_NOTE}</li>
+        <li>{DELIVERY_SHIPS_FROM}</li>
+        <li>{deliveryLeadLine(leadBusinessDays)}</li>
+        <li>{DELIVERY_ESTIMATE_NOTE}</li>
+        <li>{DELIVERY_TRACKING}</li>
+        <li>{DELIVERY_HOLIDAY}</li>
       </ul>
     </section>
+  );
+}
+
+/** Returns and delivery the aisle product page shows for a teak SKU. */
+export function AndersonProductTerms({ leadBusinessDays }: { leadBusinessDays: number | null }) {
+  return (
+    <>
+      <section className="ap-terms">
+        <h2>{ANDERSON_RETURNS_HEADING}</h2>
+        <AndersonReturnsList />
+      </section>
+      {typeof leadBusinessDays === "number" ? <AndersonDelivery leadBusinessDays={leadBusinessDays} /> : null}
+    </>
   );
 }
 
@@ -105,29 +140,7 @@ export function AndersonProduct({
           ))}
         </ul>
         {sku.safety ? <p className="ap-safety-line">{sku.safety}</p> : null}
-        <section className="ap-terms">
-          <h2>{ANDERSON_RETURNS_HEADING}</h2>
-          <ul>
-            <li>{ANDERSON_FEE_GLANCE}</li>
-            <li>{ANDERSON_TAX_REFUND}</li>
-            <li>{ANDERSON_DAMAGE_LINE}</li>
-            <li>{ANDERSON_RETURN_BOX}</li>
-            <li>{ANDERSON_RETURN_WINDOW}</li>
-            <li>{ANDERSON_RETURNS_NOTE}</li>
-          </ul>
-        </section>
-        {typeof sku.leadBusinessDays === "number" ? (
-          <section className="ap-terms">
-            <h2>{DELIVERY_HEADING}</h2>
-            <ul>
-              <li>{DELIVERY_SHIPS_FROM}</li>
-              <li>{deliveryLeadLine(sku.leadBusinessDays)}</li>
-              <li>{DELIVERY_ESTIMATE_NOTE}</li>
-              <li>{DELIVERY_TRACKING}</li>
-              <li>{DELIVERY_HOLIDAY}</li>
-            </ul>
-          </section>
-        ) : null}
+        <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} />
         <dl className="ap-receipt">
           <div>
             <dt>Recall check</dt>

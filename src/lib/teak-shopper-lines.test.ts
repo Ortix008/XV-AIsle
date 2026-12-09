@@ -5,8 +5,24 @@ import { join } from "node:path";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ANDERSON_SKUS, visibleAndersonSkus } from "./anderson-teak";
-import { AndersonProduct } from "../components/anderson-product";
+import {
+  ANDERSON_DAMAGE_LINE,
+  ANDERSON_FEE_GLANCE,
+  ANDERSON_RETURN_BOX,
+  ANDERSON_RETURN_WINDOW,
+  ANDERSON_RETURNS_HEADING,
+  ANDERSON_RETURNS_NOTE,
+  ANDERSON_SKUS,
+  ANDERSON_TAX_REFUND,
+  DELIVERY_ESTIMATE_NOTE,
+  DELIVERY_HEADING,
+  DELIVERY_HOLIDAY,
+  DELIVERY_SHIPS_FROM,
+  DELIVERY_TRACKING,
+  deliveryLeadLine,
+  visibleAndersonSkus,
+} from "./anderson-teak";
+import { AndersonProduct, AndersonProductTerms } from "../components/anderson-product";
 import { ProductBuy } from "../components/product-buy";
 import { TeakCheckout } from "../components/teak-checkout";
 import { QA_TEST_BANNER } from "./shelf-copy";
@@ -416,7 +432,7 @@ test("state names, trailing codes, and excluded ZIP prefixes are refused, and co
     "009",
     "008",
     "969",
-    ...Array.from({ length: 9 }, (_, index) => String(90 + index).padStart(3, "0")),
+    ...Array.from({ length: 10 }, (_, index) => String(90 + index).padStart(3, "0")),
     "340",
     ...Array.from({ length: 5 }, (_, index) => String(962 + index)),
   ];
@@ -435,6 +451,51 @@ test("state names, trailing codes, and excluded ZIP prefixes are refused, and co
     ["FL", "33101"],
   ] as const) {
     assert.equal(teakDestinationMessage("US", region, zip), null, `${region} ${zip}`);
+  }
+  for (const region of ["AK - Anchorage", "Anchorage, AK", "ak anchorage", "Honolulu HI 96815", "PR San Juan", "Guam (GU)"]) {
+    assert.equal(teakDestinationMessage("US", region, "10001"), TEAK_EXCLUDED_ADDRESS, region);
+  }
+  for (const region of ["Oklahoma", "Arkansas", "Oak Park, IL", "Ohio", "Michigan", "Virginia", "West Virginia"]) {
+    assert.equal(teakDestinationMessage("US", region, "10001"), null, region);
+  }
+  assert.equal(teakDestinationMessage("US", "FL", "09901"), TEAK_EXCLUDED_ADDRESS, "099");
+});
+
+test("country names with dots and spaces still count as the US, and other countries stay refused", () => {
+  for (const country of ["US", "USA", "U.S.", "U.S.A.", "United States", "United States of America", "  u.s.a.  "]) {
+    assert.equal(teakDestinationMessage(country, "NY", "10001"), null, country);
+  }
+  assert.equal(teakDestinationMessage("Canada", "ON", "M5V 2T6"), TEAK_US_ONLY_ERROR);
+  assert.equal(teakDestinationMessage("Mexico", "MX", "01000"), TEAK_US_ONLY_ERROR);
+});
+
+test("the shop sku page and the aisle page share the teak returns, delivery, and holiday text", () => {
+  const sku = visibleAndersonSkus().find((item) => item.sku === "KC-033");
+  assert.ok(sku);
+  assert.equal(typeof sku.leadBusinessDays, "number");
+  const textOf = (html: string) => html.replaceAll("&#x27;", "'");
+  const aisle = textOf(renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" })));
+  const shop = textOf(
+    renderToStaticMarkup(createElement(AndersonProductTerms, { leadBusinessDays: sku.leadBusinessDays })),
+  );
+  const lines = [
+    ANDERSON_RETURNS_HEADING,
+    ANDERSON_FEE_GLANCE,
+    ANDERSON_TAX_REFUND,
+    ANDERSON_DAMAGE_LINE,
+    ANDERSON_RETURN_BOX,
+    ANDERSON_RETURN_WINDOW,
+    ANDERSON_RETURNS_NOTE,
+    DELIVERY_HEADING,
+    DELIVERY_SHIPS_FROM,
+    deliveryLeadLine(sku.leadBusinessDays ?? 0),
+    DELIVERY_ESTIMATE_NOTE,
+    DELIVERY_TRACKING,
+    DELIVERY_HOLIDAY,
+  ];
+  for (const line of lines) {
+    assert.equal(aisle.includes(line), true, line);
+    assert.equal(shop.includes(line), true, line);
   }
 });
 
