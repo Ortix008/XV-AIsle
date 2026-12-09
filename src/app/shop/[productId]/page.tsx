@@ -23,6 +23,7 @@ import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
 import { productOgImage } from "@/lib/product-og";
+import { checkoutGate } from "@/lib/checkout-gate";
 import { showsTeakProp65 } from "@/lib/prop65-skus";
 import { buyerShareHref, resellerShareHref } from "@/lib/x-share";
 
@@ -153,6 +154,7 @@ export default async function ProductPage({
         shipWindow={shopProductShipLine(listing)}
         stock={{ unitsLeft: stock.unitsLeft, variants: stock.variants }}
         woodWarning={showsTeakProp65(listing.productId)}
+        checkoutRefused={checkoutGate.refused()}
       />
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
     </ShopFrame>

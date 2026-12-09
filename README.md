@@ -130,6 +130,7 @@ Do not commit `.env`, the SQLite file, or a return address. `.gitignore` already
 | `RESELLER_RESERVE_DAYS` | Days after the hold, or after a refund or dispute closes, before release. Default `120`, clamped to `1`–`700`. |
 | `RESELLER_RESERVE_CAP_CENTS` | Most reserve held for one reseller, in cents. Default `10000`, clamped to `0`–`100000000`. |
 | `STRIPE_ALLOW_LIVE` | Set to `1` only to permit a live key. |
+| `CHECKOUT_OPEN` | Shopper card checkout. Closed unless the value is exactly `1`. Hidden prices keep it closed. |
 | `STRIPE_CARD_CHECKOUT_ONLY` | Set to `1` to disable Link and US bank on the platform payment configuration at boot. |
 | `SUPPLIER_API_URL` | Where a paid order is posted, once a shipper exists. |
 | `SUPPLIER_API_KEY` | Bearer token for that post. |

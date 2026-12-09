@@ -4,6 +4,7 @@ import Link from "next/link";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { showShopPrices } from "@/lib/shop-prices";
 import {
@@ -177,7 +178,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
           </dd>
         </div>
       </dl>
-      {sku.shippingCents != null ? (
+      {sku.shippingCents != null && !checkoutGate.refused() ? (
         <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
           Add to cart
         </Link>

@@ -82,6 +82,7 @@ export function ProductBuy({
   showPrices = false,
   locked = false,
   woodWarning = false,
+  checkoutRefused,
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -95,6 +96,8 @@ export function ProductBuy({
   showPrices?: boolean;
   locked?: boolean;
   woodWarning?: boolean;
+  /** Server-evaluated. Client code must not re-read CHECKOUT_OPEN. */
+  checkoutRefused?: boolean;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -125,7 +128,7 @@ export function ProductBuy({
   const worldStyle = world ? (nightWorldVars(world) as CSSProperties) : undefined;
   const aisleCrumb = productAisleCrumb(listing);
   const shipping = shipWindow ?? productShipLine(listing);
-  const buyClosed = checkoutGate.refused();
+  const buyClosed = checkoutRefused ?? checkoutGate.refused();
   const coming = !held && !soldOut && !locked && (unconfirmed || !pricesOn);
   const blocked = held || unconfirmed || soldOut || locked || !pricesOn || buyClosed;
   const namePlace = nameUsSupplier ?? shopperMayNameUsSupplier(listing);
