@@ -2957,8 +2957,8 @@ button.contact-submit {
 
 .prop65-symbol {
   display: inline-block;
-  height: 1em;
-  min-height: 16px;
+  height: 1.25em;
+  min-height: 20px;
   width: auto;
   aspect-ratio: 100 / 90;
   vertical-align: -0.15em;
@@ -2969,19 +2969,7 @@ button.contact-submit {
   color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 0.15em;
-  overflow-wrap: anywhere;
-}
-
-.prop65-url {
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 390px) {
-  .prop65-url {
-    display: inline-block;
-    max-width: 10.5em;
-    vertical-align: bottom;
-  }
+  overflow-wrap: normal;
 }
 
 .ap-offer {

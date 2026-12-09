@@ -24,7 +24,7 @@ export function withoutProp65Exception(text: string) {
   const lead = withoutHref.indexOf(PROP65_WARNING_BEFORE_URL);
   if (lead < 0) return text.split(PROP65_WARNING_TEXT).join("");
   const after = lead + PROP65_WARNING_BEFORE_URL.length;
-  const rest = withoutHref.slice(after);
+  const rest = withoutHref.slice(after).replace(/<wbr\s*\/?>/g, "");
   const label = rest.indexOf(PROP65_URL_LABEL);
   if (label < 0 || label > 40) return text;
   return withoutHref.slice(0, lead) + rest.slice(0, label) + rest.slice(label + PROP65_URL_LABEL.length);

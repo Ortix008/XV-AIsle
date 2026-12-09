@@ -25,6 +25,12 @@ function textOf(html: string) {
   return html.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"').replaceAll("&#x27;", "'");
 }
 
+function warningText(html: string) {
+  const match = html.match(/<p class="prop65-warning">([\s\S]*?)<\/p>/);
+  assert.ok(match);
+  return textOf(match[1]);
+}
+
 function buy(productId: string, title: string, description: string, image: string) {
   return renderToStaticMarkup(
     createElement(ProductBuy, {
@@ -62,12 +68,13 @@ describe("Prop 65 warning text", () => {
     assert.equal(html.includes('height="90"'), true);
     assert.equal(html.indexOf("<img") < html.indexOf("<strong>WARNING:</strong>"), true);
     assert.equal(html.includes(`href="${PROP65_WARNING_HREF}"`), true);
-    assert.equal(html.includes(`>${PROP65_URL_LABEL}</a>.`), true);
+    assert.match(html, /www\.P65Warnings\.ca<wbr\s*\/?>\.gov\/wood/);
+    assert.equal(html.includes("prop65-url"), false);
     assert.equal(html.includes("<h1"), false);
     assert.equal(html.includes("<h2"), false);
     assert.equal(html.includes("<details"), false);
     const text = textOf(html);
-    assert.equal(text.includes(EXPECTED), true);
+    assert.equal(text, EXPECTED);
     assert.equal(text.includes("information,"), false);
   });
 });
@@ -86,11 +93,11 @@ describe("Prop 65 on the 12 teak SKUs", () => {
       const shop = buy(sku.sku, sku.name, sku.hook, sku.image.src);
       assert.equal(shop.includes('class="product-buy"'), true, sku.sku);
       assert.equal(shop.indexOf('class="prop65-warning"') > shop.indexOf('class="product-buy"'), true, sku.sku);
-      assert.equal(textOf(shop).includes(EXPECTED), true, sku.sku);
+      assert.equal(warningText(shop), EXPECTED, sku.sku);
       assert.equal(shop.includes(`alt="${PROP65_SYMBOL_ALT}"`), true, sku.sku);
       assert.equal(shop.includes(`src="${PROP65_SYMBOL_PATH}"`), true, sku.sku);
       const aisle = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }));
-      assert.equal(textOf(aisle).includes(EXPECTED), true, sku.sku);
+      assert.equal(warningText(aisle), EXPECTED, sku.sku);
       const outside = withoutProp65Exception(aisle);
       assert.equal(/california/i.test(outside), false, sku.sku);
       assert.equal(/p65warnings/i.test(outside), false, sku.sku);
@@ -102,7 +109,7 @@ describe("Prop 65 on the 12 teak SKUs", () => {
     assert.equal(html.includes('class="product-price"'), false);
     assert.equal(html.includes("Continue to checkout"), false);
     assert.equal(html.includes("Add to cart"), false);
-    assert.equal(textOf(html).includes(EXPECTED), true);
+    assert.equal(warningText(html), EXPECTED);
     assert.equal(html.indexOf("prop65-warning") < html.indexOf("Coming soon"), true);
   });
 
@@ -132,8 +139,10 @@ describe("Prop 65 symbol styles", () => {
     assert.equal(start > 0 && end > start, true);
     const block = css.slice(start, end);
     assert.match(block, /overflow-wrap:\s*anywhere/);
-    assert.match(block, /height:\s*1em/);
-    assert.match(block, /min-height:\s*16px/);
+    assert.equal(block.includes("prop65-url"), false);
+    assert.equal(block.includes("10.5em"), false);
+    assert.match(block, /height:\s*1\.25em/);
+    assert.match(block, /min-height:\s*20px/);
     assert.match(block, /width:\s*auto/);
     assert.match(block, /display:\s*inline-block/);
     assert.match(block, /vertical-align:\s*-0\.15em/);

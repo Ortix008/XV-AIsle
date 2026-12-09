@@ -1,4 +1,4 @@
-import { PROP65_SYMBOL_ALT, PROP65_SYMBOL_PATH, PROP65_URL_LABEL, PROP65_WARNING_BEFORE_URL, PROP65_WARNING_HREF } from "@/lib/prop65-warning";
+import { PROP65_SYMBOL_ALT, PROP65_SYMBOL_PATH, PROP65_WARNING_BEFORE_URL, PROP65_WARNING_HREF } from "@/lib/prop65-warning";
 
 const SIGNAL = "WARNING:";
 
@@ -17,9 +17,7 @@ export function Prop65Warning() {
       />
       <strong>{SIGNAL}</strong>
       {body}
-      <span className="prop65-url">
-        <a href={PROP65_WARNING_HREF}>{PROP65_URL_LABEL}</a>.
-      </span>
+      <a href={PROP65_WARNING_HREF}>{"www.P65Warnings.ca"}<wbr />{".gov/wood"}</a>.
     </p>
   );
 }
