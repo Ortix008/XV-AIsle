@@ -7,11 +7,11 @@ import { orderSummary } from "@/lib/server/order-summary";
 import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
 import { attachStripeSession, createPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
-import { createCheckoutSession, retrieveCheckoutSession, stripeConfigured } from "@/lib/server/stripe";
+import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
-import { isAndersonTeakSku, TEAK_DESTINATION_ERROR, teakDestinationRefused } from "@/lib/teak-shopper-lines";
+import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakDestinationMessage } from "@/lib/teak-shopper-lines";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
 const STRIPE_WAIT_MS = 4000;
@@ -101,12 +101,11 @@ export async function POST(request: Request) {
   const teak = teakOrderBlock(body.productId);
   if (teak) return Response.json({ error: teak }, { status: 409 });
   const teakSku = isAndersonTeakSku(body.productId);
-  if (teakSku && teakDestinationRefused(body.country ?? "US", body.region ?? "")) {
-    return Response.json({ error: TEAK_DESTINATION_ERROR }, { status: 400 });
-  }
-  if (!stripeConfigured()) {
-    console.error("Card checkout refused because STRIPE_SECRET_KEY is unset.");
-    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "") : null;
+  if (destination) return Response.json({ error: destination }, { status: 400 });
+  if (!shopperCardCharge()) {
+    console.error("Card checkout refused because card payment is not available.");
+    return Response.json({ error: TEAK_PAYMENT_UNAVAILABLE_LINE }, { status: 503 });
   }
   const compareAt = compareAtRejection(body);
   if (compareAt) return Response.json({ error: compareAt }, { status: 400 });
@@ -139,7 +138,19 @@ export async function POST(request: Request) {
       amountCents: created.listing.priceCents,
       quantity: created.order.qty,
       customerEmail: created.order.email,
-      usShippingOnly: teakSku,
+      ...(teakSku
+        ? {
+            prefilledShipping: {
+              name: created.order.customerName,
+              line1: created.order.shipLine1,
+              line2: "",
+              city: created.order.shipCity,
+              state: created.order.shipRegion,
+              postal: created.order.shipPostal,
+              country: created.order.shipCountry,
+            },
+          }
+        : { usShippingOnly: true }),
       successPath: `/shop/return?token=${encodeURIComponent(created.receiptToken)}&session_id={CHECKOUT_SESSION_ID}`,
       cancelPath: `/shop/${created.listing.productId}?canceled=${encodeURIComponent(created.order.id)}`,
     });

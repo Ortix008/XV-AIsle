@@ -13,6 +13,7 @@ export function TeakCheckout({
   canOrder = true,
   paymentNote = null,
   shippingLine = null,
+  payDisabled = false,
 }: {
   productId: string;
   closed: boolean;
@@ -21,6 +22,7 @@ export function TeakCheckout({
   canOrder?: boolean;
   paymentNote?: string | null;
   shippingLine?: string | null;
+  payDisabled?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -35,6 +37,7 @@ export function TeakCheckout({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (payDisabled) return;
     setPending(true);
     setError(null);
     if (!details) {
@@ -138,7 +141,7 @@ export function TeakCheckout({
           </label>
         </div>
       ) : null}
-      <button className="ap-buy" type="submit" disabled={pending}>
+      <button className="ap-buy" type="submit" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined}>
         {ADD_TO_CART_LABEL}
       </button>
       {error ? (

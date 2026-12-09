@@ -6,7 +6,7 @@ import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
 import { showShopPrices } from "@/lib/shop-prices";
-import { teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
+import { TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
 import { supportAddress } from "@/lib/signup-copy";
 import {
   ANDERSON_CHECKOUT_CLOSED_LINE,
@@ -146,6 +146,7 @@ export function AndersonProduct({
           canOrder={orderable}
           paymentNote={paymentNote}
           shippingLine={shippingLine}
+          payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
         />
       </div>
     </article>

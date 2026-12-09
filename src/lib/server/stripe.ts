@@ -177,8 +177,18 @@ export type StoreCheckoutInput = {
   successPath: string;
   cancelPath: string;
   attemptId?: string;
-  /** Anderson teak only. Limits Stripe's shipping countries to the US. */
+  /** Limits Stripe's shipping countries to the US. Skipped when prefilledShipping is set. */
   usShippingOnly?: boolean;
+  /** Address already checked on our form. Stripe does not collect another one. */
+  prefilledShipping?: {
+    name: string;
+    line1: string;
+    line2: string;
+    city: string;
+    state: string;
+    postal: string;
+    country: string;
+  };
 };
 
 export function buildStoreCheckoutBody(input: StoreCheckoutInput, now = Date.now()) {
@@ -207,7 +217,18 @@ export function buildStoreCheckoutBody(input: StoreCheckoutInput, now = Date.now
   body.set("line_items[0][price_data][currency]", "usd");
   body.set("line_items[0][price_data][unit_amount]", String(input.amountCents));
   body.set("line_items[0][price_data][product_data][name]", input.name);
-  if (input.usShippingOnly) body.set("shipping_address_collection[allowed_countries][0]", "US");
+  if (input.prefilledShipping) {
+    const ship = input.prefilledShipping;
+    body.set("payment_intent_data[shipping][name]", ship.name);
+    body.set("payment_intent_data[shipping][address][line1]", ship.line1);
+    body.set("payment_intent_data[shipping][address][line2]", ship.line2);
+    body.set("payment_intent_data[shipping][address][city]", ship.city);
+    body.set("payment_intent_data[shipping][address][state]", ship.state);
+    body.set("payment_intent_data[shipping][address][postal_code]", ship.postal);
+    body.set("payment_intent_data[shipping][address][country]", ship.country);
+  } else if (input.usShippingOnly) {
+    body.set("shipping_address_collection[allowed_countries][0]", "US");
+  }
   if (input.orderId) {
     body.set("payment_intent_data[transfer_group]", input.transferGroup || `order_${input.orderId}`);
     body.set("payment_intent_data[metadata][kind]", "order");

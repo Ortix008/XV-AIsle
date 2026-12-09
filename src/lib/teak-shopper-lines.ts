@@ -1,14 +1,19 @@
 import { ANDERSON_SKUS } from "./anderson-teak";
 import { QA_TEST_BANNER } from "./shelf-copy";
 
+export { TEAK_DESTINATION_DESK_NOTE, TEAK_DESTINATION_FLAG, teakDestinationDeskNote } from "./order-flags";
+
 export const TEAK_CARD_CHARGE_LINE = "Stripe charges your card when you place your order.";
 
 export const TEAK_SHIPPING_INCLUDED_LINE = "Shipping is included in the price.";
 
-/** Existing shopper error. Reused for a teak destination the store will not ship. */
-export const TEAK_DESTINATION_ERROR = "This store ships in the US.";
+export const TEAK_EXCLUDED_ADDRESS =
+  "Sorry, we can't ship teak to this address right now. Teak ships only to the lower 48 states, not to Alaska, Hawaii, Puerto Rico, other US territories or military (APO, FPO, DPO) addresses.";
 
-export const TEAK_DESTINATION_FLAG = "destination";
+export const TEAK_PAYMENT_UNAVAILABLE_LINE = "Card payment isn't available right now. Please check back soon.";
+
+/** Generic non-US refusal. Not used for an excluded US region. */
+export const TEAK_US_ONLY_ERROR = "This store ships in the US.";
 
 const EXCLUDED_REGIONS = new Set(["AK", "HI", "PR", "GU", "VI", "AS", "MP", "AA", "AE", "AP"]);
 
@@ -32,12 +37,14 @@ export function isAndersonTeakSku(productId: string) {
 }
 
 export function teakPaymentNote(charge: "test" | "live" | null, checkoutOpen: boolean) {
-  if (!checkoutOpen || !charge) return null;
+  if (!checkoutOpen) return null;
   switch (charge) {
     case "live":
       return TEAK_CARD_CHARGE_LINE;
     case "test":
       return QA_TEST_BANNER;
+    case null:
+      return TEAK_PAYMENT_UNAVAILABLE_LINE;
     default: {
       const neverCharge: never = charge;
       return neverCharge;
@@ -83,15 +90,36 @@ function normalizeRegion(value: string) {
   return "";
 }
 
+/** Shopper message for a teak address, or null when the address can ship. */
+export function teakDestinationMessage(country: string, region: string) {
+  const countryCode = normalizeCountry(country);
+  if (countryCode && countryCode !== "US") return TEAK_US_ONLY_ERROR;
+  if (EXCLUDED_REGIONS.has(normalizeRegion(region))) return TEAK_EXCLUDED_ADDRESS;
+  return null;
+}
+
 /** True for a non-US country or a non-contiguous / military US region. */
 export function teakDestinationRefused(country: string, region: string) {
-  const countryCode = normalizeCountry(country);
-  if (countryCode && countryCode !== "US") return true;
-  const regionCode = normalizeRegion(region);
-  return EXCLUDED_REGIONS.has(regionCode);
+  return teakDestinationMessage(country, region) !== null;
 }
 
 export function teakStripeAddressRefused(address: { country?: string | null; state?: string | null } | null | undefined) {
   if (!address) return false;
+  if (!`${address.country ?? ""}`.trim() && !`${address.state ?? ""}`.trim()) return false;
   return teakDestinationRefused(address.country ?? "", address.state ?? "");
+}
+
+/** Backstop only. Empty Stripe shipping does not flag. A matching stored address does not flag. */
+export function teakStripeDestinationShouldFlag(
+  productId: string,
+  stored: { country: string; region: string },
+  address: { country?: string | null; state?: string | null } | null | undefined,
+) {
+  if (!isAndersonTeakSku(productId)) return false;
+  if (!teakStripeAddressRefused(address)) return false;
+  const stripeCountry = normalizeCountry(address?.country ?? "");
+  const stripeRegion = normalizeRegion(address?.state ?? "");
+  const storedCountry = normalizeCountry(stored.country);
+  const storedRegion = normalizeRegion(stored.region);
+  return stripeCountry !== storedCountry || stripeRegion !== storedRegion;
 }

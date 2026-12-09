@@ -12,7 +12,7 @@ import { useDesk } from "@/lib/desk-store";
 import { quoteReturnRefund } from "@/lib/anderson-refund";
 import { ANDERSON_RETURN_BOX, ANDERSON_RETURN_LATE } from "@/lib/anderson-copy";
 import { money, round2 } from "@/lib/money";
-import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote } from "@/lib/order-flags";
+import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote, teakDestinationDeskNote } from "@/lib/order-flags";
 import type { Order } from "@/lib/types";
 import { cn } from "cn";
 
@@ -328,7 +328,8 @@ function StoreOrderCard({
 }) {
   const blocked = order.number === BLOCKED_TEST_ORDER_NUMBER || order.status === "test";
   const review = stockReviewNote(order.fulfillmentFlag);
-  const flagged = Boolean(review || order.placingOverdue || order.delayFlagged || order.trackingStale);
+  const destination = teakDestinationDeskNote(order.fulfillmentFlag);
+  const flagged = Boolean(review || destination || order.placingOverdue || order.delayFlagged || order.trackingStale);
   const [supplierRef, setSupplierRef] = useState(order.supplierRef ?? "");
   const [supplierPaid, setSupplierPaid] = useState("");
   const [carrier, setCarrier] = useState(order.carrier ?? "");
@@ -367,6 +368,7 @@ function StoreOrderCard({
         {order.supplierDetail ? ` · ${order.supplierDetail}` : ""}
       </span>
       {canAct && review ? <span className="mt-1 block text-late">{review}</span> : null}
+      {canAct && destination ? <span className="mt-1 block text-late">{destination}</span> : null}
       {order.placingOverdue ? <span className="mt-1 block text-late">Not placed for 24 hours</span> : null}
       {order.delayFlagged ? <span className="mt-1 block text-late">Past the promised ship date</span> : null}
       {order.trackingStale ? <span className="mt-1 block text-late">Tracking has not been updated in 3 days</span> : null}
