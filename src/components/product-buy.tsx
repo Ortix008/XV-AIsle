@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { ProductFrame } from "@/components/product-frame";
+import { Prop65Warning } from "@/components/prop65-warning";
 import { ShareToX } from "@/components/share-to-x";
 import { useReveal } from "@/components/reveal";
 import { CheckoutPolicies } from "@/components/shop-footer";
@@ -80,6 +81,7 @@ export function ProductBuy({
   stock,
   showPrices = false,
   locked = false,
+  woodWarning = false,
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -92,6 +94,7 @@ export function ProductBuy({
   stock?: { unitsLeft: number | null; variants: ProductVariantChoice[] };
   showPrices?: boolean;
   locked?: boolean;
+  woodWarning?: boolean;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -241,6 +244,7 @@ export function ProductBuy({
         <p className="product-desc">{shopperDescription(listing.description)}</p>
         <form {...formReveal} onSubmit={checkout} className="product-checkout">
           <div className="product-buy">
+            {woodWarning ? <Prop65Warning /> : null}
             {variants.length > 0 ? (
               <label className="product-qty-field">
                 <span className="sr-only">{listing.title}</span>
