@@ -19,6 +19,7 @@ import {
 } from "./anderson-teak";
 import { AndersonProduct, AndersonReturns } from "../components/anderson-product";
 import { TeakCheckout } from "../components/teak-checkout";
+import { PROP65_WARNING_TEXT } from "./prop65-warning";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
 import { QA_TEST_BANNER } from "./shelf-copy";
 
@@ -65,9 +66,10 @@ describe("Anderson public copy rules", () => {
     assert.equal(blob.includes(mark), false);
   });
 
-  it("has no Prop 65 warning language and no 206 lb figure", () => {
+  it("has no Prop 65 warning language outside the wood-dust warning, and no 206 lb figure", () => {
+    const outside = blob.split(PROP65_WARNING_TEXT).join("");
     for (const word of BANNED) {
-      assert.equal(blob.toLowerCase().includes(word.toLowerCase()), false, word);
+      assert.equal(outside.toLowerCase().includes(word.toLowerCase()), false, word);
     }
     assert.equal(blob.includes("206 lb"), false);
     assert.equal(blob.includes("Canoga"), false);
