@@ -26,11 +26,11 @@
  * VOLUSIA_2026-07-01.csv, WAKULLA_2026-07-01.csv, WALTON_2026-07-01.csv,
  * WASHINGTON_2026-07-01.csv.
  * Each value is the COUNTY field. A ZIP listed under more than one county is not assigned; the shopper picks.
+ * DOR data errors dropped while building this table. The ZIP is outside the USPS Florida range 320–349:
+ * 21559 CALHOUN (Maryland), 23442 JACKSON (Virginia), 35950 ST LUCIE (Alabama), 37957 ST LUCIE (Tennessee).
  */
 
 export const FLORIDA_ZIP_COUNTIES: Record<string, readonly string[]> = {
-  "21559": ["CALHOUN"],
-  "23442": ["JACKSON"],
   "32003": ["CLAY"],
   "32004": ["ST JOHNS"],
   "32008": ["DIXIE", "GILCHRIST", "LAFAYETTE", "SUWANNEE"],
@@ -1151,6 +1151,4 @@ export const FLORIDA_ZIP_COUNTIES: Record<string, readonly string[]> = {
   "34994": ["MARTIN"],
   "34996": ["MARTIN"],
   "34997": ["MARTIN"],
-  "35950": ["ST LUCIE"],
-  "37957": ["ST LUCIE"],
 };

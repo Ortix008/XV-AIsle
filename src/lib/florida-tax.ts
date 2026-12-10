@@ -142,10 +142,19 @@ export function isFloridaRegion(value: string) {
   return cleaned.split(" ").some((token) => FLORIDA_STATE_TOKENS.has(token));
 }
 
+/** USPS Florida ZIP prefixes are 320 through 349. */
+export function isFloridaZipRange(zip: string) {
+  const prefix = Number(zip.slice(0, 3));
+  return prefix >= 320 && prefix <= 349;
+}
+
 export function floridaZipCounties(postal: string) {
   const zip = floridaZip5(postal);
   if (!zip) return [];
-  return FLORIDA_ZIP_COUNTIES[zip] ?? [];
+  const listed = FLORIDA_ZIP_COUNTIES[zip];
+  if (listed && listed.length > 0) return listed;
+  if (isFloridaZipRange(zip)) return Object.keys(FLORIDA_SURTAX_TENTHS);
+  return [];
 }
 
 /**
@@ -188,11 +197,12 @@ export function quoteFloridaSalesTax(input: {
   qty: number;
 }): FloridaTaxQuote {
   const zip = floridaZip5(input.postal);
-  const counties = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
-  const zipIsFlorida = Boolean(counties && counties.length > 0);
+  const listed = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
+  const zipIsFlorida = Boolean(zip && isFloridaZipRange(zip));
   const stateIsFlorida = isFloridaRegion(input.region);
   if (zipIsFlorida !== stateIsFlorida) return { error: FLORIDA_STATE_ZIP_MISMATCH };
-  if (!zipIsFlorida || !counties) return { florida: false, taxCents: 0, county: null, label: null };
+  if (!zipIsFlorida || !zip) return { florida: false, taxCents: 0, county: null, label: null };
+  const counties = listed && listed.length > 0 ? listed : Object.keys(FLORIDA_SURTAX_TENTHS);
   let county = counties[0] ?? "";
   if (counties.length > 1) {
     const picked = (input.county ?? "").trim().toUpperCase();

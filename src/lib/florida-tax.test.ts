@@ -179,3 +179,50 @@ test("every Florida ZIP is taxed or refused, never $0, for assorted state spelli
     assert.deepEqual(otherState, { error: FLORIDA_STATE_ZIP_MISMATCH });
   }
 });
+
+test("every stored ZIP is in the USPS Florida range, and DOR's out-of-state typos are not taxed", () => {
+  for (const zip of Object.keys(FLORIDA_ZIP_COUNTIES)) {
+    assert.match(zip, /^(32|33|34)\d{3}$/, zip);
+  }
+  assert.equal(FLORIDA_ZIP_COUNTIES["21559"], undefined);
+  assert.equal(FLORIDA_ZIP_COUNTIES["23442"], undefined);
+  assert.equal(FLORIDA_ZIP_COUNTIES["35950"], undefined);
+  assert.equal(FLORIDA_ZIP_COUNTIES["37957"], undefined);
+  for (const [region, postal] of [
+    ["MD", "21559"],
+    ["VA", "23442"],
+    ["AL", "35950"],
+    ["TN", "37957"],
+  ] as const) {
+    assert.deepEqual(quoteFloridaSalesTax({ region, postal, unitCents: 35400, qty: 1 }), {
+      florida: false,
+      taxCents: 0,
+      county: null,
+      label: null,
+    });
+  }
+});
+
+test("a Florida-range ZIP missing from the DOR file still requires a county and is never $0", () => {
+  const choices = floridaZipCounties("34958");
+  assert.equal(choices.length, Object.keys(FLORIDA_SURTAX_TENTHS).length);
+  assert.deepEqual(choices, Object.keys(FLORIDA_SURTAX_TENTHS));
+  const picker = quoteFloridaSalesTax({ region: "FL", postal: "34958", unitCents: 10000, qty: 1 });
+  assert.deepEqual(picker, { error: "Add the county." });
+  const refused = quoteFloridaSalesTax({ region: "GA", postal: "34958", county: "MARTIN", unitCents: 10000, qty: 1 });
+  assert.deepEqual(refused, { error: FLORIDA_STATE_ZIP_MISMATCH });
+  const picked = quoteFloridaSalesTax({ region: "FL", postal: "34958", county: "DUVAL", unitCents: 10000, qty: 1 });
+  assert.ok(!("error" in picked));
+  if (!("error" in picked)) {
+    assert.equal(picked.county, "DUVAL");
+    assert.equal(picked.taxCents, floridaSalesTaxCents(10000, 1, FLORIDA_SURTAX_TENTHS.DUVAL));
+    assert.equal(picked.label, "Florida sales tax (Duval County, 7.5%)");
+    assert.ok(picked.taxCents > 0);
+  }
+  for (const postal of ["33906", "32403"]) {
+    const missing = quoteFloridaSalesTax({ region: "FL", postal, unitCents: 10000, qty: 1 });
+    assert.deepEqual(missing, { error: "Add the county." });
+    const other = quoteFloridaSalesTax({ region: "GA", postal, unitCents: 10000, qty: 1 });
+    assert.deepEqual(other, { error: FLORIDA_STATE_ZIP_MISMATCH });
+  }
+});
