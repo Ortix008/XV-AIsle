@@ -11,6 +11,11 @@ import { FLORIDA_ZIP_COUNTIES } from "./florida-zips";
  */
 export const FLORIDA_SURTAX_YEAR = 2026;
 
+/** True when the checked-in DR-15DSS year is older than `now`'s UTC year. */
+export function isFloridaRateTableStale(now: Date, year = FLORIDA_SURTAX_YEAR) {
+  return year < now.getUTCFullYear();
+}
+
 export const FLORIDA_SURTAX_EFFECTIVE = "2026-01-01";
 
 export const FLORIDA_STATE_TENTHS = 60;

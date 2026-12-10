@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-locked-price-")), "store.sqlite");
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PRICE_NOT_AVAILABLE } from "./anderson-copy";

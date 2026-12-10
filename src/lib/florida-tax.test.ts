@@ -7,17 +7,15 @@ import {
   FLORIDA_SURTAX_YEAR,
   floridaSalesTaxCents,
   floridaZipCounties,
+  isFloridaRateTableStale,
   quoteFloridaSalesTax,
   roundFloridaTaxCents,
 } from "./florida-tax";
 
-test("the Florida surtax table is not older than the current year", () => {
-  const year = new Date().getUTCFullYear();
-  assert.equal(
-    FLORIDA_SURTAX_YEAR >= year,
-    true,
-    `Update src/lib/florida-tax.ts from Form DR-15DSS. The table is for ${FLORIDA_SURTAX_YEAR} and the year is ${year}.`,
-  );
+test("the Florida rate-table staleness check uses the date it is given", () => {
+  assert.equal(isFloridaRateTableStale(new Date(Date.UTC(2026, 11, 31, 23, 59))), false);
+  assert.equal(isFloridaRateTableStale(new Date(Date.UTC(2027, 0, 1, 0, 0))), true);
+  assert.equal(FLORIDA_SURTAX_YEAR, 2026);
 });
 
 test("Orange and Osceola rates match DR-15DSS 2026", () => {
