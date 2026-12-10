@@ -126,9 +126,20 @@ export function floridaZip5(value: string) {
   return digits.slice(0, 5);
 }
 
+export const FLORIDA_STATE_ZIP_MISMATCH = "Your ZIP code and state don't match.";
+
+const FLORIDA_STATE_TOKENS = new Set(["fl", "fla", "florida"]);
+
+/** Whole-token match. FL, Fla., Florida, and "Orlando FL" are Florida. Flagler is not. */
 export function isFloridaRegion(value: string) {
-  const cleaned = value.trim().toLowerCase().replace(/[^a-z]/g, "");
-  return cleaned === "fl" || cleaned === "florida";
+  const cleaned = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return false;
+  return cleaned.split(" ").some((token) => FLORIDA_STATE_TOKENS.has(token));
 }
 
 export function floridaZipCounties(postal: string) {
@@ -176,11 +187,12 @@ export function quoteFloridaSalesTax(input: {
   unitCents: number;
   qty: number;
 }): FloridaTaxQuote {
-  if (!isFloridaRegion(input.region)) return { florida: false, taxCents: 0, county: null, label: null };
   const zip = floridaZip5(input.postal);
-  if (!zip) return { error: "Add the postal code." };
-  const counties = FLORIDA_ZIP_COUNTIES[zip];
-  if (!counties || counties.length === 0) return { error: "This ZIP is not in the Florida county table." };
+  const counties = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
+  const zipIsFlorida = Boolean(counties && counties.length > 0);
+  const stateIsFlorida = isFloridaRegion(input.region);
+  if (zipIsFlorida !== stateIsFlorida) return { error: FLORIDA_STATE_ZIP_MISMATCH };
+  if (!zipIsFlorida || !counties) return { florida: false, taxCents: 0, county: null, label: null };
   let county = counties[0] ?? "";
   if (counties.length > 1) {
     const picked = (input.county ?? "").trim().toUpperCase();
@@ -189,7 +201,7 @@ export function quoteFloridaSalesTax(input: {
     county = match;
   }
   const surtax = FLORIDA_SURTAX_TENTHS[county];
-  if (surtax === undefined) return { error: "This ZIP is not in the Florida county table." };
+  if (surtax === undefined) return { error: FLORIDA_STATE_ZIP_MISMATCH };
   const taxCents = floridaSalesTaxCents(input.unitCents, input.qty, surtax);
   return { florida: true, taxCents, county, label: floridaTaxLabel(county) };
 }

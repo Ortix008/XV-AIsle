@@ -69,7 +69,12 @@ export async function GET(request: Request) {
     }
     const settled = await settleCheckoutSession(session);
     if ("order" in settled && settled.order) {
-      return checkoutJson({ ...settled, order: buyerOrder(settled.order), summary: orderSummary(settled.order) });
+      return checkoutJson({
+        ...settled,
+        order: buyerOrder(settled.order),
+        summary: orderSummary(settled.order),
+        testBanner: testBanner(),
+      });
     }
     const paidAfter = paidOnFile(sessionId);
     if (paidAfter) return paidBody(paidAfter);

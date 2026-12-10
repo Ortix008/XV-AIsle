@@ -4,6 +4,7 @@ import { receiptShipWindow, SHOPPER_PLACE, usSupplierConfirmed } from "../order-
 import { SAMPLE_ORDER_NUMBER, sampleReceiptFacts } from "../sample-shelf";
 import { publicSiteUrl } from "../config/env";
 import { buyerShareHref } from "../x-share";
+import { orderChargeCents } from "../order-total";
 import { dollars } from "./fees";
 import { sendMail } from "./mail";
 import { receiptSupportLine } from "../signup-copy";
@@ -90,9 +91,13 @@ export function receiptText(input: ReceiptFacts) {
   const eta = shippingWindow(input);
   const returns = confirmedReturnAddress(input.returnAddress);
   const lines = [`Thanks for your order! Your order number is ${input.number}.`, "", input.title, `Qty ${input.qty}`];
-  if (input.amountCents != null) lines.push(dollars(input.amountCents));
-  if (input.taxCents != null && input.taxCents > 0) {
-    lines.push(`${input.taxLabel ?? "Tax"}: ${dollars(input.taxCents)}`);
+  if (input.amountCents != null) {
+    const tax = input.taxCents ?? 0;
+    if (tax > 0) {
+      lines.push(`Item: ${dollars(input.amountCents)}`);
+      lines.push(`Tax: ${dollars(tax)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`);
+    }
+    lines.push(`Paid: ${dollars(orderChargeCents(input.amountCents, input.taxCents))}`);
   }
   const shipsFrom = visibleShipsFrom(input);
   if (shipsFrom) lines.push(shipsFrom);
@@ -193,8 +198,11 @@ export function receiptHtml(input: ReceiptFacts) {
   const rows = [
     htmlRow("Item", input.title),
     htmlRow("Qty", String(input.qty)),
-    input.amountCents != null ? htmlRow("Paid", dollars(input.amountCents)) : "",
-    input.taxCents != null && input.taxCents > 0 ? htmlRow("Tax", `${dollars(input.taxCents)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`) : "",
+    input.amountCents != null && (input.taxCents ?? 0) > 0 ? htmlRow("Item", dollars(input.amountCents)) : "",
+    input.taxCents != null && input.taxCents > 0
+      ? htmlRow("Tax", `${dollars(input.taxCents)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`)
+      : "",
+    input.amountCents != null ? htmlRow("Paid", dollars(orderChargeCents(input.amountCents, input.taxCents))) : "",
     shipsFrom ? htmlPlace(shipsFrom) : "",
     htmlRow("Shipping", eta),
   ].join("");

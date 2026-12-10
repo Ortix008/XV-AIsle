@@ -3,11 +3,13 @@ import test from "node:test";
 import { buildStoreCheckoutBody } from "./server/stripe";
 import { FLORIDA_ZIP_COUNTIES } from "./florida-zips";
 import {
+  FLORIDA_STATE_ZIP_MISMATCH,
   FLORIDA_SURTAX_TENTHS,
   FLORIDA_SURTAX_YEAR,
   floridaSalesTaxCents,
   floridaZipCounties,
   isFloridaRateTableStale,
+  isFloridaRegion,
   quoteFloridaSalesTax,
   roundFloridaTaxCents,
 } from "./florida-tax";
@@ -125,4 +127,55 @@ test("a Stripe session adds the Florida tax line and does not turn on automatic 
     },
   });
   assert.equal(other.body.get("line_items[1][price_data][unit_amount]"), null);
+});
+
+test("the ZIP decides Florida tax, and state spellings normalize", () => {
+  for (const region of ["FL", "fl", "Fla", "Fla.", "Florida", "florida", "Orlando FL"]) {
+    assert.equal(isFloridaRegion(region), true, region);
+    const quoted = quoteFloridaSalesTax({ region, postal: "32801", unitCents: 35400, qty: 1 });
+    assert.ok(!("error" in quoted), region);
+    if (!("error" in quoted)) assert.equal(quoted.taxCents, 2301, region);
+  }
+  assert.equal(isFloridaRegion("Flagler"), false);
+  assert.equal(isFloridaRegion("Oakland"), false);
+  const zipNotState = quoteFloridaSalesTax({ region: "GA", postal: "32801", unitCents: 35400, qty: 1 });
+  assert.deepEqual(zipNotState, { error: FLORIDA_STATE_ZIP_MISMATCH });
+  const stateNotZip = quoteFloridaSalesTax({ region: "FL", postal: "30303", unitCents: 35400, qty: 1 });
+  assert.deepEqual(stateNotZip, { error: FLORIDA_STATE_ZIP_MISMATCH });
+  const cityToken = quoteFloridaSalesTax({ region: "Orlando FL", postal: "30303", unitCents: 35400, qty: 1 });
+  assert.deepEqual(cityToken, { error: FLORIDA_STATE_ZIP_MISMATCH });
+});
+
+test("every Florida ZIP is taxed or refused, never $0, for assorted state spellings", () => {
+  const spellings = ["FL", "fl", "Fla", "Fla.", "Florida", "florida", "Orlando FL"];
+  for (const [zip, counties] of Object.entries(FLORIDA_ZIP_COUNTIES)) {
+    for (const region of spellings) {
+      const quoted = quoteFloridaSalesTax({ region, postal: zip, unitCents: 10000, qty: 1 });
+      if ("error" in quoted) {
+        assert.ok(quoted.error === "Add the county." || quoted.error === FLORIDA_STATE_ZIP_MISMATCH, `${zip} ${region}`);
+      } else {
+        assert.equal(quoted.florida, true, zip);
+        assert.ok(quoted.taxCents > 0, `${zip} ${region}`);
+      }
+      if (counties.length > 1) {
+        const picked = quoteFloridaSalesTax({
+          region,
+          postal: zip,
+          county: counties[0],
+          unitCents: 10000,
+          qty: 1,
+        });
+        assert.ok(!("error" in picked), `${zip} ${region}`);
+        if (!("error" in picked)) assert.ok(picked.taxCents > 0, zip);
+      }
+    }
+    const otherState = quoteFloridaSalesTax({
+      region: "GA",
+      postal: zip,
+      county: counties[0],
+      unitCents: 10000,
+      qty: 1,
+    });
+    assert.deepEqual(otherState, { error: FLORIDA_STATE_ZIP_MISMATCH });
+  }
 });

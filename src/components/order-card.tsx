@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { FindShare } from "@/components/find-share";
 import { SHOPPER_PLACE, shippingRowLabel } from "@/lib/order-facts";
+import { orderChargeCents } from "@/lib/order-total";
 import { RETURNS_EMAILED } from "@/lib/return-address";
 
 export type OrderCardFacts = {
@@ -30,6 +31,9 @@ export function OrderCard({ facts, children }: { facts: OrderCardFacts; children
   const shipsFrom = facts.shipsFrom?.trim() || null;
   const shipping = shippingRowLabel(facts);
   const returns = facts.returnAddress?.trim() || RETURNS_EMAILED;
+  const tax = facts.taxCents ?? 0;
+  const subtotal = facts.amountCents;
+  const paid = subtotal != null ? orderChargeCents(subtotal, tax) : null;
   return (
     <section className="order-sheet">
       <p className="font-mono text-xs tracking-wide text-primary">{facts.number}</p>
@@ -41,19 +45,25 @@ export function OrderCard({ facts, children }: { facts: OrderCardFacts; children
             <dd className="mt-1">{facts.qty}</dd>
           </div>
         ) : null}
-        {facts.amountCents != null ? (
+        {subtotal != null && tax > 0 ? (
           <div>
-            <dt className="text-xs tracking-wide text-muted-foreground">Paid</dt>
-            <dd className="mt-1">{money(facts.amountCents)}</dd>
+            <dt className="text-xs tracking-wide text-muted-foreground">Item</dt>
+            <dd className="mt-1">{money(subtotal)}</dd>
           </div>
         ) : null}
-        {facts.taxCents != null && facts.taxCents > 0 ? (
+        {tax > 0 ? (
           <div>
             <dt className="text-xs tracking-wide text-muted-foreground">Tax</dt>
             <dd className="mt-1">
-              {money(facts.taxCents)}
+              {money(tax)}
               {facts.taxLabel ? ` · ${facts.taxLabel}` : ""}
             </dd>
+          </div>
+        ) : null}
+        {paid != null ? (
+          <div>
+            <dt className="text-xs tracking-wide text-muted-foreground">Paid</dt>
+            <dd className="mt-1">{money(paid)}</dd>
           </div>
         ) : null}
         {shipsFrom ? (

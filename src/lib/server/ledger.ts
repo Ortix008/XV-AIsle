@@ -28,6 +28,7 @@ import {
   reverseTransfer,
   type StripeSession,
 } from "./stripe";
+import { orderChargeCents } from "../order-total";
 import { TEAK_DESTINATION_FLAG, teakStripeDestinationShouldFlag } from "../teak-shopper-lines";
 
 export type LedgerParty = "reseller" | "supplier";
@@ -651,7 +652,7 @@ export async function settleCheckoutSession(session: StripeSession) {
     if (!orderId) return { error: "Checkout is missing the order." as const };
     const current = getOrder(orderId);
     if (!current) return { error: "That order is not on file." as const };
-    if (session.amount_total !== current.amountCents) {
+    if (session.amount_total !== orderChargeCents(current.amountCents, current.taxCents)) {
       return { error: "The paid amount does not match this order." as const };
     }
     const charge = readPaidCharge(session);
