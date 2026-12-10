@@ -48,7 +48,7 @@ export function AndersonReturns() {
   return (
     <section className="ap-returns" id="anderson-returns">
       <h1>{ANDERSON_RETURNS_HEADING}</h1>
-      <AndersonReturnsList />
+      <AndersonReturnsList shippingCents={0} />
     </section>
   );
 }

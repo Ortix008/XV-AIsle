@@ -183,13 +183,16 @@ export function teakStripeAddressRefused(
 export function teakStripeDestinationShouldFlag(
   productId: string,
   stored: { country: string; region: string },
-  address: { country?: string | null; state?: string | null } | null | undefined,
+  address: { country?: string | null; state?: string | null; postal_code?: string | null } | null | undefined,
 ) {
-  if (!isAndersonTeakSku(productId)) return false;
-  if (!teakStripeAddressRefused(address)) return false;
-  const stripeCountry = normalizeCountry(address?.country ?? "");
-  const stripeRegion = normalizeRegion(address?.state ?? "");
-  const storedCountry = normalizeCountry(stored.country);
+  if (!productId) return false;
+  if (!address) return false;
+  const country = address.country ?? "";
+  const state = address.state ?? "";
+  const postal = address.postal_code ?? "";
+  if (!country.trim() && !state.trim() && !postal.trim()) return false;
+  const stripeRegion = normalizeRegion(state);
   const storedRegion = normalizeRegion(stored.region);
-  return stripeCountry !== storedCountry || stripeRegion !== storedRegion;
+  if (!stripeRegion || !storedRegion) return false;
+  return stripeRegion !== storedRegion;
 }

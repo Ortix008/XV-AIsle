@@ -36,7 +36,7 @@ import {
 import {
   ANDERSON_BAND_HEADING,
   ANDERSON_BAND_INTRO,
-  ANDERSON_FEE_GLANCE,
+  andersonReturnsFee,
   ANDERSON_HOLIDAY_NOTE,
   ANDERSON_RECALL_HREF,
   ANDERSON_RECALL_LINE,
@@ -160,7 +160,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
       <div className="ap-terms">
         {typeof sku.leadBusinessDays === "number" ? <p>{deliveryEstimate(sku.leadBusinessDays)}</p> : null}
         <p>{ANDERSON_HOLIDAY_NOTE}</p>
-        <p>{ANDERSON_FEE_GLANCE}</p>
+        <p>{andersonReturnsFee(sku.shippingCents)}</p>
         <p>{ANDERSON_RETURN_WINDOW}</p>
       </div>
       <dl className="ap-receipt">

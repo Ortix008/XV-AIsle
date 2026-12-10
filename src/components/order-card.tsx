@@ -10,6 +10,8 @@ export type OrderCardFacts = {
   title: string;
   qty?: number | null;
   amountCents?: number | null;
+  taxCents?: number | null;
+  taxLabel?: string | null;
   shipsFrom?: string | null;
   eta?: string | null;
   carrier?: string | null;
@@ -43,6 +45,15 @@ export function OrderCard({ facts, children }: { facts: OrderCardFacts; children
           <div>
             <dt className="text-xs tracking-wide text-muted-foreground">Paid</dt>
             <dd className="mt-1">{money(facts.amountCents)}</dd>
+          </div>
+        ) : null}
+        {facts.taxCents != null && facts.taxCents > 0 ? (
+          <div>
+            <dt className="text-xs tracking-wide text-muted-foreground">Tax</dt>
+            <dd className="mt-1">
+              {money(facts.taxCents)}
+              {facts.taxLabel ? ` · ${facts.taxLabel}` : ""}
+            </dd>
           </div>
         ) : null}
         {shipsFrom ? (

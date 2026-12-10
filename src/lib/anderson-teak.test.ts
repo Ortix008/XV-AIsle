@@ -18,6 +18,7 @@ import {
   visibleAndersonSkus,
 } from "./anderson-teak";
 import { AndersonProduct, AndersonReturns } from "../components/anderson-product";
+import { TeakCard } from "../components/aisle-guide";
 import { TeakCheckout } from "../components/teak-checkout";
 import { PROP65_WARNING_TEXT } from "./prop65-warning";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS } from "./aisle-pages";
@@ -161,13 +162,27 @@ describe("TVL-059 product page", () => {
   });
 });
 
+describe("Anderson shelf cards", () => {
+  it("does not deduct delivery for the 12 shipping-included SKUs", () => {
+    const deducted = "the original delivery cost comes out of your refund";
+    const included = "You pay return shipping. Because shipping is included, your refund is the full item price, with nothing taken out for delivery.";
+    for (const sku of visibleAndersonSkus()) {
+      const html = renderToStaticMarkup(createElement(TeakCard, { sku })).replaceAll("&#x27;", "'");
+      assert.equal(html.includes(deducted), false, sku.sku);
+      assert.equal(html.includes(included), true, sku.sku);
+    }
+  });
+});
+
 describe("Anderson returns page", () => {
   it("uses the product Returns box order and states the fee once", () => {
     const html = renderToStaticMarkup(createElement(AndersonReturns))
       .replaceAll("&quot;", '"')
       .replaceAll("&#x27;", "'");
-    const fee = "You pay return shipping, and the original delivery cost comes out of your refund.";
+    const fee = "You pay return shipping. Because shipping is included, your refund is the full item price, with nothing taken out for delivery.";
+    const deducted = "the original delivery cost comes out of your refund";
     assert.equal(html.includes("<h1>"), true);
+    assert.equal(html.includes(deducted), false);
     assert.equal(html.split(fee).length - 1, 1);
     const lines = [
       "Returns on this item must be unassembled and in the original box.",

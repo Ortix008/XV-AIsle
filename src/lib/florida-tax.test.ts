@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildStoreCheckoutBody } from "./server/stripe";
+import { FLORIDA_ZIP_COUNTIES } from "./florida-zips";
+import {
+  FLORIDA_SURTAX_TENTHS,
+  FLORIDA_SURTAX_YEAR,
+  floridaSalesTaxCents,
+  floridaZipCounties,
+  quoteFloridaSalesTax,
+  roundFloridaTaxCents,
+} from "./florida-tax";
+
+test("the Florida surtax table is not older than the current year", () => {
+  const year = new Date().getUTCFullYear();
+  assert.equal(
+    FLORIDA_SURTAX_YEAR >= year,
+    true,
+    `Update src/lib/florida-tax.ts from Form DR-15DSS. The table is for ${FLORIDA_SURTAX_YEAR} and the year is ${year}.`,
+  );
+});
+
+test("Orange and Osceola rates match DR-15DSS 2026", () => {
+  assert.equal(Object.keys(FLORIDA_SURTAX_TENTHS).length, 67);
+  assert.equal(FLORIDA_SURTAX_TENTHS.ORANGE, 5);
+  assert.equal(FLORIDA_SURTAX_TENTHS.OSCEOLA, 15);
+  assert.equal(floridaZipCounties("32801").join(","), "ORANGE");
+  assert.equal(floridaZipCounties("34741").join(","), "OSCEOLA");
+});
+
+test("Florida tax is 6% plus county surtax, capped, and $0 outside Florida", () => {
+  const orlando = quoteFloridaSalesTax({ region: "FL", postal: "32801", unitCents: 35400, qty: 1 });
+  assert.ok(!("error" in orlando));
+  if (!("error" in orlando)) {
+    assert.equal(orlando.county, "ORANGE");
+    assert.equal(orlando.label, "Florida sales tax (Orange County, 6.5%)");
+    assert.equal(orlando.taxCents, 2301);
+  }
+  const kissimmee = quoteFloridaSalesTax({ region: "Florida", postal: "34741-0001", unitCents: 35400, qty: 1 });
+  assert.ok(!("error" in kissimmee));
+  if (!("error" in kissimmee)) {
+    assert.equal(kissimmee.county, "OSCEOLA");
+    assert.equal(kissimmee.label, "Florida sales tax (Osceola County, 7.5%)");
+    assert.equal(kissimmee.taxCents, 2655);
+  }
+  const atlanta = quoteFloridaSalesTax({ region: "GA", postal: "30303", unitCents: 35400, qty: 1 });
+  assert.deepEqual(atlanta, { florida: false, taxCents: 0, county: null, label: null });
+  const capped = quoteFloridaSalesTax({ region: "FL", postal: "32801", unitCents: 600000, qty: 1 });
+  assert.ok(!("error" in capped));
+  if (!("error" in capped)) assert.equal(capped.taxCents, 38500);
+  const two = quoteFloridaSalesTax({ region: "FL", postal: "32801", unitCents: 600000, qty: 2 });
+  assert.ok(!("error" in two));
+  if (!("error" in two)) assert.equal(two.taxCents, 77000);
+});
+
+test("a ZIP in more than one county requires a county and does not guess", () => {
+  assert.deepEqual(floridaZipCounties("32043"), ["CLAY", "PUTNAM"]);
+  const missing = quoteFloridaSalesTax({ region: "FL", postal: "32043", unitCents: 10000, qty: 1 });
+  assert.deepEqual(missing, { error: "Add the county." });
+  const clay = quoteFloridaSalesTax({ region: "FL", postal: "32043", county: "CLAY", unitCents: 10000, qty: 1 });
+  assert.ok(!("error" in clay));
+  if (!("error" in clay)) assert.equal(clay.county, "CLAY");
+  const putnam = quoteFloridaSalesTax({ region: "FL", postal: "32043", county: "PUTNAM", unitCents: 10000, qty: 1 });
+  assert.ok(!("error" in putnam));
+  if (!("error" in putnam)) assert.equal(putnam.label, "Florida sales tax (Putnam County, 7%)");
+});
+
+test("Florida rounding uses the third decimal and half-up", () => {
+  assert.equal(roundFloridaTaxCents(12500), 13);
+  assert.equal(roundFloridaTaxCents(12400), 12);
+  assert.equal(roundFloridaTaxCents(60060), 60);
+  assert.equal(floridaSalesTaxCents(1001, 1, 0), 60);
+});
+
+test("every ZIP county has a 2026 surtax rate", () => {
+  const seen = new Set<string>();
+  for (const counties of Object.values(FLORIDA_ZIP_COUNTIES)) {
+    for (const county of counties) seen.add(county);
+  }
+  for (const county of seen) {
+    assert.equal(typeof FLORIDA_SURTAX_TENTHS[county], "number", county);
+  }
+});
+
+test("a Stripe session adds the Florida tax line and does not turn on automatic tax", () => {
+  const { body } = buildStoreCheckoutBody({
+    kind: "order",
+    accountId: "acct",
+    name: "Cart",
+    amountCents: 35400,
+    quantity: 1,
+    successPath: "/ok",
+    cancelPath: "/no",
+    taxLine: { name: "Florida sales tax (Orange County, 6.5%)", amountCents: 2301 },
+    prefilledShipping: {
+      name: "A Shopper",
+      line1: "1 Main",
+      line2: "",
+      city: "Orlando",
+      state: "FL",
+      postal: "32801",
+      country: "US",
+    },
+  });
+  assert.equal(body.get("line_items[1][price_data][unit_amount]"), "2301");
+  assert.equal(body.get("line_items[1][price_data][product_data][name]"), "Florida sales tax (Orange County, 6.5%)");
+  assert.equal(body.get("line_items[0][price_data][unit_amount]"), "35400");
+  for (const key of body.keys()) {
+    assert.equal(key.includes("automatic_tax"), false, key);
+    assert.equal(key.startsWith("shipping_address_collection"), false, key);
+  }
+  const other = buildStoreCheckoutBody({
+    kind: "order",
+    accountId: "acct",
+    name: "Cart",
+    amountCents: 35400,
+    successPath: "/ok",
+    cancelPath: "/no",
+    prefilledShipping: {
+      name: "A Shopper",
+      line1: "1 Peachtree",
+      line2: "",
+      city: "Atlanta",
+      state: "GA",
+      postal: "30303",
+      country: "US",
+    },
+  });
+  assert.equal(other.body.get("line_items[1][price_data][unit_amount]"), null);
+});

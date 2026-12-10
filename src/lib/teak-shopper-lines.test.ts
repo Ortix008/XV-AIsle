@@ -349,9 +349,21 @@ test("a teak session locks the validated address and a non-teak session still li
   assert.equal(teak.body.get("payment_intent_data[shipping][address][country]"), "US");
   assert.equal(storeCheckoutUsesManualCapture(teak.body), false);
 
-  const nonTeak = buildStoreCheckoutBody({ ...sampleCheckout, usShippingOnly: true });
-  assert.equal(nonTeak.body.get("shipping_address_collection[allowed_countries][0]"), "US");
-  assert.equal(nonTeak.body.has("payment_intent_data[shipping][address][state]"), false);
+  const nonTeak = buildStoreCheckoutBody({
+    ...sampleCheckout,
+    prefilledShipping: {
+      name: "A Shopper",
+      line1: "100 Example Street",
+      line2: "",
+      city: "Atlanta",
+      state: "GA",
+      postal: "30303",
+      country: "US",
+    },
+  });
+  assert.equal(nonTeak.body.get("shipping_address_collection[allowed_countries][0]"), null);
+  assert.equal(nonTeak.body.get("payment_intent_data[shipping][address][state]"), "GA");
+  assert.equal(nonTeak.body.get("payment_intent_data[shipping][address][country]"), "US");
 });
 
 test("an empty Stripe shipping address does not flag a teak order", () => {
@@ -360,7 +372,8 @@ test("an empty Stripe shipping address does not flag a teak order", () => {
   assert.equal(teakStripeDestinationShouldFlag("KC-033", stored, { country: "", state: "" }), false);
   assert.equal(teakStripeDestinationShouldFlag("KC-033", stored, { country: "US", state: "CA" }), false);
   assert.equal(teakStripeDestinationShouldFlag("KC-033", stored, { country: "US", state: "AK" }), true);
-  assert.equal(teakStripeDestinationShouldFlag("pan-1", stored, { country: "US", state: "AK" }), false);
+  assert.equal(teakStripeDestinationShouldFlag("pan-1", stored, { country: "US", state: "AK" }), true);
+  assert.equal(teakStripeDestinationShouldFlag("pan-1", stored, { country: "US", state: "CA" }), false);
 });
 
 test("card payment unavailable shows the fallback and disables the order button", () => {

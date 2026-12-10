@@ -181,6 +181,7 @@ export type StoreCheckoutInput = {
   /** Limits Stripe's shipping countries to the US. Skipped when prefilledShipping is set. */
   usShippingOnly?: boolean;
   /** Address already checked on our form. Stripe does not collect another one. */
+  taxLine?: { name: string; amountCents: number };
   prefilledShipping?: {
     name: string;
     line1: string;
@@ -218,6 +219,12 @@ export function buildStoreCheckoutBody(input: StoreCheckoutInput, now = Date.now
   body.set("line_items[0][price_data][currency]", "usd");
   body.set("line_items[0][price_data][unit_amount]", String(input.amountCents));
   body.set("line_items[0][price_data][product_data][name]", input.name);
+  if (input.taxLine && input.taxLine.amountCents > 0) {
+    body.set("line_items[1][quantity]", "1");
+    body.set("line_items[1][price_data][currency]", "usd");
+    body.set("line_items[1][price_data][unit_amount]", String(input.taxLine.amountCents));
+    body.set("line_items[1][price_data][product_data][name]", input.taxLine.name);
+  }
   if (input.prefilledShipping) {
     const ship = input.prefilledShipping;
     body.set("payment_intent_data[shipping][name]", ship.name);
