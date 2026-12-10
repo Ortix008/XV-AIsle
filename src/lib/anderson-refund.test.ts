@@ -55,7 +55,7 @@ test("the refund floors at 0 when original delivery is larger than items plus ta
   const quoted = quoteReturnRefund(
     [
       {
-        productId: "KC-033",
+        productId: "charged-pan",
         itemTotalCents: 10000,
         anderson: true,
         deliveredAt: delivered,
@@ -71,6 +71,30 @@ test("the refund floors at 0 when original delivery is larger than items plus ta
     taxCents: 0,
     originalShippingCents: 25000,
     refundCents: 0,
+  });
+});
+
+test("a shipping-included teak SKU deducts nothing even when a delivery cost is typed", () => {
+  const quoted = quoteReturnRefund(
+    [
+      {
+        productId: "KC-033",
+        itemCents: 10000,
+        taxCents: 800,
+        anderson: true,
+        unassembled: true,
+        originalBox: true,
+        deliveredAt: delivered,
+      },
+    ],
+    delivered + DAY,
+    1200,
+  );
+  assert.deepEqual(quoted, {
+    itemCents: 10000,
+    taxCents: 800,
+    originalShippingCents: 0,
+    refundCents: 10800,
   });
 });
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { AndersonProduct } from "@/components/anderson-product";
 import { ShopFrame } from "@/components/shop-frame";
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
 }
 
 export default async function AndersonProductPage({ params }: { params: Promise<{ sku: string }> }) {
+  await connection();
   const { sku } = await params;
   const item = andersonBySku(sku);
   if (!item) notFound();

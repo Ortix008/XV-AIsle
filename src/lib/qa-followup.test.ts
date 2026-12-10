@@ -14,6 +14,7 @@ import { TEAK_NOT_ORDERABLE } from "./teak-order-lock";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-followup-")), "store.sqlite");
 delete process.env.DEMO_SEED;
+delete process.env.CHECKOUT_OPEN;
 
 const delivered = Date.UTC(2026, 11, 1);
 const DAY = 24 * 60 * 60 * 1000;
@@ -118,6 +119,7 @@ test("Anderson cart and checkout stay locked until a shipping amount is set", as
   const sku = ANDERSON_SKUS.find((item) => item.sku === "KC-033");
   assert.ok(sku);
   const previous = sku.shippingCents;
+  sku.shippingCents = null;
   try {
     const { getDb } = await import("./server/db");
     getDb()

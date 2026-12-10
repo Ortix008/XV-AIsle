@@ -8,7 +8,7 @@ import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
-import { shopperMaySeePrice } from "@/lib/server/price-visibility";
+import { itemOrderable, shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { showShopPrices } from "@/lib/shop-prices";
 
 export function GET() {
@@ -30,7 +30,10 @@ export function GET() {
       link: `${origin}/shop/${page.productId}`,
       image: page.image ? `${origin}${page.image}` : "",
       availability:
-        soldOut.get(page.productId) || shopperCheckoutClosed(listing) || shopperCheckoutRefused()
+        soldOut.get(page.productId) ||
+        shopperCheckoutClosed(listing) ||
+        shopperCheckoutRefused() ||
+        !itemOrderable(page.productId)
           ? "out of stock"
           : "in stock",
       brand: page.supplierName,

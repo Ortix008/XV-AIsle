@@ -4,6 +4,7 @@ import Link from "next/link";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { showShopPrices } from "@/lib/shop-prices";
 import {
@@ -35,7 +36,7 @@ import {
 import {
   ANDERSON_BAND_HEADING,
   ANDERSON_BAND_INTRO,
-  ANDERSON_FEE_GLANCE,
+  andersonReturnsFee,
   ANDERSON_HOLIDAY_NOTE,
   ANDERSON_RECALL_HREF,
   ANDERSON_RECALL_LINE,
@@ -159,7 +160,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
       <div className="ap-terms">
         {typeof sku.leadBusinessDays === "number" ? <p>{deliveryEstimate(sku.leadBusinessDays)}</p> : null}
         <p>{ANDERSON_HOLIDAY_NOTE}</p>
-        <p>{ANDERSON_FEE_GLANCE}</p>
+        <p>{andersonReturnsFee(sku.shippingCents)}</p>
         <p>{ANDERSON_RETURN_WINDOW}</p>
       </div>
       <dl className="ap-receipt">
@@ -177,7 +178,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
           </dd>
         </div>
       </dl>
-      {sku.shippingCents != null ? (
+      {sku.shippingCents != null && !checkoutGate.refused() ? (
         <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
           Add to cart
         </Link>

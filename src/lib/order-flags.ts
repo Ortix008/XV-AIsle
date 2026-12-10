@@ -6,6 +6,14 @@ export const STOCK_REVIEW_NOTE =
 export function stockReviewNote(flag: string | null | undefined) {
   return flag === STOCK_REVIEW_FLAG ? STOCK_REVIEW_NOTE : null;
 }
+
+export const TEAK_DESTINATION_FLAG = "destination";
+export const TEAK_DESTINATION_DESK_NOTE =
+  "Destination flag: This order was paid, but the address was changed on the Stripe page to a place teak can't ship. Don't ship it. Email the shopper to explain, then refund them in full by hand in Stripe.";
+
+export function teakDestinationDeskNote(flag: string | null | undefined) {
+  return flag === TEAK_DESTINATION_FLAG ? TEAK_DESTINATION_DESK_NOTE : null;
+}
 export const PLACE_REMIND_MS = 24 * 60 * 60 * 1000;
 export const TRACKING_STALE_MS = 3 * 24 * 60 * 60 * 1000;
 

@@ -89,6 +89,9 @@ async function main() {
   );
   line(true, "Supplier delivery secrets are per account. Rotate one after choosing supplier");
   line(process.env.STRIPE_ALLOW_LIVE !== "1", "STRIPE_ALLOW_LIVE is off, so live keys are refused");
+  const { showShopPrices } = await import("../src/lib/shop-prices");
+  console.log(`CHECKOUT_OPEN ${process.env.CHECKOUT_OPEN === "1"}`);
+  console.log(`SHOW_PRICES ${showShopPrices()}`);
   line(Boolean(supplierUrl && supplierKey), supplierUrl && supplierKey ? "Supplier URL and key are both set" : "Supplier URL and key are empty. Paid orders stay queued");
   line(Boolean(returns), returns ? "Return address is saved" : "Return address is empty. Save it on /shop/safety");
   const demo = process.env.DEMO_SEED === "1";

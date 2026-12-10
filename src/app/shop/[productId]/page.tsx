@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AislePicks, type AislePick } from "@/components/aisle-picks";
+import { AndersonProductTerms } from "@/components/anderson-product";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
 import { money } from "@/lib/money";
@@ -20,9 +21,13 @@ import { getListing, listPublished, listingLoss } from "@/lib/server/store";
 import { publicSiteUrl } from "@/lib/config/env";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
-import { shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
+import { itemOrderable, shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
+import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
+import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
+import { andersonBySku } from "@/lib/anderson-teak";
 import { productOgImage } from "@/lib/product-og";
+import { checkoutGate } from "@/lib/checkout-gate";
 import { showsTeakProp65 } from "@/lib/prop65-skus";
 import { buyerShareHref, resellerShareHref } from "@/lib/x-share";
 
@@ -127,6 +132,21 @@ export default async function ProductPage({
       : buyerShareHref({ title: listing.title, productUrl });
   const operator = isOperatorAccount(account);
   const held = isHeldSample(listing);
+  const checkoutClosed = checkoutGate.refused();
+  const teak = isAndersonTeakSku(listing.productId);
+  const teakSku = andersonBySku(listing.productId);
+  const teakOrderable = teakSku != null && teakSku.shippingCents != null;
+  const paymentNote =
+    teak && teakOrderable ? teakPaymentNote(checkoutClosed ? null : shopperCardCharge(), !checkoutClosed) : null;
+  const shippingLine =
+    teak && teakSku
+      ? teakShippingIncludedLine({
+          checkoutOpen: !checkoutClosed,
+          shippingCents: teakSku.shippingCents,
+          addsShippingCharge: storeCheckoutAddsShippingCharge(),
+        })
+      : null;
+  const buyable = pricesOn && !checkoutClosed && itemOrderable(listing.productId);
   return (
     <ShopFrame>
       <script
@@ -136,6 +156,7 @@ export default async function ProductPage({
             productShopperJsonLd(
               { name: listing.title, url: productUrl, priceCents: listing.priceCents },
               pricesOn,
+              buyable,
             ),
           ).replace(/</g, "\\u003c"),
         }}
@@ -153,7 +174,14 @@ export default async function ProductPage({
         shipWindow={shopProductShipLine(listing)}
         stock={{ unitsLeft: stock.unitsLeft, variants: stock.variants }}
         woodWarning={showsTeakProp65(listing.productId)}
+        checkoutRefused={checkoutClosed}
+        paymentNote={paymentNote}
+        shippingLine={shippingLine}
+        payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
       />
+      {teakSku ? (
+        <AndersonProductTerms leadBusinessDays={teakSku.leadBusinessDays} shippingCents={teakSku.shippingCents} />
+      ) : null}
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
     </ShopFrame>
   );

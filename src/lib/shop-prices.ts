@@ -26,6 +26,7 @@ export function shopperPriceView<T extends object>(value: T, pricesOn = showShop
 export function productShopperJsonLd(
   input: { name: string; url: string; priceCents: number },
   pricesOn: boolean,
+  buyable = false,
 ) {
   const product: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -38,6 +39,7 @@ export function productShopperJsonLd(
     "@type": "Offer",
     priceCurrency: "USD",
     price: (input.priceCents / 100).toFixed(2),
+    availability: buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
   };
   return product;
 }

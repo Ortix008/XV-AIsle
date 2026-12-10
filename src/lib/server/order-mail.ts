@@ -4,6 +4,7 @@ import { receiptShipWindow, SHOPPER_PLACE, usSupplierConfirmed } from "../order-
 import { SAMPLE_ORDER_NUMBER, sampleReceiptFacts } from "../sample-shelf";
 import { publicSiteUrl } from "../config/env";
 import { buyerShareHref } from "../x-share";
+import { orderChargeCents } from "../order-total";
 import { dollars } from "./fees";
 import { sendMail } from "./mail";
 import { receiptSupportLine } from "../signup-copy";
@@ -50,6 +51,8 @@ export type ReceiptFacts = {
   title: string;
   qty: number;
   amountCents?: number | null;
+  taxCents?: number | null;
+  taxLabel?: string | null;
   shipsFrom?: string | null;
   eta?: string | null;
   shipDaysMin?: number;
@@ -88,11 +91,19 @@ export function receiptText(input: ReceiptFacts) {
   const eta = shippingWindow(input);
   const returns = confirmedReturnAddress(input.returnAddress);
   const lines = [`Thanks for your order! Your order number is ${input.number}.`, "", input.title, `Qty ${input.qty}`];
-  if (input.amountCents != null) lines.push(dollars(input.amountCents));
+  if (input.amountCents != null) {
+    const tax = input.taxCents ?? 0;
+    if (tax > 0) {
+      lines.push(`Item: ${dollars(input.amountCents)}`);
+      lines.push(`Tax: ${dollars(tax)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`);
+    }
+    lines.push(`Paid: ${dollars(orderChargeCents(input.amountCents, input.taxCents))}`);
+  }
   const shipsFrom = visibleShipsFrom(input);
   if (shipsFrom) lines.push(shipsFrom);
   lines.push(`Shipping: ${eta}`);
   if (returns) lines.push("", "Need to send it back? Returns go to:", returns);
+  lines.push("", `Returns policy: ${appOrigin()}/returns`);
   lines.push("", `See your receipt: ${input.receiptUrl}`);
   if (input.shareUrl) lines.push(`${SHARE_LABEL}: ${input.shareUrl}`);
   lines.push("", receiptSupportLine());
@@ -187,7 +198,11 @@ export function receiptHtml(input: ReceiptFacts) {
   const rows = [
     htmlRow("Item", input.title),
     htmlRow("Qty", String(input.qty)),
-    input.amountCents != null ? htmlRow("Paid", dollars(input.amountCents)) : "",
+    input.amountCents != null && (input.taxCents ?? 0) > 0 ? htmlRow("Item", dollars(input.amountCents)) : "",
+    input.taxCents != null && input.taxCents > 0
+      ? htmlRow("Tax", `${dollars(input.taxCents)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`)
+      : "",
+    input.amountCents != null ? htmlRow("Paid", dollars(orderChargeCents(input.amountCents, input.taxCents))) : "",
     shipsFrom ? htmlPlace(shipsFrom) : "",
     htmlRow("Shipping", eta),
   ].join("");
@@ -195,6 +210,7 @@ export function receiptHtml(input: ReceiptFacts) {
     ? `<tr><td bgcolor="#15181c" style="padding:18px 28px 0;background-color:#15181c;color:#b7b1a8;font-family:${EMAIL_SANS};font-size:13px;letter-spacing:0.08em;">RETURNS</td></tr>
 <tr><td bgcolor="#15181c" style="padding:6px 28px 0;background-color:#15181c;color:#f4f1ea;font-family:${EMAIL_SANS};font-size:15px;line-height:1.5;">Need to send it back? Returns go to:<br>${escapeHtml(returns).replace(/\n/g, "<br>")}</td></tr>`
     : "";
+  const policyBlock = `<tr><td bgcolor="#15181c" style="padding:16px 28px 0;background-color:#15181c;color:#f4f1ea;font-family:${EMAIL_SANS};font-size:15px;line-height:1.5;"><a href="${escapeHtml(`${appOrigin()}/returns`)}" style="color:#f4f1ea;">Returns policy</a></td></tr>`;
   const logo = `${appOrigin()}/brand/logo-official-xo.png`;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -227,6 +243,7 @@ ${stripeKeyIsSkTest() ? "" : `<tr><td bgcolor="#15181c" style="padding:0 28px 18
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>
 </td></tr>
 ${returnsBlock}
+${policyBlock}
 ${actionRow({ receiptUrl: input.receiptUrl, shareUrl: input.shareUrl })}
 ${receiptNoteRows()}
 <tr><td bgcolor="#15181c" style="padding:0 28px 28px;background-color:#15181c;color:#f4f1ea;font-family:${EMAIL_SANS};">
@@ -397,6 +414,8 @@ export async function sendCustomerReceipt(input: {
   title: string;
   qty: number;
   amountCents?: number | null;
+  taxCents?: number | null;
+  taxLabel?: string | null;
   shipsFrom?: string | null;
   eta?: string | null;
   shipDaysMin: number;

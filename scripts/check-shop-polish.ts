@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-polish-")), "shop.sqlite");
 delete process.env.SHOW_PRICES;
+delete process.env.CHECKOUT_OPEN;
 delete process.env.REQUIRE_SUPPLIER_CONFIRMED;
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -396,7 +397,7 @@ async function main() {
   const openedBody = (await opened.json()) as { error?: string; url?: string };
   assert(
     opened.status === 503 && openedBody.error === "Card checkout isn't open yet." && !openedBody.url,
-    openedBody.error ?? "checkout refuses every item",
+    "checkout stays refused while CHECKOUT_OPEN is unset",
   );
   assert(Number(stripeCalls) === 0, "checkout does not call Stripe");
   setStripeFetch(null);
