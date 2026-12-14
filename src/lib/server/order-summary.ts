@@ -2,6 +2,7 @@ import { awaitingShipment, SHOPPER_PLACE, usSupplierConfirmed } from "@/lib/orde
 import { shopperOrderEta } from "@/lib/server/anderson-window";
 import { RETURNS_EMAILED } from "@/lib/return-address";
 import { formatOrderReturn } from "./supplier-returns";
+import { floridaTaxLabel } from "@/lib/florida-tax";
 import { getListing, type StoreOrder } from "./store";
 
 export type OrderSummary = {
@@ -9,6 +10,8 @@ export type OrderSummary = {
   title: string;
   qty: number;
   amountCents: number;
+  taxCents: number | null;
+  taxLabel: string | null;
   shipsFrom: string | null;
   eta: string | null;
   returnAddress: string | null;
@@ -22,6 +25,8 @@ export function orderSummary(order: StoreOrder): OrderSummary {
     title: order.title ?? listing?.title ?? "Order",
     qty: order.qty,
     amountCents: order.amountCents,
+    taxCents: order.taxCents,
+    taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
     shipsFrom: listing && usSupplierConfirmed(listing) ? SHOPPER_PLACE : null,
     eta: awaitingShipment(order) ? shopperOrderEta(listing) : null,
     returnAddress: formatOrderReturn(order) || RETURNS_EMAILED,

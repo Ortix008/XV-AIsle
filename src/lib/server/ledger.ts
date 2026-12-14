@@ -28,6 +28,8 @@ import {
   reverseTransfer,
   type StripeSession,
 } from "./stripe";
+import { orderChargeCents } from "../order-total";
+import { TEAK_DESTINATION_FLAG, teakStripeDestinationShouldFlag } from "../teak-shopper-lines";
 
 export type LedgerParty = "reseller" | "supplier";
 export type LedgerStatus = "pending" | "transferred" | "reversed" | "canceled";
@@ -609,6 +611,22 @@ export async function releaseTransfers(orderId: string) {
   return { transferred, blocked: null };
 }
 
+function flagTeakStripeDestination(
+  orderId: string,
+  order: { productId: string; shipCountry: string; shipRegion: string },
+  session: StripeSession,
+) {
+  const address = session.shipping_details?.address ?? session.collected_information?.shipping_details?.address ?? null;
+  if (!teakStripeDestinationShouldFlag(order.productId, { country: order.shipCountry, region: order.shipRegion }, address)) {
+    return;
+  }
+  getDb()
+    .prepare(
+      "UPDATE orders SET fulfillment_flag = ? WHERE id = ? AND (fulfillment_flag IS NULL OR fulfillment_flag = '')",
+    )
+    .run(TEAK_DESTINATION_FLAG, orderId);
+}
+
 export async function settleCheckoutSession(session: StripeSession) {
   const kind = session.metadata?.kind;
   if (kind === "membership") {
@@ -634,7 +652,7 @@ export async function settleCheckoutSession(session: StripeSession) {
     if (!orderId) return { error: "Checkout is missing the order." as const };
     const current = getOrder(orderId);
     if (!current) return { error: "That order is not on file." as const };
-    if (session.amount_total !== current.amountCents) {
+    if (session.amount_total !== orderChargeCents(current.amountCents, current.taxCents)) {
       return { error: "The paid amount does not match this order." as const };
     }
     const charge = readPaidCharge(session);
@@ -675,6 +693,7 @@ export async function settleCheckoutSession(session: StripeSession) {
     }
     const paid = getOrder(orderId);
     if (!paid || paid.status === "pending") return { error: "Payment is not complete." as const };
+    flagTeakStripeDestination(orderId, current, session);
     commitPaidStock(orderId);
     writePendingLedger(paid);
     recordPaidSale(orderId);

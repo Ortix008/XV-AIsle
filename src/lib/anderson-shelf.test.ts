@@ -7,6 +7,7 @@ import test from "node:test";
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-anderson-")), "store.sqlite");
 delete process.env.DEMO_SEED;
 delete process.env.STORE_OPERATOR_EMAIL;
+delete process.env.CHECKOUT_OPEN;
 
 test("visible Anderson SKUs are published at MAP and hidden SKUs are not", async () => {
   const { getListing } = await import("./server/store");

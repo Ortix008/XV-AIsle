@@ -14,6 +14,7 @@ const previousStripe = process.env.STRIPE_SECRET_KEY;
 delete process.env.STRIPE_SECRET_KEY;
 delete process.env.DEMO_SEED;
 delete process.env.VERCEL_ENV;
+delete process.env.CHECKOUT_OPEN;
 
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message);
@@ -268,7 +269,10 @@ async function main() {
     }),
   );
   const body = (await response.json()) as { url?: string; error?: string };
-  assert(response.status === 503 && body.error === "Card checkout isn't open yet." && !body.url, body.error ?? "checkout refuses every item");
+  assert(
+    response.status === 503 && body.error === "Card checkout isn't open yet." && !body.url,
+    "checkout stays refused while CHECKOUT_OPEN is unset",
+  );
   assert(!("url" in body), "checkout does not return a session url");
   setStripeFetch(null);
   delete env.SHOW_PRICES;

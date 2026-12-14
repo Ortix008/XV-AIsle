@@ -1,6 +1,8 @@
 import { confirmReceipt, disputeReceipt } from "@/lib/server/ledger";
 import { orderSummary } from "@/lib/server/order-summary";
 import { orderByReceiptToken } from "@/lib/server/store";
+import { shopperCardCharge } from "@/lib/server/stripe";
+import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { BUYER_WINDOW_MS } from "@/lib/server/fees";
 
 const DAMAGE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -14,6 +16,8 @@ function publicReceipt(token: string) {
     title: summary.title,
     qty: summary.qty,
     amountCents: summary.amountCents,
+    taxCents: summary.taxCents,
+    taxLabel: summary.taxLabel,
     shipsFrom: summary.shipsFrom,
     eta: summary.eta,
     productId: summary.productId,
@@ -34,7 +38,7 @@ export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get("token") ?? "";
   const order = publicReceipt(token);
   if (!order) return Response.json({ error: "That receipt link does not match an order." }, { status: 404 });
-  return Response.json({ order });
+  return Response.json({ order, testBanner: shopperCardCharge() === "test" ? QA_TEST_BANNER : null });
 }
 
 export async function POST(request: Request) {

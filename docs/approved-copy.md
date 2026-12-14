@@ -113,18 +113,18 @@ Approved by Genie, Dec 5 2026. Wordy v1.6.
 
 ## Anderson returns
 
-At a glance, on the shelf cards: Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
+At a glance, on the shelf cards for the 12 shipping-included SKUs: Returns on this item must be unassembled and in the original box. You pay return shipping. Because shipping is included, your refund is the full item price, with nothing taken out for delivery.
 
 On each of the 12 Anderson product pages, and on `/aisles/anderson-teak/returns`, the Returns box is these lines, in order, and no other bullet:
 
-1. Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
+1. Returns on this item must be unassembled and in the original box. You pay return shipping. Because shipping is included, your refund is the full item price, with nothing taken out for delivery.
 2. Tax is refunded in full.
 3. Arrived damaged? Reach out to us and we'll help.
 4. Once it's put together or glued, it can't come back.
 5. You have 14 days to start a return.
 6. Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.
 
-The sentence "You pay return shipping, and the original delivery cost comes out of your refund." appears only inside line 1.
+The sentence "You pay return shipping, and the original delivery cost comes out of your refund." stays in the code for an item whose shipping is not included. The 12 visible Anderson SKUs use the shipping-included line instead.
 
 Defined at `src/lib/anderson-teak.ts` (`ANDERSON_FEE_GLANCE`, `ANDERSON_TAX_REFUND`, `ANDERSON_DAMAGE_LINE`, `ANDERSON_RETURN_WINDOW`, `ANDERSON_RETURNS_NOTE`) and `src/lib/anderson-copy.ts` (`ANDERSON_RETURN_BOX`). The product pages and `/aisles/anderson-teak/returns` both render that list from `src/components/anderson-product.tsx`. The glance line also renders on shelf cards at `src/components/aisle-guide.tsx`.
 

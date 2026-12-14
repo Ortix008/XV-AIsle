@@ -1,4 +1,5 @@
 import { addBusinessDays, addBusinessDaysSkipping, formatISODate, isISODate, shipDeadline, storeHolidays } from "../business-days";
+import { orderChargeCents } from "../order-total";
 import { BLOCKED_TEST_ORDER_NUMBER, isBlockedTestOrder, PLACE_REMIND_MS } from "../order-flags";
 import { changed, getDb } from "./db";
 import { applyRefund } from "./ledger";
@@ -183,18 +184,19 @@ export async function acceptDelayRefund(token: string, now = Date.now()) {
       .run(now, dueAt, order.id);
   }
   voidResellerCommission(order.id, "return");
+  const charged = orderChargeCents(order.amountCents, order.taxCents);
   try {
     await createRefund({
       chargeId: order.chargeId,
       paymentIntentId: order.paymentIntentId,
-      amountCents: order.amountCents,
+      amountCents: charged,
       idempotencyKey: `delay-refund-${order.id}`,
     });
     await applyRefund({
       chargeId: order.chargeId,
       paymentIntentId: order.paymentIntentId,
-      amountRefunded: order.amountCents,
-      gross: order.amountCents,
+      amountRefunded: charged,
+      gross: charged,
       eventKey: `delay-refund-${order.id}`,
     });
     getDb()

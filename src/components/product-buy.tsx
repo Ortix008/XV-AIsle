@@ -14,6 +14,7 @@ import { formatCheckDate } from "@/lib/honest-price";
 import { money } from "@/lib/money";
 import { QA_CHECKOUT_PRODUCT_ID } from "@/lib/qa-checkout";
 import { QA_TEST_BANNER, SAMPLE_UNAVAILABLE, UNCONFIRMED_BUTTON, UNCONFIRMED_LABEL } from "@/lib/shelf-copy";
+import { FloridaCountyField } from "@/components/florida-county-field";
 import { productShipLine, SHOPPER_PLACE, shopperDescription, shopperMayNameUsSupplier } from "@/lib/order-facts";
 import { aisleBySlug, aisleByTitle } from "@/lib/aisles";
 import { nightWorldBySlug, nightWorldByTitle, nightWorldForListing, nightWorldVars } from "@/lib/night-worlds";
@@ -82,6 +83,10 @@ export function ProductBuy({
   showPrices = false,
   locked = false,
   woodWarning = false,
+  checkoutRefused,
+  paymentNote = null,
+  shippingLine = null,
+  payDisabled = false,
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -95,6 +100,11 @@ export function ProductBuy({
   showPrices?: boolean;
   locked?: boolean;
   woodWarning?: boolean;
+  /** Server-evaluated. Client code must not re-read CHECKOUT_OPEN. */
+  checkoutRefused?: boolean;
+  paymentNote?: string | null;
+  shippingLine?: string | null;
+  payDisabled?: boolean;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -114,6 +124,7 @@ export function ProductBuy({
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
   const [postal, setPostal] = useState("");
+  const [county, setCounty] = useState("");
   const [details, setDetails] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const check =
@@ -125,7 +136,7 @@ export function ProductBuy({
   const worldStyle = world ? (nightWorldVars(world) as CSSProperties) : undefined;
   const aisleCrumb = productAisleCrumb(listing);
   const shipping = shipWindow ?? productShipLine(listing);
-  const buyClosed = checkoutGate.refused();
+  const buyClosed = checkoutRefused ?? checkoutGate.refused();
   const coming = !held && !soldOut && !locked && (unconfirmed || !pricesOn);
   const blocked = held || unconfirmed || soldOut || locked || !pricesOn || buyClosed;
   const namePlace = nameUsSupplier ?? shopperMayNameUsSupplier(listing);
@@ -136,7 +147,7 @@ export function ProductBuy({
 
   async function checkout(event: FormEvent) {
     event.preventDefault();
-    if (held || unconfirmed || soldOut || locked || !pricesOn || buyClosed) return;
+    if (payDisabled || held || unconfirmed || soldOut || locked || !pricesOn || buyClosed) return;
     if (!details) {
       setPending(true);
       setError(null);
@@ -176,6 +187,7 @@ export function ProductBuy({
         city,
         region,
         postal,
+        county,
         country: "US",
       }),
     });
@@ -244,6 +256,12 @@ export function ProductBuy({
         <p className="product-desc">{shopperDescription(listing.description)}</p>
         <form {...formReveal} onSubmit={checkout} className="product-checkout">
           <div className="product-buy">
+            {paymentNote ? (
+              <p className="status-chip qa-test-band" role="status">
+                {paymentNote}
+              </p>
+            ) : null}
+            {shippingLine ? <p className="product-note">{shippingLine}</p> : null}
             {woodWarning ? <Prop65Warning /> : null}
             {variants.length > 0 ? (
               <label className="product-qty-field">
@@ -297,7 +315,7 @@ export function ProductBuy({
                 {PRICE_NOT_AVAILABLE}
               </button>
             ) : buyClosed || details ? null : (
-              <Button type="submit" className="product-pay" disabled={pending}>
+              <Button type="submit" className="product-pay" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined}>
                 Continue to checkout
               </Button>
             )}
@@ -335,12 +353,13 @@ export function ProductBuy({
                 Postal code
                 <Input className="h-12" value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
               </label>
+              <FloridaCountyField className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base" region={region} postal={postal} county={county} onCounty={setCounty} />
               {error ? (
                 <p className="text-base text-late" role="alert" aria-live="assertive">
                   {error}
                 </p>
               ) : null}
-              <Button type="submit" disabled={pending} className="product-pay">
+              <Button type="submit" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined} className="product-pay">
                 {pending ? "Opening checkout…" : `Pay ${money(((listing.priceCents ?? 0) * qtyShown) / 100)}`}
               </Button>
             </div>

@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { PRICE_NOT_AVAILABLE, TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
-import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
+import { FloridaCountyField } from "@/components/florida-county-field";
 
 /** Posts to the existing store checkout. Stripe stays on whatever key the server already has (test keys only unless STRIPE_ALLOW_LIVE is set). */
 export function TeakCheckout({
@@ -12,12 +12,18 @@ export function TeakCheckout({
   closedLine,
   supportEmail,
   canOrder = true,
+  paymentNote = null,
+  shippingLine = null,
+  payDisabled = false,
 }: {
   productId: string;
   closed: boolean;
   closedLine: string;
   supportEmail: string;
   canOrder?: boolean;
+  paymentNote?: string | null;
+  shippingLine?: string | null;
+  payDisabled?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -29,9 +35,11 @@ export function TeakCheckout({
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
   const [postal, setPostal] = useState("");
+  const [county, setCounty] = useState("");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (payDisabled) return;
     setPending(true);
     setError(null);
     if (!details) {
@@ -52,7 +60,7 @@ export function TeakCheckout({
     const response = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId, qty, name, email, line1, city, region, postal, country: "US" }),
+      body: JSON.stringify({ productId, qty, name, email, line1, city, region, postal, county, country: "US" }),
     });
     const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
     setPending(false);
@@ -90,9 +98,12 @@ export function TeakCheckout({
 
   return (
     <form className="ap-checkout" onSubmit={onSubmit}>
-      <p className="status-chip qa-test-band" role="status">
-        {QA_TEST_BANNER}
-      </p>
+      {paymentNote ? (
+        <p className="status-chip qa-test-band" role="status">
+          {paymentNote}
+        </p>
+      ) : null}
+      {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
       <label className="ap-qty">
         Quantity
         <input
@@ -130,9 +141,10 @@ export function TeakCheckout({
             Postal code
             <input value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
           </label>
+          <FloridaCountyField region={region} postal={postal} county={county} onCounty={setCounty} />
         </div>
       ) : null}
-      <button className="ap-buy" type="submit" disabled={pending}>
+      <button className="ap-buy" type="submit" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined}>
         {ADD_TO_CART_LABEL}
       </button>
       {error ? (

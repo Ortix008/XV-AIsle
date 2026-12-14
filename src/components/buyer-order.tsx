@@ -9,12 +9,16 @@ import { ORDER_DAMAGE_LINE } from "@/lib/anderson-copy";
 import { formatISODate } from "@/lib/business-days";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { QA_TEST_BANNER } from "@/lib/shelf-copy";
+import Link from "next/link";
 
 type Receipt = {
   number: string;
   title: string;
   qty: number;
   amountCents: number;
+  taxCents?: number | null;
+  taxLabel?: string | null;
   shipsFrom: string | null;
   eta: string | null;
   productId: string;
@@ -44,6 +48,7 @@ function OrderBody({ supportEmail }: { supportEmail: string }) {
   const token = params.get("token") ?? "";
   const [delay, setDelay] = useState<DelayOffer | null>(null);
   const [order, setOrder] = useState<Receipt | null>(null);
+  const [testBanner, setTestBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
     token || delayToken ? null : "This page needs the link from your receipt.",
   );
@@ -77,12 +82,13 @@ function OrderBody({ supportEmail }: { supportEmail: string }) {
     fetch(`/api/store/receipt?token=${encodeURIComponent(token)}`)
       .then(async (response) => {
         if (cancel) return;
-        const data = (await response.json().catch(() => null)) as { order?: Receipt; error?: string } | null;
+        const data = (await response.json().catch(() => null)) as { order?: Receipt; error?: string; testBanner?: string | null } | null;
         if (!response.ok || !data?.order) {
           setError(data?.error ?? "That receipt link does not match an order.");
           return;
         }
         setOrder(data.order);
+        setTestBanner(data.testBanner === QA_TEST_BANNER ? QA_TEST_BANNER : null);
       })
       .catch(() => {
         if (!cancel) setError("That receipt link does not match an order.");
@@ -169,6 +175,16 @@ function OrderBody({ supportEmail }: { supportEmail: string }) {
       ) : null}
       {order && !delay ? (
         <div className="order-sheet-wrap">
+          {testBanner ? (
+            <p className="status-chip qa-test-band" role="status">
+              {testBanner}
+            </p>
+          ) : null}
+          <p className="mt-4">
+            <Link href="/returns" className="tap-link underline underline-offset-4">
+              Returns policy
+            </Link>
+          </p>
           <OrderCard facts={order}>
             <OrderFollowUp order={order} supportEmail={supportEmail} note={note} pending={pending} setNote={setNote} send={send} />
           </OrderCard>

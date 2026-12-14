@@ -12,6 +12,7 @@ process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-stock-")), 
 process.env.REQUIRE_SUPPLIER_CONFIRMED = "0";
 delete process.env.STRIPE_SECRET_KEY;
 delete process.env.DEMO_SEED;
+delete process.env.CHECKOUT_OPEN;
 
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message);

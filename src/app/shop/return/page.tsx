@@ -13,6 +13,7 @@ import {
   type ConfirmPayload,
 } from "@/lib/return-confirm";
 import { ShopFrame } from "@/components/shop-frame";
+import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 
 type CheckoutSummary = OrderCardFacts & { productId: string };
 
@@ -21,6 +22,7 @@ function ReturnBody() {
   const sessionId = params.get("session_id");
   const token = params.get("token");
   const [summary, setSummary] = useState<CheckoutSummary | null>(null);
+  const [testBanner, setTestBanner] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
     sessionId ? null : "Checkout did not come back with a payment.",
@@ -54,11 +56,14 @@ function ReturnBody() {
             cache: "no-store",
             signal: AbortSignal.any([controller.signal, attempt.signal]),
           });
-          const data = (await response.json().catch(() => null)) as (ConfirmPayload & { summary?: CheckoutSummary }) | null;
+          const data = (await response.json().catch(() => null)) as
+            | (ConfirmPayload & { summary?: CheckoutSummary; testBanner?: string | null })
+            | null;
           if (cancel) return;
           const step = confirmStep(response.status, data);
           if (step.kind === "paid" && data?.summary) {
             setSummary(data.summary);
+            setTestBanner(data.testBanner === QA_TEST_BANNER ? QA_TEST_BANNER : null);
             setDetail(step.detail);
             setError(null);
             return;
@@ -99,6 +104,11 @@ function ReturnBody() {
           </a>
         ) : null}
       </AisleHero>
+      {testBanner ? (
+        <p className="status-chip qa-test-band" role="status">
+          {testBanner}
+        </p>
+      ) : null}
       {summary ? (
         <div className="order-sheet-wrap">
           <OrderCard facts={summary} />

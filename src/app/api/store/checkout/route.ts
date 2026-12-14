@@ -7,10 +7,13 @@ import { orderSummary } from "@/lib/server/order-summary";
 import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
 import { attachStripeSession, createPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
-import { createCheckoutSession, retrieveCheckoutSession, stripeConfigured } from "@/lib/server/stripe";
+import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
+import { floridaTaxLabel } from "@/lib/florida-tax";
+import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
+import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakDestinationMessage } from "@/lib/teak-shopper-lines";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
 const STRIPE_WAIT_MS = 4000;
@@ -19,8 +22,12 @@ function checkoutJson(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+function testBanner() {
+  return shopperCardCharge() === "test" ? QA_TEST_BANNER : null;
+}
+
 function paidBody(order: NonNullable<ReturnType<typeof orderByStripeSession>>) {
-  return checkoutJson({ kind: "order", order: buyerOrder(order), summary: orderSummary(order) });
+  return checkoutJson({ kind: "order", order: buyerOrder(order), summary: orderSummary(order), testBanner: testBanner() });
 }
 
 /** A paid row already on file. Preview sessions still require DEMO_SEED. */
@@ -62,7 +69,12 @@ export async function GET(request: Request) {
     }
     const settled = await settleCheckoutSession(session);
     if ("order" in settled && settled.order) {
-      return checkoutJson({ ...settled, order: buyerOrder(settled.order), summary: orderSummary(settled.order) });
+      return checkoutJson({
+        ...settled,
+        order: buyerOrder(settled.order),
+        summary: orderSummary(settled.order),
+        testBanner: testBanner(),
+      });
     }
     const paidAfter = paidOnFile(sessionId);
     if (paidAfter) return paidBody(paidAfter);
@@ -95,13 +107,17 @@ export async function POST(request: Request) {
     region?: string;
     postal?: string;
     country?: string;
+    county?: string;
   } | null;
   if (!body?.productId) return Response.json({ error: "Choose a product." }, { status: 400 });
   const teak = teakOrderBlock(body.productId);
   if (teak) return Response.json({ error: teak }, { status: 409 });
-  if (!stripeConfigured()) {
-    console.error("Card checkout refused because STRIPE_SECRET_KEY is unset.");
-    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  const teakSku = isAndersonTeakSku(body.productId);
+  const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "") : null;
+  if (destination) return Response.json({ error: destination }, { status: 400 });
+  if (!shopperCardCharge()) {
+    console.error("Card checkout refused because card payment is not available.");
+    return Response.json({ error: TEAK_PAYMENT_UNAVAILABLE_LINE }, { status: 503 });
   }
   const compareAt = compareAtRejection(body);
   if (compareAt) return Response.json({ error: compareAt }, { status: 400 });
@@ -120,6 +136,7 @@ export async function POST(request: Request) {
       region: body.region ?? "",
       postal: body.postal ?? "",
       country: body.country ?? "US",
+      county: body.county,
     },
   });
   if ("error" in created) return Response.json({ error: created.error }, { status: 400 });
@@ -134,6 +151,18 @@ export async function POST(request: Request) {
       amountCents: created.listing.priceCents,
       quantity: created.order.qty,
       customerEmail: created.order.email,
+      ...(created.order.taxCents && created.order.shipCounty
+        ? { taxLine: { name: floridaTaxLabel(created.order.shipCounty), amountCents: created.order.taxCents } }
+        : {}),
+      prefilledShipping: {
+        name: created.order.customerName,
+        line1: created.order.shipLine1,
+        line2: "",
+        city: created.order.shipCity,
+        state: created.order.shipRegion,
+        postal: created.order.shipPostal,
+        country: created.order.shipCountry,
+      },
       successPath: `/shop/return?token=${encodeURIComponent(created.receiptToken)}&session_id={CHECKOUT_SESSION_ID}`,
       cancelPath: `/shop/${created.listing.productId}?canceled=${encodeURIComponent(created.order.id)}`,
     });

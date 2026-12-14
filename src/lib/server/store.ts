@@ -23,6 +23,8 @@ import { sendBrandOrder, sendCustomerReceipt, sendOpsAlert, sendShippedMail } fr
 import { formatOrderReturn, resolveReturnAddress } from "./supplier-returns";
 import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
+import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
+import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
 
 export type StoreListing = {
   productId: string;
@@ -86,6 +88,7 @@ export type StoreOrder = {
   shipRegion: string;
   shipPostal: string;
   shipCountry: string;
+  shipCounty: string | null;
   stripeSessionId: string | null;
   status: string;
   supplierRef: string | null;
@@ -198,6 +201,7 @@ type OrderRow = {
   ship_region: string;
   ship_postal: string;
   ship_country: string;
+  ship_county?: string | null;
   stripe_session_id: string | null;
   status: string;
   supplier_ref: string | null;
@@ -381,6 +385,7 @@ function orderFrom(row: OrderRow, listing?: ListingRow): StoreOrder {
     shipRegion: row.ship_region,
     shipPostal: row.ship_postal,
     shipCountry: row.ship_country,
+    shipCounty: row.ship_county?.trim() || null,
     stripeSessionId: row.stripe_session_id,
     status: row.status,
     supplierRef: row.supplier_ref,
@@ -841,6 +846,7 @@ export type ShipTo = {
   region: string;
   postal: string;
   country: string;
+  county?: string | null;
 };
 
 export function createPendingOrder(input: { productId: string; qty: number; ship: ShipTo; variantId?: string | null }) {
@@ -866,7 +872,16 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
     return { error: "Add the street, city, and state." as const };
   }
   if (ship.postal.trim().length < 4 || ship.postal.length > 12) return { error: "Add the postal code." as const };
-  if ((ship.country.trim() || "US").toUpperCase() !== "US") return { error: "This store ships in the US." as const };
+  const country = normalizeCountry(ship.country.trim() || "US");
+  if (country !== "US") return { error: TEAK_US_ONLY_ERROR };
+  const taxPlace = quoteFloridaSalesTax({
+    region: ship.region,
+    postal: ship.postal,
+    county: ship.county,
+    unitCents: 0,
+    qty: 1,
+  });
+  if ("error" in taxPlace) return { error: taxPlace.error };
   const id = randomUUID();
   const receiptToken = randomBytes(32).toString("hex");
   const page = listingFrom(listing);
@@ -949,7 +964,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
         ship.city.trim(),
         ship.region.trim(),
         ship.postal.trim(),
-        (ship.country.trim() || "US").toUpperCase(),
+        country,
         created,
         `order_${id}`,
         orderSplit.feeBps,
@@ -970,6 +985,16 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
         writeHold({ orderId: id, productId: page.productId, variantId: gate.variantId, qty: orderQty, now: created });
       }
       snapshotOrderCost(id, page.productId, orderQty, page.priceCents);
+      const taxed = quoteFloridaSalesTax({
+        region: ship.region,
+        postal: ship.postal,
+        county: ship.county,
+        unitCents: page.priceCents,
+        qty: orderQty,
+      });
+      const taxCents = "error" in taxed ? 0 : taxed.taxCents;
+      const shipCounty = "error" in taxed ? null : taxed.county;
+      db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ? WHERE id = ?").run(taxCents, shipCounty, id);
       db.exec("COMMIT");
     }
   } catch (error) {
@@ -1245,6 +1270,8 @@ export async function fulfillPaidOrder(orderId: string) {
       title: current.title ?? listing?.title ?? "Order",
       qty: current.qty,
       amountCents: current.amountCents,
+      taxCents: current.taxCents,
+      taxLabel: current.shipCounty && current.taxCents ? floridaTaxLabel(current.shipCounty) : null,
       shipsFrom: listing?.shipsFrom ?? null,
       eta: etaFromListing(listing),
       shipDaysMin: listing?.shipDaysMin ?? 0,
