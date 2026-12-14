@@ -269,6 +269,23 @@ test("Florida settle, webhook, delay refund, and a stuck unpaid order", async ()
     assert.equal(mail.length > 0, true);
     assert.match(alertMessages.map((message) => message.text).join("\n"), /does not match/);
     assert.match(alertMessages.map((message) => message.subject).join("\n"), /does not match/);
+    assert.match(alertMessages.map((message) => message.text).join("\n"), /The order was not marked paid/);
+
+    sessionBody = paidSession("cs_test_already_paid_mismatch", one.order.id, 1);
+    const paidMail = startMailCapture();
+    const paidRaw = JSON.stringify({
+      id: "evt_test_amount_mismatch_paid",
+      type: "checkout.session.completed",
+      data: { object: { id: "cs_test_already_paid_mismatch" } },
+    });
+    const paidStamp = Math.floor(Date.now() / 1000);
+    const paidSignature = createHmac("sha256", secret).update(`${paidStamp}.${paidRaw}`).digest("hex");
+    const paidAlert = await acceptStripeEvent(paidRaw, `t=${paidStamp},v1=${paidSignature}`, secret);
+    const paidMessages = stopMailCapture();
+    assert.equal(paidAlert.status, 200);
+    assert.equal(getOrder(one.order.id)?.status, "needs_placing");
+    assert.equal(paidMail.length > 0, true);
+    assert.match(paidMessages.map((message) => message.text).join("\n"), /The order was already paid; no change made/);
     if (previousAlert === undefined) delete process.env.ORDER_ALERT_EMAIL;
     else process.env.ORDER_ALERT_EMAIL = previousAlert;
 

@@ -860,7 +860,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
   const qty = input.qty;
   if (!Number.isInteger(qty) || qty < 1 || qty > 5) return { error: "Order between 1 and 5." as const };
   const rawShip = input.ship;
-  const place = normalizeUsShipPlace(rawShip.city, rawShip.region);
+  const place = normalizeUsShipPlace(rawShip.city, rawShip.region, rawShip.postal);
   const ship = { ...rawShip, city: place.city, region: place.region };
   if (ship.name.trim().length < 2 || ship.name.length > 80) return { error: "Add the name for the box." as const };
   if (ship.email.length > 120 || !ship.email.includes("@")) return { error: "Add an email for the receipt." as const };

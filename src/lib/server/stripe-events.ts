@@ -184,8 +184,12 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
         const order = orderId ? getOrder(orderId) : null;
         const expected = order ? orderChargeCents(order.amountCents, order.taxCents) : null;
         const paid = session.amount_total;
+        const alreadyPaid = order != null && order.status !== "pending";
+        const outcome = alreadyPaid
+          ? "The order was already paid; no change made."
+          : "The order was not marked paid.";
         console.error(
-          `Paid amount does not match order ${order?.number ?? orderId ?? "unknown"}. Expected ${expected ?? "unknown"} cents, Stripe reported ${paid ?? "unknown"} cents. The order was not marked paid.`,
+          `Paid amount does not match order ${order?.number ?? orderId ?? "unknown"}. Expected ${expected ?? "unknown"} cents, Stripe reported ${paid ?? "unknown"} cents. ${outcome}`,
         );
         if (order) {
           await sendOpsAlert({
@@ -197,6 +201,7 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
             supplierOrderUrl: null,
             expectedCents: expected,
             paidCents: paid,
+            alreadyPaid,
           });
         }
       }

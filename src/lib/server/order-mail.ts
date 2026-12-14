@@ -309,6 +309,7 @@ export function opsAlertText(input: {
   supplierOrderUrl: string | null;
   expectedCents?: number | null;
   paidCents?: number | null;
+  alreadyPaid?: boolean;
 }) {
   const kind = input.kind;
   let intro: string;
@@ -323,7 +324,7 @@ export function opsAlertText(input: {
       intro = `New paid order ${input.number} to place.`;
       break;
     case "amount-mismatch":
-      intro = `Paid amount for order ${input.number} does not match the order. Expected ${input.expectedCents ?? "unknown"} cents, Stripe reported ${input.paidCents ?? "unknown"} cents. The order was not marked paid.`;
+      intro = `Paid amount for order ${input.number} does not match the order. Expected ${input.expectedCents ?? "unknown"} cents, Stripe reported ${input.paidCents ?? "unknown"} cents. ${input.alreadyPaid ? "The order was already paid; no change made." : "The order was not marked paid."}`;
       break;
     default: {
       const _never: never = kind;
@@ -481,6 +482,7 @@ export async function sendOpsAlert(input: {
   supplierOrderUrl: string | null;
   expectedCents?: number | null;
   paidCents?: number | null;
+  alreadyPaid?: boolean;
 }) {
   const subject =
     input.kind === "reminder"
