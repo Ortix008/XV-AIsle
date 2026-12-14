@@ -196,7 +196,7 @@ export function receiptHtml(input: ReceiptFacts) {
   const shipsFrom = visibleShipsFrom(input);
   const returns = confirmedReturnAddress(input.returnAddress);
   const rows = [
-    htmlRow("Item", input.title),
+    htmlPlace(input.title),
     htmlRow("Qty", String(input.qty)),
     input.amountCents != null && (input.taxCents ?? 0) > 0 ? htmlRow("Item", dollars(input.amountCents)) : "",
     input.taxCents != null && input.taxCents > 0
@@ -297,21 +297,40 @@ export function shippedText(input: {
   return lines.join("\n");
 }
 
+export type OpsAlertKind = "new" | "reminder" | "email-copy" | "amount-mismatch";
+
 /** Ops alerts never receive a street, city, region, or postal code. */
 export function opsAlertText(input: {
-  kind: "new" | "reminder" | "email-copy";
+  kind: OpsAlertKind;
   number: string;
   title: string;
   sku: string;
   qty: number;
   supplierOrderUrl: string | null;
+  expectedCents?: number | null;
+  paidCents?: number | null;
+  alreadyPaid?: boolean;
 }) {
-  const intro =
-    input.kind === "reminder"
-      ? `Order ${input.number} is still not placed with the supplier. It has been waiting more than 24 hours.`
-      : input.kind === "email-copy"
-        ? `Order ${input.number} was emailed to the brand.`
-        : `New paid order ${input.number} to place.`;
+  const kind = input.kind;
+  let intro: string;
+  switch (kind) {
+    case "reminder":
+      intro = `Order ${input.number} is still not placed with the supplier. It has been waiting more than 24 hours.`;
+      break;
+    case "email-copy":
+      intro = `Order ${input.number} was emailed to the brand.`;
+      break;
+    case "new":
+      intro = `New paid order ${input.number} to place.`;
+      break;
+    case "amount-mismatch":
+      intro = `Paid amount for order ${input.number} does not match the order. Expected ${input.expectedCents ?? "unknown"} cents, Stripe reported ${input.paidCents ?? "unknown"} cents. ${input.alreadyPaid ? "The order was already paid; no change made." : "The order was not marked paid."}`;
+      break;
+    default: {
+      const _never: never = kind;
+      return _never;
+    }
+  }
   return [
     intro,
     "",
@@ -455,19 +474,24 @@ export async function sendShippedMail(input: {
 }
 
 export async function sendOpsAlert(input: {
-  kind: "new" | "reminder" | "email-copy";
+  kind: OpsAlertKind;
   number: string;
   title: string;
   sku: string;
   qty: number;
   supplierOrderUrl: string | null;
+  expectedCents?: number | null;
+  paidCents?: number | null;
+  alreadyPaid?: boolean;
 }) {
   const subject =
     input.kind === "reminder"
       ? `Order ${input.number} still needs placing`
       : input.kind === "email-copy"
         ? `Order ${input.number} was sent to the brand`
-        : `New paid order ${input.number}`;
+        : input.kind === "amount-mismatch"
+          ? `Paid amount does not match order ${input.number}`
+          : `New paid order ${input.number}`;
   return deliver({
     to: opsAddress(),
     subject,

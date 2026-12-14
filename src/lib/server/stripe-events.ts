@@ -2,6 +2,7 @@ import { accountIdByStripe, markMember, setMembershipInactive } from "./accounts
 import { disableConnected, refreshConnected } from "./connect";
 import { changed, getDb } from "./db";
 import { releaseHeldStock } from "./inventory";
+import { orderChargeCents } from "../order-total";
 import {
   applyDisputeClosed,
   applyDisputeOpened,
@@ -9,6 +10,8 @@ import {
   setReview,
   settleCheckoutSession,
 } from "./ledger";
+import { sendOpsAlert } from "./order-mail";
+import { getOrder } from "./store";
 import { retrieveCheckoutSession, retrieveSubscription, verifyStripeSignature, type StripeSubscription } from "./stripe";
 
 const PLATFORM_EVENTS = [
@@ -174,7 +177,34 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
     case "checkout.session.async_payment_succeeded": {
       const id = text(eventObject(event), "id");
       if (!id) return;
-      await settleCheckoutSession(await retrieveCheckoutSession(id));
+      const session = await retrieveCheckoutSession(id);
+      const settled = await settleCheckoutSession(session);
+      if ("error" in settled && settled.error === "The paid amount does not match this order.") {
+        const orderId = session.metadata?.order_id;
+        const order = orderId ? getOrder(orderId) : null;
+        const expected = order ? orderChargeCents(order.amountCents, order.taxCents) : null;
+        const paid = session.amount_total;
+        const alreadyPaid = order != null && order.status !== "pending";
+        const outcome = alreadyPaid
+          ? "The order was already paid; no change made."
+          : "The order was not marked paid.";
+        console.error(
+          `Paid amount does not match order ${order?.number ?? orderId ?? "unknown"}. Expected ${expected ?? "unknown"} cents, Stripe reported ${paid ?? "unknown"} cents. ${outcome}`,
+        );
+        if (order) {
+          await sendOpsAlert({
+            kind: "amount-mismatch",
+            number: order.number,
+            title: order.title ?? "Order",
+            sku: order.sku ?? order.productId,
+            qty: order.qty,
+            supplierOrderUrl: null,
+            expectedCents: expected,
+            paidCents: paid,
+            alreadyPaid,
+          });
+        }
+      }
       return;
     }
     case "checkout.session.expired": {

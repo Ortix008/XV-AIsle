@@ -54,8 +54,18 @@ export function JoinScreen({
                   srcSet="/brand/hero-band-640.webp 640w, /brand/hero-band-780.webp 780w"
                   sizes="125vw"
                 />
+                <source
+                  type="image/avif"
+                  srcSet="/brand/hero-aisle-pedestals-800.avif 800w, /brand/hero-aisle-pedestals-1280.avif 1280w"
+                  sizes="100vw"
+                />
+                <source
+                  type="image/webp"
+                  srcSet="/brand/hero-aisle-pedestals-800.webp 800w, /brand/hero-aisle-pedestals-1280.webp 1280w"
+                  sizes="100vw"
+                />
                 <img
-                  src="/brand/hero-aisle-pedestals.webp"
+                  src="/brand/hero-aisle-pedestals-1280.webp"
                   alt=""
                   width={1280}
                   height={720}
