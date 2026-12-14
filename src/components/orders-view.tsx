@@ -9,6 +9,8 @@ import { useAccount } from "@/lib/account-store";
 import { addBusinessDays, businessDayStamp } from "@/lib/business-days";
 import { prettyDate, todayISO } from "@/lib/dates";
 import { useDesk } from "@/lib/desk-store";
+import { quoteReturnRefund } from "@/lib/anderson-refund";
+import { ANDERSON_RETURN_BOX, ANDERSON_RETURN_LATE } from "@/lib/anderson-copy";
 import { money, round2 } from "@/lib/money";
 import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote } from "@/lib/order-flags";
 import type { Order } from "@/lib/types";
@@ -68,6 +70,15 @@ type DeskStoreOrder = {
   trackingStale?: boolean;
   carrier?: string | null;
   trackingNumber?: string | null;
+  refundQuote?: {
+    productId: string;
+    itemCents: number;
+    taxCents: number | null;
+    anderson: boolean;
+    deliveredAt: number;
+    quotedAt: number;
+    error?: string;
+  } | null;
 };
 
 function safeHttps(value: string | null | undefined) {
@@ -92,6 +103,15 @@ function dollarsToCents(raw: string) {
 
 function statusLabel(status: string) {
   return liveStatus[status] ?? status;
+}
+
+export function storeStatusLine(status: string, deliveredAt: number | null) {
+  if (deliveredAt != null || status === "delivered") {
+    if (deliveredAt == null) return "Delivered";
+    const date = new Date(deliveredAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return `Delivered ${date}`;
+  }
+  return statusLabel(status);
 }
 
 function ShopperNotes() {
@@ -185,6 +205,116 @@ function StoreOrders({ payoutNotes = false, empty = false }: { payoutNotes?: boo
   );
 }
 
+export function RefundQuote({
+  order,
+  deliveryCost,
+  onDeliveryCost,
+  unassembled,
+  originalBox,
+  onUnassembled,
+  onOriginalBox,
+}: {
+  order: DeskStoreOrder;
+  deliveryCost: string;
+  onDeliveryCost: (value: string) => void;
+  unassembled: boolean;
+  originalBox: boolean;
+  onUnassembled: (value: boolean) => void;
+  onOriginalBox: (value: boolean) => void;
+}) {
+  const quote = order.refundQuote;
+  if (!quote) return null;
+  const parsed = deliveryCost.trim() === "" ? 0 : Number(deliveryCost);
+  const shippingCents = Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
+  const quoted = quoteReturnRefund(
+    [
+      {
+        productId: quote.productId,
+        itemCents: quote.itemCents,
+        taxCents: quote.taxCents ?? 0,
+        anderson: quote.anderson,
+        unassembled,
+        originalBox,
+        deliveredAt: quote.deliveredAt,
+      },
+    ],
+    quote.quotedAt,
+    shippingCents,
+  );
+  const taxLine = quote.taxCents == null ? "none recorded" : money(quote.taxCents / 100);
+  if (!quote.anderson) {
+    const plain = quoteReturnRefund(
+      [
+        {
+          productId: quote.productId,
+          itemCents: quote.itemCents,
+          taxCents: quote.taxCents ?? 0,
+          anderson: false,
+          deliveredAt: quote.deliveredAt,
+        },
+      ],
+      quote.quotedAt,
+      0,
+    );
+    return (
+      <div className="mt-2 text-muted-foreground">
+        <p>Tax refunded {taxLine}</p>
+        {"error" in plain ? (
+          <p className="mt-1">{plain.error}</p>
+        ) : (
+          <p className="mt-1">
+            Items {money(plain.itemCents / 100)}
+            {" · "}
+            Refund {money(plain.refundCents / 100)}
+          </p>
+        )}
+      </div>
+    );
+  }
+  const pastWindow = "error" in quoted && quoted.error === ANDERSON_RETURN_LATE;
+  const conditionsOpen = !unassembled || !originalBox;
+  return (
+    <div className="mt-2 text-muted-foreground">
+      <label className="block">
+        Original delivery cost (enter per order)
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          inputMode="decimal"
+          value={deliveryCost}
+          onChange={(event) => onDeliveryCost(event.target.value)}
+          className="mt-1 h-8 w-full border bg-background px-2 text-sm text-foreground sm:w-40"
+        />
+      </label>
+      <label className="mt-2 flex min-h-11 items-center gap-2">
+        <input type="checkbox" checked={unassembled} onChange={(event) => onUnassembled(event.target.checked)} />
+        Unassembled
+      </label>
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" checked={originalBox} onChange={(event) => onOriginalBox(event.target.checked)} />
+        In original box
+      </label>
+      <p className="mt-1">Tax refunded {taxLine}</p>
+      {pastWindow ? (
+        <p className="mt-1">{ANDERSON_RETURN_LATE}</p>
+      ) : conditionsOpen ? (
+        <p className="mt-1">{ANDERSON_RETURN_BOX}</p>
+      ) : "error" in quoted ? (
+        <p className="mt-1">{quoted.error}</p>
+      ) : (
+        <p className="mt-1">
+          Items {money(quoted.itemCents / 100)}
+          {" · "}
+          Original delivery deducted {money(quoted.originalShippingCents / 100)}
+          {" · "}
+          Refund {money(quoted.refundCents / 100)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StoreOrderCard({
   order,
   canAct,
@@ -206,6 +336,9 @@ function StoreOrderCard({
   const [expectedOn, setExpectedOn] = useState(() => businessDayStamp(addBusinessDays(Date.now(), 7)));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [deliveryCost, setDeliveryCost] = useState("");
+  const [unassembled, setUnassembled] = useState(false);
+  const [originalBox, setOriginalBox] = useState(false);
   const supplierLink = safeHttps(order.supplierOrderUrl);
 
   async function post(path: string, body: unknown) {
@@ -230,8 +363,7 @@ function StoreOrderCard({
       <span className="font-mono text-xs">{order.number}</span>
       <span className="ml-2 font-medium">{order.title}</span>
       <span className="mt-0.5 block text-muted-foreground">
-        {order.deliveredAt ? "Delivered · " : ""}
-        {statusLabel(order.status)}
+        {storeStatusLine(order.status, order.deliveredAt)}
         {order.supplierDetail ? ` · ${order.supplierDetail}` : ""}
       </span>
       {canAct && review ? <span className="mt-1 block text-late">{review}</span> : null}
@@ -245,6 +377,17 @@ function StoreOrderCard({
         </span>
       ) : null}
       {payoutNotes && order.payoutNote ? <span className="mt-0.5 block text-muted-foreground">{order.payoutNote}</span> : null}
+      {order.refundQuote ? (
+        <RefundQuote
+          order={order}
+          deliveryCost={deliveryCost}
+          onDeliveryCost={setDeliveryCost}
+          unassembled={unassembled}
+          originalBox={originalBox}
+          onUnassembled={setUnassembled}
+          onOriginalBox={setOriginalBox}
+        />
+      ) : null}
       {blocked ? <span className="mt-1 block text-late">Test order. Do not place this with a supplier.</span> : null}
       {canAct && supplierLink && !blocked ? (
         <a className="mt-2 inline-block underline underline-offset-4" href={supplierLink} target="_blank" rel="noreferrer">

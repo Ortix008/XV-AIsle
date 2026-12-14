@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductFrame } from "@/components/product-frame";
+import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { productIsPackshot } from "@/lib/shop-packshot";
@@ -8,6 +9,7 @@ export type AislePick = {
   productId: string;
   title: string;
   priceCents?: number;
+  priceUnavailable?: boolean;
   image: string;
   aisle?: string | null;
   kind?: "bundle";
@@ -53,7 +55,16 @@ export function AislePicks({
                 <div className="shop-card-text">
                   <p className="shop-card-eyebrow" aria-hidden />
                   <h3 className="shop-card-title">{pick.title}</h3>
-                  {showPrices && pick.priceCents != null ? <p className="shop-card-price">{money(pick.priceCents / 100)}</p> : null}
+                  {pick.priceUnavailable ? (
+                    <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p>
+                  ) : showPrices && pick.priceCents != null ? (
+                    <p className="shop-card-price">{money(pick.priceCents / 100)}</p>
+                  ) : null}
+                  {pick.priceUnavailable ? (
+                    <button type="button" className="product-pay" disabled aria-disabled="true">
+                      {PRICE_NOT_AVAILABLE}
+                    </button>
+                  ) : null}
                   {pick.soldOut ? <p className="shop-card-price">{SOLD_OUT_LABEL}</p> : null}
                 </div>
               </Link>

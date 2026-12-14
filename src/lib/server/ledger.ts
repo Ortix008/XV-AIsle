@@ -639,6 +639,8 @@ export async function settleCheckoutSession(session: StripeSession) {
     }
     const charge = readPaidCharge(session);
     const priced = actualResellerShare(current, charge.stripeFeeCents);
+    const tax = session.total_details?.amount_tax;
+    const taxCents = typeof tax === "number" && Number.isFinite(tax) ? Math.round(tax) : null;
     getDb()
       .prepare(
         `UPDATE orders
@@ -651,7 +653,8 @@ export async function settleCheckoutSession(session: StripeSession) {
              risk_type = COALESCE(risk_type, ?),
              paid_at = COALESCE(paid_at, ?),
              stripe_fee_cents = ?,
-             reseller_amount_cents = ?
+             reseller_amount_cents = ?,
+             tax_cents = COALESCE(tax_cents, ?)
          WHERE id = ? AND status = 'pending'`,
       )
       .run(
@@ -664,6 +667,7 @@ export async function settleCheckoutSession(session: StripeSession) {
         Date.now(),
         priced.stripeFeeCents,
         priced.resellerAmountCents,
+        taxCents,
         orderId,
       );
     if (priced.shortfallCents > 0) {

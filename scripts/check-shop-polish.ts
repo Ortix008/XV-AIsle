@@ -299,7 +299,7 @@ async function main() {
     }),
   );
   const closedBody = (await closed.json()) as { error?: string; url?: string };
-  assert(closed.status === 400 && closedBody.error === "That page is not on the store.", "a Coming soon card refuses checkout");
+  assert(closed.status === 503 && closedBody.error === "Card checkout isn't open yet.", "a closed checkout answers before a Coming soon card");
   assert(!closedBody.url && Number(stripeCalls) === 0, "a Coming soon card does not call Stripe");
   process.env.SHOW_PRICES = "1";
   const unconfirmed = await POST(
@@ -311,8 +311,8 @@ async function main() {
   );
   const unconfirmedBody = (await unconfirmed.json()) as { error?: string; url?: string };
   assert(
-    unconfirmed.status === 400 && unconfirmedBody.error === "That page is not on the store.",
-    "a Coming soon listing refuses checkout",
+    unconfirmed.status === 503 && unconfirmedBody.error === "Card checkout isn't open yet.",
+    "a closed checkout answers before a Coming soon listing",
   );
   assert(!unconfirmedBody.url && Number(stripeCalls) === 0, "a Coming soon listing does not call Stripe");
   const { GET: detailGet } = await import("../src/app/api/store/listings/[productId]/route");
@@ -366,8 +366,8 @@ async function main() {
     );
     const hiddenBody = (await hiddenCheckout.json()) as { error?: string; url?: string };
     assert(
-      hiddenCheckout.status === 400 && hiddenBody.error === "That page is not on the store.",
-      `${image || "(empty)"} checkout is refused`,
+      hiddenCheckout.status === 503 && hiddenBody.error === "Card checkout isn't open yet.",
+      `${image || "(empty)"} checkout stays closed`,
     );
     assert(!hiddenBody.url && Number(stripeCalls) === 0, `${image || "(empty)"} checkout does not call Stripe`);
     const detail = await detailGet(new Request(`http://127.0.0.1/api/store/listings/${productId}`), {
@@ -395,7 +395,7 @@ async function main() {
   );
   const openedBody = (await opened.json()) as { error?: string; url?: string };
   assert(
-    opened.status === 400 && openedBody.error === "That page is not on the store." && !openedBody.url,
+    opened.status === 503 && openedBody.error === "Card checkout isn't open yet." && !openedBody.url,
     openedBody.error ?? "checkout refuses every item",
   );
   assert(Number(stripeCalls) === 0, "checkout does not call Stripe");

@@ -8,7 +8,8 @@ import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
 import { attachStripeSession, createPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
 import { createCheckoutSession, retrieveCheckoutSession, stripeConfigured } from "@/lib/server/stripe";
-import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { checkoutGate } from "@/lib/checkout-gate";
+import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
@@ -44,6 +45,9 @@ function retrieveWithTimeout(sessionId: string) {
 }
 
 export async function GET(request: Request) {
+  if (checkoutGate.refused()) {
+    return checkoutJson({ error: "Card checkout isn't open yet." }, 503);
+  }
   const sessionId = new URL(request.url).searchParams.get("session_id");
   if (!sessionId) return checkoutJson({ error: "Missing checkout." }, 400);
   const recorded = paidOnFile(sessionId);
@@ -74,12 +78,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (checkoutGate.refused()) {
+    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  }
   if (!allowClient(request, "checkout", 8, 10 * 60 * 1000)) {
     return Response.json({ error: "Too many checkout tries. Wait a few minutes." }, { status: 429 });
-  }
-  if (!stripeConfigured()) {
-    console.error("Card checkout refused because STRIPE_SECRET_KEY is unset.");
-    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
   }
   const body = (await request.json().catch(() => null)) as {
     productId?: string;
@@ -94,9 +97,15 @@ export async function POST(request: Request) {
     country?: string;
   } | null;
   if (!body?.productId) return Response.json({ error: "Choose a product." }, { status: 400 });
+  const teak = teakOrderBlock(body.productId);
+  if (teak) return Response.json({ error: teak }, { status: 409 });
+  if (!stripeConfigured()) {
+    console.error("Card checkout refused because STRIPE_SECRET_KEY is unset.");
+    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  }
   const compareAt = compareAtRejection(body);
   if (compareAt) return Response.json({ error: compareAt }, { status: 400 });
-  if (shopperCheckoutClosed(getListing(body.productId)) || shopperCheckoutRefused()) {
+  if (shopperCheckoutClosed(getListing(body.productId)) || checkoutGate.refused()) {
     return Response.json({ error: "That page is not on the store." }, { status: 400 });
   }
   const created = createPendingOrder({

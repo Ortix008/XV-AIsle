@@ -4,7 +4,7 @@ import { ensureStarterShelf, isSampleListing, listedOnGrid } from "@/lib/server/
 import { listPublished } from "@/lib/server/store";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
-import { shopperPriceView } from "@/lib/shop-prices";
+import { withShopperPrice } from "@/lib/server/price-visibility";
 
 /** The same public cards the shop grid used to load from /api/store/listings. */
 export function publicGridListings(aisle?: string) {
@@ -15,7 +15,7 @@ export function publicGridListings(aisle?: string) {
     .filter((listing) => !shopperListingOmitted(listing));
   const soldOut = soldOutByProduct(listings.map((listing) => listing.productId));
   return listings.map((listing) =>
-    shopperPriceView({
+    withShopperPrice({
       ...publicListing(listing, isSampleListing(listing)),
       ...(soldOut.get(listing.productId) ? { soldOut: true as const } : {}),
     }),

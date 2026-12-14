@@ -5,7 +5,8 @@ import { AislePicks, type AislePick } from "@/components/aisle-picks";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
 import { money } from "@/lib/money";
-import { productShipLine, usSupplierConfirmed } from "@/lib/order-facts";
+import { usSupplierConfirmed } from "@/lib/order-facts";
+import { andersonShopRobots, shopProductShipLine } from "@/lib/server/anderson-window";
 import { accountFromToken } from "@/lib/server/accounts";
 import { readShopStock, releaseHeldStock, soldOutByProduct } from "@/lib/server/inventory";
 import { publicListing } from "@/lib/server/order-view";
@@ -19,7 +20,8 @@ import { getListing, listPublished, listingLoss } from "@/lib/server/store";
 import { publicSiteUrl } from "@/lib/config/env";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
-import { productShopperJsonLd, shopperPriceView, showShopPrices } from "@/lib/shop-prices";
+import { shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
+import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
 import { productOgImage } from "@/lib/product-og";
 import { buyerShareHref, resellerShareHref } from "@/lib/x-share";
 
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ productId
   const shown = publicListing(listing, isSampleListing(listing));
   const origin = publicSiteUrl();
   const canonical = `${origin}/shop/${listing.productId}`;
-  const pricesOn = showShopPrices();
+  const pricesOn = shopperMaySeePrice(listing.productId);
   const description = `${pricesOn ? `${money(listing.priceCents / 100)}. ` : ""}${shown.description}`.slice(0, 200);
   const image = productOgImage(origin, listing.image, shown.title);
   return {
@@ -61,6 +63,7 @@ export async function generateMetadata({ params }: { params: Promise<{ productId
       description,
       images: [image.url],
     },
+    robots: andersonShopRobots(listing.productId),
   };
 }
 
@@ -87,7 +90,8 @@ export default async function ProductPage({
     notFound();
   }
   const aisle = aisleKey(listing);
-  const pricesOn = showShopPrices();
+  const pricesOn = shopperMaySeePrice(listing.productId);
+  const flagOn = showShopPrices();
   const picks: AislePick[] = aisle
     ? listPublished({ aisle })
         .filter(
@@ -99,10 +103,10 @@ export default async function ProductPage({
         )
         .slice(0, 4)
         .map((item) =>
-          shopperPriceView({
+          withShopperPrice({
             productId: item.productId,
             title: publicListing(item, isSampleListing(item)).title,
-            ...(pricesOn ? { priceCents: item.priceCents } : {}),
+            priceCents: item.priceCents,
             image: item.image,
             aisle: item.aisle,
             kind: item.kind === "bundle" ? ("bundle" as const) : undefined,
@@ -137,14 +141,15 @@ export default async function ProductPage({
       />
       <ProductBuy
         showPrices={pricesOn}
-        listing={shopperPriceView(publicListing(listing, isSampleListing(listing)), pricesOn)}
+        listing={withShopperPrice(publicListing(listing, isSampleListing(listing)), flagOn)}
+        locked={!shopperMaySeePrice(listing.productId, flagOn) && flagOn}
         returnNote={sampleProductReturnNote(listing, returnCopyForListing(listing))}
         shareHref={shareHref}
         held={held}
         unconfirmed={!held && comingSoonListing(listing)}
         showReturnAddress={operator}
         nameUsSupplier={usSupplierConfirmed(listing)}
-        shipWindow={productShipLine(listing)}
+        shipWindow={shopProductShipLine(listing)}
         stock={{ unitsLeft: stock.unitsLeft, variants: stock.variants }}
       />
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />

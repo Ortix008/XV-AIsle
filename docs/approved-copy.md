@@ -103,6 +103,93 @@ These strings render only when that program's href is set.
 
 Approved by Genie, Nov 16 2026.
 
+## Anderson return address
+
+Exact text: Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.
+
+Defined at `src/lib/anderson-teak.ts` as `ANDERSON_RETURNS_NOTE`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.6.
+
+## Anderson returns
+
+At a glance, on the shelf cards: Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
+
+On each of the 12 Anderson product pages, and on `/aisles/anderson-teak/returns`, the Returns box is these lines, in order, and no other bullet:
+
+1. Returns on this item must be unassembled and in the original box. You pay return shipping, and the original delivery cost comes out of your refund.
+2. Tax is refunded in full.
+3. Arrived damaged? Reach out to us and we'll help.
+4. Once it's put together or glued, it can't come back.
+5. You have 14 days to start a return.
+6. Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.
+
+The sentence "You pay return shipping, and the original delivery cost comes out of your refund." appears only inside line 1.
+
+Defined at `src/lib/anderson-teak.ts` (`ANDERSON_FEE_GLANCE`, `ANDERSON_TAX_REFUND`, `ANDERSON_DAMAGE_LINE`, `ANDERSON_RETURN_WINDOW`, `ANDERSON_RETURNS_NOTE`) and `src/lib/anderson-copy.ts` (`ANDERSON_RETURN_BOX`). The product pages and `/aisles/anderson-teak/returns` both render that list from `src/components/anderson-product.tsx`. The glance line also renders on shelf cards at `src/components/aisle-guide.tsx`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.5, v1.8, and v1.9.
+
+## Locked price
+
+Exact text: Not available yet
+
+Shown in the price slot when an Anderson item has no shipping amount, including when `SHOW_PRICES=1`.
+
+Defined at `src/lib/anderson-copy.ts` as `PRICE_NOT_AVAILABLE`.
+
+Approved by Genie, Dec 5 2026.
+
+## Anderson tracking (no day count)
+
+Shopper order page, only before the order ships (no tracking number, status is not shipped, and it is not delivered): We'll email you tracking as soon as your order ships. Hidden once the order is shipped or delivered.
+
+The 12 /shop Anderson pages: Tracking is emailed as soon as it ships.
+
+Defined at `src/lib/anderson-copy.ts` as `ANDERSON_ORDER_TRACKING` and `ANDERSON_SHOP_TRACKING`. The aisle product pages keep the Delivery estimate block.
+
+Approved by Genie, Dec 5 2026. Wordy v1.7.
+
+## Delivered order with no tracking
+
+On `/shop/order`, when the order is delivered and has no carrier or tracking number, the status line is: Marked as delivered. This order didn't have tracking.
+
+Under it, when `SUPPORT_EMAIL` is set: Haven't got it? Email us at {SUPPORT_EMAIL} and we'll help. The address is the `SUPPORT_EMAIL` value at render time, as a mailto link. If `SUPPORT_EMAIL` is missing, that help line is omitted.
+
+"Tracking is not on this order yet." does not render together with Delivered.
+
+Defined at `src/lib/anderson-copy.ts` as `ORDER_DELIVERED_NO_TRACKING` and `ORDER_DELIVERED_HELP`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.10.
+
+## Delivery problem line
+
+On `/shop/order`, when the order is delivered, not confirmed, and no dispute is open: Another problem with the delivery? Please tell us by [date] using the form below.
+
+[date] is `order.windowEndsAt` (delivered at plus 7 days). The payout rules are unchanged.
+
+Defined in `src/components/buyer-order.tsx`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.11a.
+
+## Damaged delivery line
+
+On `/shop/order`, directly above the delivery problem line, when the order is delivered, not confirmed, and no dispute is open: Arrived damaged? Email a photo to {SUPPORT_EMAIL} by [date].
+
+[date] is `damageWindowEndsAt` (delivered at plus 3 days), formatted the same way as the 7-day line. `{SUPPORT_EMAIL}` is the `SUPPORT_EMAIL` value at render time, as a mailto link. If `SUPPORT_EMAIL` is missing, this line is omitted. The line is not shown before delivery.
+
+Defined at `src/lib/anderson-copy.ts` as `ORDER_DAMAGE_LINE` and rendered in `src/components/buyer-order.tsx`.
+
+Approved by Genie, Dec 5 2026. Wordy v1.12.
+
+## Anderson box note
+
+Exact text: Once it's put together or glued, it can't come back.
+
+Defined at `src/lib/anderson-copy.ts` as `ANDERSON_RETURN_BOX`. The glance line stays as written above.
+
+Approved by Genie, Dec 5 2026. Wordy v1.8.
+
 ## Error boundary
 
 Exact text: This page didn't load. Refresh to try again, or go back to the homepage.

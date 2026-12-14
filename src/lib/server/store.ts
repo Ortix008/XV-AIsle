@@ -80,6 +80,7 @@ export type StoreOrder = {
   email: string;
   qty: number;
   amountCents: number;
+  taxCents: number | null;
   shipLine1: string;
   shipCity: string;
   shipRegion: string;
@@ -191,6 +192,7 @@ type OrderRow = {
   email: string;
   qty: number;
   amount_cents: number;
+  tax_cents?: number | null;
   ship_line1: string;
   ship_city: string;
   ship_region: string;
@@ -373,6 +375,7 @@ function orderFrom(row: OrderRow, listing?: ListingRow): StoreOrder {
     email: row.email,
     qty: row.qty,
     amountCents: row.amount_cents,
+    taxCents: row.tax_cents ?? null,
     shipLine1: row.ship_line1,
     shipCity: row.ship_city,
     shipRegion: row.ship_region,

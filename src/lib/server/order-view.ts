@@ -1,3 +1,4 @@
+import { andersonBySku } from "../anderson-teak";
 import { isBlockedTestOrder, placingIsOverdue, trackingIsStale } from "../order-flags";
 import { publicShopListing, type StoreListing, type StoreOrder } from "./store";
 
@@ -77,6 +78,20 @@ export function presentOrder(
     delayRefundDueAt: order.delayRefundDueAt,
     delayRefundedAt: order.delayRefundedAt,
     trackingStale: trackingIsStale(order, now),
+    refundQuote: adminRefundQuote(order, now),
+  };
+}
+
+/** Inputs for the operator quote. Conditions and delivery cost stay in the browser. */
+export function adminRefundQuote(order: StoreOrder, now: number) {
+  if (!order.deliveredAt) return null;
+  return {
+    productId: order.productId,
+    itemCents: order.amountCents,
+    taxCents: order.taxCents,
+    anderson: Boolean(andersonBySku(order.productId)),
+    deliveredAt: order.deliveredAt,
+    quotedAt: now,
   };
 }
 

@@ -5,11 +5,14 @@ import { visibleOnShop } from "@/lib/server/starter-shelf";
 import { appOrigin } from "@/lib/server/stripe";
 import { listPublished } from "@/lib/server/store";
 import { liveAislePaths } from "@/lib/amazon-aisles";
+import { andersonSitemapPaths } from "@/lib/anderson-teak";
+import { HOW_WE_JUDGE_PATH } from "@/lib/aisle-pages";
 import { homeGiftsListed } from "@/lib/home-aisles";
 import { publicGridListings } from "@/lib/server/shop-catalog";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
 import { sitemapPagePaths } from "@/lib/sitemap-paths";
+import { andersonShopHiddenFromIndex } from "@/lib/server/anderson-window";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +30,7 @@ export function sitemapListsProduct(listing: {
   image?: string | null;
   kind?: string | null;
 }) {
+  if (andersonShopHiddenFromIndex(listing.productId)) return false;
   if (isQaCheckoutListing(listing)) return false;
   if (!visibleOnShop(listing)) return false;
   if (listing.kind === "bundle") return false;
@@ -42,6 +46,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = [
     ...sitemapPagePaths(listings).map((path) => `${origin}${path}`),
     ...liveAislePaths().map((path) => `${origin}${path}`),
+    `${origin}${HOW_WE_JUDGE_PATH}`,
+    ...andersonSitemapPaths().map((path) => `${origin}${path}`),
     ...(homeGiftsListed(listings) ? [`${origin}/shop?aisle=home-and-gifts`] : []),
   ];
   const products = listPublished()

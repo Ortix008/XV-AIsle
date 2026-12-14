@@ -3,6 +3,8 @@ import { orderSummary } from "@/lib/server/order-summary";
 import { orderByReceiptToken } from "@/lib/server/store";
 import { BUYER_WINDOW_MS } from "@/lib/server/fees";
 
+const DAMAGE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
 function publicReceipt(token: string) {
   const order = orderByReceiptToken(token);
   if (!order) return null;
@@ -23,6 +25,7 @@ function publicReceipt(token: string) {
     buyerConfirmedAt: order.buyerConfirmedAt,
     buyerDisputeOpen: order.buyerDisputeOpen && !order.buyerDisputeResolved,
     windowEndsAt: order.deliveredAt ? order.deliveredAt + BUYER_WINDOW_MS : null,
+    damageWindowEndsAt: order.deliveredAt ? order.deliveredAt + DAMAGE_WINDOW_MS : null,
     returnAddress: summary.returnAddress,
   };
 }

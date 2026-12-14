@@ -67,6 +67,7 @@ const shopperFiles = [
   "src/app/shop/[productId]/page.tsx",
   "src/app/shop/return/page.tsx",
   "src/app/shop/order/page.tsx",
+  "src/components/buyer-order.tsx",
 ];
 const US_STATE =
   "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR|VI|GU|AS|MP";
@@ -130,7 +131,7 @@ async function main() {
   assert(!("shipDaysMin" in shown) && !("shipDaysMax" in shown), "public JSON omits ship days");
   assert(!shownJson.includes(CITY) && !shownJson.includes("through") && !shownJson.includes("Plan on"), "public JSON has no city and no engine sentence");
   assert(shown.description === "A heavy pan.", "public JSON cuts the engine sentence");
-  assert(productShipLine(stored!) === "Our expected window is 2–4 days after you pay.", "a confirmed listing still has its window");
+  assert(productShipLine(stored!) === "Tracking emailed when it ships.", "a confirmed listing still has its window");
 
   const cityListing = {
     productId: "place-pan",
@@ -156,7 +157,7 @@ async function main() {
   assert(!product.includes(CITY) && !product.includes("through") && !product.includes("Plan on"), "the product page does not render the city or the engine sentence");
   assert(product.includes("A heavy pan."), "the product page keeps the rest of the description");
   assert(count(product, SHOPPER_PLACE) === 1, "the confirmed product page shows the place sentence once");
-  assert(product.includes("Our expected window is 2–4 days after you pay."), "the confirmed product page keeps the window");
+  assert(product.includes("Tracking emailed when it ships."), "the confirmed product page keeps the window");
 
   const publicProduct = renderToStaticMarkup(
     createElement(ProductBuy, {
@@ -167,7 +168,7 @@ async function main() {
       nameUsSupplier: usSupplierConfirmed(stored!),
     }),
   );
-  assert(publicProduct.includes(SHOPPER_PLACE) && publicProduct.includes("Our expected window is 2–4 days after you pay."), "a public confirmed listing shows the place and the window");
+  assert(publicProduct.includes(SHOPPER_PLACE) && publicProduct.includes("Tracking emailed when it ships."), "a public confirmed listing shows the place and the window");
   assert(!publicProduct.includes(CITY) && !publicProduct.includes("Plan on"), "a public listing renders no city and no engine sentence");
 
   const unconfirmedProduct = renderToStaticMarkup(
@@ -200,12 +201,12 @@ async function main() {
         qty: 1,
         amountCents: 2695,
         shipsFrom: CITY,
-        eta: "Our expected window is 2–4 days after you pay.",
+        eta: "Tracking emailed when it ships.",
       },
     }),
   );
   assert(card.includes(SHOPPER_PLACE) && !card.includes(CITY), "the confirmed order card shows the place sentence and not the city");
-  assert(card.includes("Our expected window is 2–4 days after you pay."), "the confirmed order card keeps the window");
+  assert(card.includes("Tracking emailed when it ships."), "the confirmed order card keeps the window");
   const quietCard = renderToStaticMarkup(
     createElement(OrderCard, {
       facts: {
@@ -294,7 +295,7 @@ async function main() {
   assert(!abroadReceipt.includes(SHOPPER_PLACE) && !abroadReceipt.includes("Sample City"), "a non-US confirmed receipt has no US place line and no city");
   assert(summary.shipsFrom === SHOPPER_PLACE, "the order summary names a US supplier");
   assert(!JSON.stringify(summary).includes(CITY), "the order summary has no city");
-  assert(summary.eta === "Our expected window is 2–4 days after you pay.", "the confirmed order summary keeps the window");
+  assert(summary.eta === "Tracking emailed when it ships.", "the confirmed order summary keeps the window");
 
   const quietPublished = publishListing("acct-place", {
     productId: "quiet-pan",
@@ -375,8 +376,8 @@ async function main() {
   const html = receiptHtml(receiptInput);
   assert(text.includes(SHOPPER_PLACE) && html.includes(SHOPPER_PLACE), "the receipt text and HTML name a US supplier");
   assert(!text.includes(CITY) && !html.includes(CITY), "the receipt text and HTML have no city");
-  assert(text.includes("Shipping: Our expected window is 2–4 days after you pay."), "the receipt text keeps the window");
-  assert(html.includes("Our expected window is 2–4 days after you pay."), "the receipt HTML keeps the window");
+  assert(text.includes("Shipping: Tracking emailed when it ships."), "the receipt text keeps the window");
+  assert(html.includes("Tracking emailed when it ships."), "the receipt HTML keeps the window");
   assert(!text.includes("Ships from Ships from") && !html.includes(">Ships from<"), "the receipt does not label the place twice");
 
   const quiet = receiptText({ ...receiptInput, supplierUsConfirmed: false });
@@ -411,7 +412,7 @@ async function main() {
     "the confirmed receipt email has no city",
   );
   assert(
-    confirmedMessage?.text.includes("Shipping: Our expected window is 2–4 days after you pay."),
+    confirmedMessage?.text.includes("Shipping: Tracking emailed when it ships."),
     "the confirmed receipt email keeps the window",
   );
 

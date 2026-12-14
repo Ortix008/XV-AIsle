@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320" fill="none" aria-hidden="true" focusable="false">
+  <style>
+    @media (prefers-reduced-motion: no-preference){
+      .flow-box{opacity:0;transform:translateX(-14px);transform-box:fill-box;animation:flowIn 700ms cubic-bezier(.45,.05,.55,.95) forwards;animation-delay:calc(var(--i) * 80ms + 120ms)}
+      @keyframes flowIn{to{opacity:1;transform:none}}
+    }
+  </style>
+  <defs>
+    <filter id="g8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="g3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <linearGradient id="path" x1="40" y1="0" x2="520" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2ee59d"/><stop offset=".55" stop-color="#3ddc84"/><stop offset="1" stop-color="#f5c16c"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="200" x2="0" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2ee59d" stop-opacity=".18"/><stop offset="1" stop-color="#2ee59d" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="shelfGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(92 150) scale(110 130)">
+      <stop stop-color="#2ee59d" stop-opacity=".35"/><stop offset="1" stop-color="#2ee59d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="homeGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(478 196) scale(80 70)">
+      <stop stop-color="#f5c16c" stop-opacity=".35"/><stop offset="1" stop-color="#f5c16c" stop-opacity="0"/>
+    </radialGradient>
+    <g id="box">
+      <path d="M0 -9 L11 -3.5 L0 2 L-11 -3.5Z" fill="#1d2a24" stroke="#5cf0b4" stroke-width="1"/>
+      <path d="M-11 -3.5 L0 2 L0 14 L-11 8.5Z" fill="#11201a" stroke="#2ee59d" stroke-width="1"/>
+      <path d="M11 -3.5 L0 2 L0 14 L11 8.5Z" fill="#0c1813" stroke="#2ee59d" stroke-width="1"/>
+    </g>
+  </defs>
+  <!-- floor perspective lines -->
+  <path d="M0 320 L240 214 M560 320 L320 214 M120 320 L262 214 M440 320 L298 214" stroke="#2ee59d" stroke-opacity=".14"/>
+  <path d="M30 300 H530 M80 270 H480 M130 246 H430 M175 228 H385" stroke="#2ee59d" stroke-opacity=".07"/>
+  <rect x="0" y="200" width="560" height="120" fill="url(#floor)"/>
+  <!-- shelf glow -->
+  <ellipse cx="92" cy="150" rx="110" ry="130" fill="url(#shelfGlow)"/>
+  <ellipse cx="478" cy="196" rx="80" ry="70" fill="url(#homeGlow)"/>
+  <!-- company shelf -->
+  <g stroke="#2ee59d" stroke-width="1.5">
+    <path d="M44 236 V62 M140 236 V62" />
+    <path d="M44 62 H140 M44 118 H140 M44 176 H140 M44 236 H140" stroke-width="2"/>
+  </g>
+  <g stroke="#2ee59d" stroke-width="4" filter="url(#g3)" opacity=".8"><path d="M44 118 H140 M44 176 H140 M44 236 H140"/></g>
+  <use href="#box" x="70" y="102"/><use href="#box" x="104" y="102"/>
+  <use href="#box" x="62" y="160"/><use href="#box" x="92" y="160"/><use href="#box" x="120" y="160"/>
+  <use href="#box" x="80" y="220"/>
+  <!-- glowing path -->
+  <path d="M146 232 C230 232 250 210 300 210 C350 210 380 226 440 226" stroke="url(#path)" stroke-width="7" filter="url(#g8)" opacity=".9"/>
+  <path d="M146 232 C230 232 250 210 300 210 C350 210 380 226 440 226" stroke="url(#path)" stroke-width="2" stroke-linecap="round"/>
+  <!-- reseller pedestal -->
+  <ellipse cx="300" cy="214" rx="34" ry="8" fill="#2ee59d" opacity=".35" filter="url(#g3)"/>
+  <path d="M272 196 H328 V212 H272Z" fill="#0f1714" stroke="#3ddc84" stroke-width="1.5"/>
+  <path d="M272 196 L284 188 H316 L328 196" fill="#16221d" stroke="#3ddc84" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- flowing boxes (animated in mockup: .flow-box) -->
+  <g class="flow-box" style="--i:0"><use href="#box" x="190" y="214"/></g>
+  <g class="flow-box" style="--i:1"><use href="#box" x="246" y="200" opacity=".95"/></g>
+  <g class="flow-box" style="--i:2"><use href="#box" x="300" y="176"/></g>
+  <g class="flow-box" style="--i:3"><use href="#box" x="362" y="206" opacity=".95"/></g>
+  <g class="flow-box" style="--i:4"><use href="#box" x="414" y="212" opacity=".9"/></g>
+  <!-- buyer home -->
+  <path d="M446 236 V184 L478 158 L510 184 V236" stroke="#f5c16c" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M468 236 V204 H488 V236" fill="#f5c16c" fill-opacity=".22" stroke="#f5c16c" stroke-width="1.5"/>
+  <path d="M440 236 H516" stroke="#f5c16c" stroke-width="1.5" stroke-opacity=".6"/>
+  <!-- particles -->
+  <g fill="#5cf0b4"><circle cx="196" cy="120" r="1.6" opacity=".6"/><circle cx="258" cy="88" r="1.2" opacity=".5"/><circle cx="352" cy="132" r="1.4" opacity=".45"/><circle cx="410" cy="96" r="1" opacity=".5"/><circle cx="168" cy="70" r="1" opacity=".4"/></g>
+</svg>

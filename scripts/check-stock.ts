@@ -220,7 +220,10 @@ async function main() {
     }),
   );
   const pearlCartBody = (await pearlCart.json()) as { error?: string };
-  assert(pearlCart.status === 400 && pearlCartBody.error === "That page is not on the store.", "a hidden sku cannot be added to the cart");
+  assert(
+    pearlCart.status === 503 && pearlCartBody.error === "Card checkout isn't open yet.",
+    "a closed checkout answers before the cart looks up the sku",
+  );
 
   getDb().prepare("UPDATE listings SET stock_cap = 2, stock_on_hand = 2 WHERE product_id = 'limited'").run();
   const cart = await POST(
@@ -231,7 +234,13 @@ async function main() {
     }),
   );
   const cartBody = (await cart.json()) as { error?: string; qty?: number };
-  assert(cart.status === 200 && cartBody.qty === 2 && cartBody.error == null, "the cart clamps to remaining stock");
+  assert(
+    cart.status === 503 && cartBody.error === "Card checkout isn't open yet.",
+    "the cart route stays closed before it clamps stock",
+  );
+  const { evaluateStock } = await import("../src/lib/server/inventory");
+  const clamped = evaluateStock({ productId: "limited", variantId: null, qty: 3 });
+  assert(clamped.ok && clamped.qty === 2, "stock still clamps to what is left");
   const heldOrder = createPendingOrder({ productId: "limited", qty: 3, ship });
   assert(!("error" in heldOrder) && heldOrder.order.qty === 2 && heldOrder.order.amountCents === 5390, "checkout clamps to remaining stock");
   if ("error" in heldOrder) throw new Error(heldOrder.error);
