@@ -2941,6 +2941,43 @@ button.contact-submit {
   background: var(--surface);
 }
 
+.prop65-warning {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.prop65-warning strong {
+  font-weight: 700;
+}
+
+.prop65-symbol {
+  display: inline-block;
+  height: 1.25em;
+  min-height: 20px;
+  width: auto;
+  aspect-ratio: 100 / 90;
+  vertical-align: -0.15em;
+  margin-right: 0.375em;
+}
+
+.prop65-warning a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: normal;
+}
+
+.ap-offer {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .product-test {
   border: 1px solid var(--primary);
   border-radius: 12px;
@@ -4502,7 +4539,8 @@ html.brand-font .hero-aisle h1 {
   .ap-product-details > * { order: 5; }
   .ap-product-details .ap-chip-row,
   .ap-product-details > h1,
-  .ap-product-details > .ap-price { order: 1; }
+  .ap-product-details > .ap-price,
+  .ap-product-details > .ap-offer { order: 1; }
   .ap-product-details .ap-facts { order: 3; }
   /* After terms and the receipt, same sequence as the narrow layout. */
   .ap-product-details .ap-checkout,

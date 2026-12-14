@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { Prop65Warning } from "@/components/prop65-warning";
 import { TeakCheckout } from "@/components/teak-checkout";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
@@ -79,7 +80,10 @@ export function AndersonProduct({
           <p className="ap-sku">{sku.sku}</p>
         </div>
         <h1>{sku.name}</h1>
-        {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
+        <div className="ap-offer">
+          {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
+          <Prop65Warning />
+        </div>
         {sku.shippingCents != null ? <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p> : null}
         <p className="ap-facts">
           {sku.dimensions} · {sku.weightLb} lb
