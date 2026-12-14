@@ -25,6 +25,7 @@ import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
 import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
 import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
+import { normalizeUsShipPlace } from "../us-region";
 
 export type StoreListing = {
   productId: string;
@@ -858,7 +859,9 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
   if (!listing) return { error: "That page is not on the store." as const };
   const qty = input.qty;
   if (!Number.isInteger(qty) || qty < 1 || qty > 5) return { error: "Order between 1 and 5." as const };
-  const ship = input.ship;
+  const rawShip = input.ship;
+  const place = normalizeUsShipPlace(rawShip.city, rawShip.region);
+  const ship = { ...rawShip, city: place.city, region: place.region };
   if (ship.name.trim().length < 2 || ship.name.length > 80) return { error: "Add the name for the box." as const };
   if (ship.email.length > 120 || !ship.email.includes("@")) return { error: "Add an email for the receipt." as const };
   if (

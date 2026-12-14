@@ -88,7 +88,8 @@ test("receipt and order card show item, tax, and the amount charged", () => {
     assert.match(text, /Item: \$354\.00/);
     assert.match(text, /Tax: \$23\.01/);
     assert.match(text, /Paid: \$377\.01/);
-    assert.match(html, />Item</);
+    assert.equal((html.match(/>Item</g) ?? []).length, 1);
+    assert.match(html, /Kuta chair/);
     assert.match(html, /\$354\.00/);
     assert.match(html, />Tax</);
     assert.match(html, /\$23\.01/);
@@ -237,6 +238,50 @@ test("Florida settle, webhook, delay refund, and a stuck unpaid order", async ()
     const accepted = await acceptStripeEvent(raw, `t=${stamp},v1=${signature}`, secret);
     assert.equal(accepted.status, 200);
     assert.notEqual(getOrder(hooked.order.id)?.status, "pending");
+
+    const { startMailCapture, stopMailCapture } = await import("./server/mail");
+    const previousAlert = process.env.ORDER_ALERT_EMAIL;
+    process.env.ORDER_ALERT_EMAIL = "ops@example.com";
+    const alertOrder = createPendingOrder({
+      productId: "KC-033",
+      qty: 1,
+      ship: shipTo("Orlando FL", "32801", "Orlando"),
+    });
+    assert.ok(!("error" in alertOrder), "error" in alertOrder ? alertOrder.error : "");
+    if ("error" in alertOrder) return;
+    assert.equal(alertOrder.order.shipRegion, "FL");
+    assert.equal(alertOrder.order.shipCity, "Orlando");
+    const alertCharge = orderChargeCents(alertOrder.order.amountCents, alertOrder.order.taxCents);
+    sessionBody = paidSession("cs_test_amount_alert", alertOrder.order.id, 1);
+    const mail = startMailCapture();
+    const alertRaw = JSON.stringify({
+      id: "evt_test_amount_mismatch",
+      type: "checkout.session.completed",
+      data: { object: { id: "cs_test_amount_alert" } },
+    });
+    const alertStamp = Math.floor(Date.now() / 1000);
+    const alertSignature = createHmac("sha256", secret).update(`${alertStamp}.${alertRaw}`).digest("hex");
+    const alerted = await acceptStripeEvent(alertRaw, `t=${alertStamp},v1=${alertSignature}`, secret);
+    const alertMessages = stopMailCapture();
+    assert.equal(alerted.status, 200);
+    assert.equal(getOrder(alertOrder.order.id)?.status, "pending");
+    assert.ok(alertCharge > 1);
+    assert.equal(mail.length > 0, true);
+    assert.match(alertMessages.map((message) => message.text).join("\n"), /does not match/);
+    assert.match(alertMessages.map((message) => message.subject).join("\n"), /does not match/);
+    if (previousAlert === undefined) delete process.env.ORDER_ALERT_EMAIL;
+    else process.env.ORDER_ALERT_EMAIL = previousAlert;
+
+    const cityState = createPendingOrder({
+      productId: "KC-033",
+      qty: 1,
+      ship: shipTo("FL", "32801", "Orlando FL"),
+    });
+    assert.ok(!("error" in cityState), "error" in cityState ? cityState.error : "");
+    if (!("error" in cityState)) {
+      assert.equal(cityState.order.shipCity, "Orlando");
+      assert.equal(cityState.order.shipRegion, "FL");
+    }
 
     const delayed = createPendingOrder({ productId: "KC-033", qty: 1, ship: shipTo("FL", "32801", "Orlando") });
     assert.ok(!("error" in delayed), "error" in delayed ? delayed.error : "");

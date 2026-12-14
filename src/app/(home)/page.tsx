@@ -11,7 +11,9 @@ import { publicGridListings } from "@/lib/server/shop-catalog";
 import { viewerIsOperator } from "@/lib/server/require-operator";
 import { stripeTestMode } from "@/lib/server/stripe";
 
-const HERO_POSTER = "/brand/hero-aisle-pedestals.webp";
+const HERO_POSTER = "/brand/hero-aisle-pedestals-1280.avif";
+const HERO_DESK_AVIF =
+  "/brand/hero-aisle-pedestals-800.avif 800w, /brand/hero-aisle-pedestals-1280.avif 1280w";
 const HERO_BAND_AVIF = "/brand/hero-band-640.avif 640w, /brand/hero-band-780.avif 780w";
 const HERO_BAND_SIZES = "125vw";
 
@@ -31,7 +33,16 @@ export default async function Page() {
         type="image/avif"
         media="(max-width: 767px)"
       />
-      <link rel="preload" as="image" href={HERO_POSTER} media="(min-width: 768px)" fetchPriority="high" />
+      <link
+        rel="preload"
+        as="image"
+        href={HERO_POSTER}
+        imageSrcSet={HERO_DESK_AVIF}
+        imageSizes="100vw"
+        type="image/avif"
+        media="(min-width: 768px)"
+        fetchPriority="high"
+      />
       <AccountProvider>
         <JoinScreen
           checkoutLine={checkoutLine}

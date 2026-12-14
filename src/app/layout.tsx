@@ -94,6 +94,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full bg-background text-foreground">
+        {children}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){var root=document.documentElement;var family=${JSON.stringify(displayFamily)};var fonts=root.getAttribute("data-fonts")||"";var key="xvaisle-brand-font-v2";var weights=["500","600","700"];var oldKeys=["xvaisle-brand-font","xvaisle-brand-font-v1"];function spec(w){return w+" 16px "+family;}function apply(){if(fonts&&root.className.indexOf(fonts)<0)root.className+=" "+fonts;}function hasFaces(){if(!document.fonts)return false;try{for(var i=0;i<weights.length;i++){if(!document.fonts.check(spec(weights[i])))return false;}return true;}catch(e){return false;}}function mark(){try{if(hasFaces())localStorage.setItem(key,"1");}catch(e){}}function dropMark(){try{if(!hasFaces()){localStorage.removeItem(key);for(var i=0;i<oldKeys.length;i++)localStorage.removeItem(oldKeys[i]);}}catch(e){}}function loadAll(){return Promise.all(weights.map(function(w){return document.fonts.load(spec(w));}));}function after(){apply();try{var done=function(){if(hasFaces())mark();else dropMark();};loadAll().then(done,done);if(document.fonts.ready)document.fonts.ready.then(function(){loadAll().then(done,done);},dropMark);}catch(e){dropMark();}}if(location.pathname!=="/"){after();return;}function arm(){var img=document.querySelector(".hero-aisle-photo");if(!img){after();return;}function go(){var paint=function(){requestAnimationFrame(function(){requestAnimationFrame(after);});};if(img.decode)img.decode().then(paint,paint);else paint();}if(img.complete&&img.naturalWidth)go();else{img.addEventListener("load",go,{once:true});img.addEventListener("error",after,{once:true});}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm);else arm();})();`,
@@ -102,7 +103,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <noscript>
           <style>{".page-enter,[data-reveal]{animation:none !important;opacity:1 !important;transform:none !important;}"}</style>
         </noscript>
-        {children}
       </body>
     </html>
   );

@@ -197,6 +197,9 @@ export function ShopGrid({
                         alt=""
                         width={1280}
                         height={720}
+                        loading="lazy"
+                        decoding="async"
+                        sizes="(max-width: 639px) 100vw, 320px"
                         className={stall.slug === "everyday-finds" ? "object-everyday" : undefined}
                       />
                       <span className="stall-tab-chip" aria-hidden="true">
@@ -277,7 +280,9 @@ export function ShopGrid({
                   sizes="(min-width: 1024px) 280px, 50vw"
                   zoom
                   packshot={productIsPackshot(listing.productId, listing)}
-                  loading={catalog && index < 3 ? "eager" : "lazy"}
+                  priority={index === 0}
+                  fetchPriority={index === 0 ? "high" : undefined}
+                  loading={index === 0 ? undefined : catalog && index < 3 ? "eager" : "lazy"}
                 />
                 <ShopCardCopy listing={listing} showPrices={pricesOn} />
                 {listing.priceUnavailable ? (
