@@ -1,0 +1,333 @@
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { marginGuard } from "./server/money-flow";
+import { minRetailCents } from "./server/fees";
+import {
+  TEST_SKU_ID,
+  TEST_SKU_PRICE_CENTS,
+  TEST_SKU_TITLE,
+  decodeTestSkuToken,
+  testSkuCheckoutOpen,
+  testSkuPageMetadata,
+  testSkuTokenMatches,
+} from "./test-sku";
+import { shopperCheckoutRefused } from "./shop-buying";
+import { OWN_STORE_ACCOUNT } from "./server/anderson-shelf";
+import { applyRefund, settleCheckoutSession } from "./server/ledger";
+import { orderChargeCents } from "./order-total";
+
+const DUMMY_TOKEN = "dummy-token-value-24chars";
+
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-test-sku-")), "store.sqlite");
+
+function restore(name: string, previous: string | undefined) {
+  if (previous === undefined) delete process.env[name];
+  else process.env[name] = previous;
+}
+
+test("other products stay refused when SHOW_PRICES is unset", () => {
+  const previousPrices = process.env.SHOW_PRICES;
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  try {
+    delete process.env.SHOW_PRICES;
+    process.env.CHECKOUT_OPEN = "1";
+    assert.equal(shopperCheckoutRefused(), true);
+    assert.equal(shopperCheckoutRefused({ productId: "KC-033", token: DUMMY_TOKEN }), true);
+  } finally {
+    restore("SHOW_PRICES", previousPrices);
+    restore("CHECKOUT_OPEN", previousCheckout);
+  }
+});
+
+test("the test SKU is allowed when the flag is 1 and the token matches", () => {
+  const previousPrices = process.env.SHOW_PRICES;
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  const previousEnabled = process.env.TEST_SKU_ENABLED;
+  const previousToken = process.env.TEST_SKU_TOKEN;
+  try {
+    delete process.env.SHOW_PRICES;
+    delete process.env.CHECKOUT_OPEN;
+    process.env.TEST_SKU_ENABLED = "1";
+    process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
+    assert.equal(shopperCheckoutRefused({ productId: TEST_SKU_ID, token: DUMMY_TOKEN }), false);
+    assert.equal(testSkuCheckoutOpen(TEST_SKU_ID, DUMMY_TOKEN), true);
+  } finally {
+    restore("SHOW_PRICES", previousPrices);
+    restore("CHECKOUT_OPEN", previousCheckout);
+    restore("TEST_SKU_ENABLED", previousEnabled);
+    restore("TEST_SKU_TOKEN", previousToken);
+  }
+});
+
+test("the test SKU is refused when the flag is off, the token is unset, or the token is wrong", () => {
+  const previousEnabled = process.env.TEST_SKU_ENABLED;
+  const previousToken = process.env.TEST_SKU_TOKEN;
+  try {
+    process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
+    delete process.env.TEST_SKU_ENABLED;
+    assert.equal(testSkuTokenMatches(DUMMY_TOKEN), false);
+    assert.equal(shopperCheckoutRefused({ productId: TEST_SKU_ID, token: DUMMY_TOKEN }), true);
+    process.env.TEST_SKU_ENABLED = "1";
+    delete process.env.TEST_SKU_TOKEN;
+    assert.equal(testSkuTokenMatches(DUMMY_TOKEN), false);
+    process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
+    assert.equal(testSkuTokenMatches(`${DUMMY_TOKEN}x`), false);
+    assert.equal(testSkuTokenMatches("short"), false);
+    assert.equal(testSkuTokenMatches(null), false);
+  } finally {
+    restore("TEST_SKU_ENABLED", previousEnabled);
+    restore("TEST_SKU_TOKEN", previousToken);
+  }
+});
+
+test("the checkout API 404s the test SKU unless the flag and token match", async () => {
+  const previousPrices = process.env.SHOW_PRICES;
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  const previousEnabled = process.env.TEST_SKU_ENABLED;
+  const previousToken = process.env.TEST_SKU_TOKEN;
+  const previousStripe = process.env.STRIPE_SECRET_KEY;
+  delete process.env.SHOW_PRICES;
+  process.env.CHECKOUT_OPEN = "1";
+  process.env.TEST_SKU_ENABLED = "1";
+  process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
+  try {
+    const { getDb } = await import("./server/db");
+    const { POST } = await import("../app/api/store/checkout/route");
+    const post = (productId: string, token?: string) =>
+      POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ productId, qty: 1, token }),
+        }),
+      );
+    const other = await post("KC-033");
+    assert.equal(other.status, 503);
+    delete process.env.CHECKOUT_OPEN;
+  const before = getDb().prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number };
+  const allowed = await post(TEST_SKU_ID, DUMMY_TOKEN);
+  const after = getDb().prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number };
+  assert.equal(allowed.status, 503);
+  assert.equal(after.n, before.n);
+  process.env.STRIPE_SECRET_KEY = "sk_test_checkout_test_sku_dummy";
+  const named = await post(TEST_SKU_ID, DUMMY_TOKEN);
+  delete process.env.STRIPE_SECRET_KEY;
+  assert.equal(named.status, 400);
+  const still = getDb().prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number };
+  assert.equal(still.n, before.n);
+  const otherWithToken = await post("KC-033", DUMMY_TOKEN);
+  assert.equal(otherWithToken.status, 503);
+    const wrong = await post(TEST_SKU_ID, `${DUMMY_TOKEN}no`);
+    assert.equal(wrong.status, 404);
+    assert.equal(await wrong.text(), "Not found");
+    delete process.env.TEST_SKU_TOKEN;
+    const unset = await post(TEST_SKU_ID, DUMMY_TOKEN);
+    assert.equal(unset.status, 404);
+    process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
+    process.env.TEST_SKU_ENABLED = "0";
+    const off = await post(TEST_SKU_ID, DUMMY_TOKEN);
+    assert.equal(off.status, 404);
+  } finally {
+    restore("SHOW_PRICES", previousPrices);
+    restore("CHECKOUT_OPEN", previousCheckout);
+    restore("TEST_SKU_ENABLED", previousEnabled);
+    restore("TEST_SKU_TOKEN", previousToken);
+    restore("STRIPE_SECRET_KEY", previousStripe);
+  }
+});
+
+test("the test SKU is absent from the catalog, sitemap, and feeds", async () => {
+  const { getDb } = await import("./server/db");
+  const { sitemapListsProduct } = await import("../app/sitemap");
+  const { GET: catalog } = await import("../app/api/store/catalog/route");
+  const { GET: listings } = await import("../app/api/store/listings/route");
+  getDb()
+    .prepare(
+      `INSERT INTO accounts (id, name, email, password_hash, password_salt, created_at, role, email_verified)
+       VALUES ('test-sku-seller', 'Seller', 'test-sku-seller@example.com', '00', '00', ?, 'admin', 1)`,
+    )
+    .run(Date.now());
+  getDb()
+    .prepare(
+      `INSERT INTO listings (
+         product_id, account_id, sku, title, description, price_cents, image,
+         supplier_name, supplier_origin, ship_days_min, ship_days_max, published,
+         hidden_from_shop, supplier_us_confirmed, ships_from
+       ) VALUES (?, 'test-sku-seller', ?, ?, ?, ?, '/art/mock-sheet-pan-1.png', 'Example Brand', 'US', 1, 3, 1, 0, 1, 'Austin, TX')`,
+    )
+    .run(TEST_SKU_ID, TEST_SKU_ID, TEST_SKU_TITLE, TEST_SKU_TITLE, TEST_SKU_PRICE_CENTS);
+  assert.equal(
+    sitemapListsProduct({
+      productId: TEST_SKU_ID,
+      supplierName: "Example Brand",
+      published: true,
+      hiddenFromShop: false,
+      title: TEST_SKU_TITLE,
+      shipsFrom: "Austin, TX",
+      supplierUsConfirmed: true,
+      image: "/art/mock-sheet-pan-1.png",
+    }),
+    false,
+  );
+  const catalogBody = (await (await catalog()).json()) as { products: { id: string }[] };
+  assert.equal(
+    catalogBody.products.some((item) => item.id === TEST_SKU_ID),
+    false,
+  );
+  const feed = (await (await listings(new Request("http://127.0.0.1/api/store/listings"))).json()) as {
+    listings: { productId: string }[];
+  };
+  assert.equal(
+    feed.listings.some((item) => item.productId === TEST_SKU_ID),
+    false,
+  );
+  const robots = (await import("../app/robots")).default();
+  const rules = Array.isArray(robots.rules) ? robots.rules : [robots.rules];
+  for (const rule of rules) {
+    const disallow = Array.isArray(rule?.disallow) ? rule.disallow : [];
+    assert.equal(disallow.includes("/t"), true);
+  }
+});
+
+test("the hidden page is a plain 404 without a matching token and has noindex without canonical or OG", async () => {
+  const previousEnabled = process.env.TEST_SKU_ENABLED;
+  const previousToken = process.env.TEST_SKU_TOKEN;
+  process.env.TEST_SKU_ENABLED = "1";
+  process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
+  try {
+    assert.equal(decodeTestSkuToken("%"), null);
+    assert.equal(decodeTestSkuToken("%E0%A4%A"), null);
+    const { default: Page, generateMetadata } = await import("../app/t/[token]/page");
+    let digest = "";
+    try {
+      await Page({ params: Promise.resolve({ token: "%" }) });
+    } catch (error) {
+      digest = error instanceof Error ? String((error as { digest?: string }).digest ?? error.message) : "";
+    }
+    assert.equal(digest.includes("404"), true);
+    const meta = await generateMetadata({ params: Promise.resolve({ token: DUMMY_TOKEN }) });
+    assert.equal(meta.robots && typeof meta.robots === "object" && "index" in meta.robots && meta.robots.index, false);
+    assert.equal("alternates" in meta, false);
+    assert.equal("openGraph" in meta, false);
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const html = renderToStaticMarkup(await Page({ params: Promise.resolve({ token: DUMMY_TOKEN }) }));
+    assert.equal(/free/i.test(html), false);
+    assert.match(html, /\$1\.00/);
+    assert.match(html, />Buy</);
+    assert.match(html, new RegExp(TEST_SKU_TITLE));
+    assert.match(html, /class="product-field"/);
+    const pageMeta = testSkuPageMetadata();
+    assert.equal(
+      pageMeta.robots && typeof pageMeta.robots === "object" && "index" in pageMeta.robots && pageMeta.robots.index,
+      false,
+    );
+    assert.equal("alternates" in pageMeta, false);
+    assert.equal("openGraph" in pageMeta, false);
+  } finally {
+    restore("TEST_SKU_ENABLED", previousEnabled);
+    restore("TEST_SKU_TOKEN", previousToken);
+  }
+});
+
+test("a test SKU order is $1 with Florida tax, skips the retail minimum, and never calls the supplier", async () => {
+  const previousEnabled = process.env.TEST_SKU_ENABLED;
+  const previousToken = process.env.TEST_SKU_TOKEN;
+  const previousOperator = process.env.STORE_OPERATOR_EMAIL;
+  const previousSupplierUrl = process.env.SUPPLIER_API_URL;
+  const previousSupplierKey = process.env.SUPPLIER_API_KEY;
+  delete process.env.STORE_OPERATOR_EMAIL;
+  process.env.SUPPLIER_API_URL = "https://supplier.example/orders";
+  process.env.SUPPLIER_API_KEY = "dummy";
+  const previousFetch = globalThis.fetch;
+  let supplierCalls = 0;
+  globalThis.fetch = (async () => {
+    supplierCalls += 1;
+    throw new Error("supplier called");
+  }) as typeof fetch;
+  try {
+    assert.equal(minRetailCents() > TEST_SKU_PRICE_CENTS, true);
+    assert.match(marginGuard(TEST_SKU_PRICE_CENTS, 0) ?? "", /at least/);
+    const { createTestSkuPendingOrder } = await import("./server/store");
+    const { getDb } = await import("./server/db");
+    const { quoteFloridaSalesTax } = await import("./florida-tax");
+    const created = createTestSkuPendingOrder({
+      qty: 1,
+      ship: {
+        name: "Test Buyer",
+        email: "buyer@example.com",
+        line1: "100 Example Street",
+        city: "Miami",
+        region: "FL",
+        postal: "33101",
+        country: "US",
+      },
+    });
+    if ("error" in created) throw new Error(created.error);
+    assert.equal(created.order.accountId, OWN_STORE_ACCOUNT);
+    assert.equal(created.order.productId, TEST_SKU_ID);
+    assert.equal(created.order.sku, TEST_SKU_ID);
+    assert.equal(created.order.title, TEST_SKU_TITLE);
+    assert.equal(created.order.amountCents, TEST_SKU_PRICE_CENTS);
+    assert.equal(created.listing.priceCents, TEST_SKU_PRICE_CENTS);
+    const tax = quoteFloridaSalesTax({
+      region: "FL",
+      postal: "33101",
+      unitCents: TEST_SKU_PRICE_CENTS,
+      qty: 1,
+    });
+    assert.equal("error" in tax, false);
+    if ("error" in tax) return;
+    assert.equal(created.order.taxCents, tax.taxCents);
+    assert.equal(tax.taxCents > 0, true);
+    assert.match(created.order.supplierDetail ?? "", /XV-TEST-1/);
+    const charged = orderChargeCents(created.order.amountCents, created.order.taxCents ?? 0);
+    const settled = await settleCheckoutSession({
+      id: "cs_test_sku",
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: charged,
+      metadata: { kind: "order", order_id: created.order.id },
+      payment_intent: { id: "pi_test_sku", latest_charge: { id: "ch_test_sku" } },
+    });
+    assert.equal("error" in settled, false);
+    const paid = getDb().prepare("SELECT status, supplier_ref FROM orders WHERE id = ?").get(created.order.id) as {
+      status: string;
+      supplier_ref: string | null;
+    };
+    assert.equal(paid?.status, "test");
+    assert.equal(paid?.supplier_ref, null);
+    const ledger = getDb().prepare("SELECT COUNT(*) AS n FROM ledger WHERE order_id = ?").get(created.order.id) as { n: number };
+    const moneyRows = getDb().prepare("SELECT COUNT(*) AS n FROM order_money WHERE order_id = ?").get(created.order.id) as { n: number };
+    assert.equal(ledger.n, 0);
+    assert.equal(moneyRows.n, 0);
+    await applyRefund({
+      chargeId: "ch_test_sku",
+      paymentIntentId: "pi_test_sku",
+      amountRefunded: charged,
+      gross: charged,
+      eventKey: "evt_test_sku_refund",
+    });
+    const refunded = getDb().prepare("SELECT had_refund, refunded_at FROM orders WHERE id = ?").get(created.order.id) as {
+      had_refund: number;
+      refunded_at: number | null;
+    };
+    assert.equal(refunded.had_refund, 1);
+    assert.equal(typeof refunded.refunded_at, "number");
+    const ledgerAfter = getDb().prepare("SELECT COUNT(*) AS n FROM ledger WHERE order_id = ?").get(created.order.id) as { n: number };
+    assert.equal(ledgerAfter.n, 0);
+    assert.equal(supplierCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    restore("TEST_SKU_ENABLED", previousEnabled);
+    restore("TEST_SKU_TOKEN", previousToken);
+    restore("STORE_OPERATOR_EMAIL", previousOperator);
+    restore("SUPPLIER_API_URL", previousSupplierUrl);
+    restore("SUPPLIER_API_KEY", previousSupplierKey);
+  }
+});

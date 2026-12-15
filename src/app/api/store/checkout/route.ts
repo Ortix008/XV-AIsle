@@ -6,14 +6,16 @@ import { settleCheckoutSession } from "@/lib/server/ledger";
 import { orderSummary } from "@/lib/server/order-summary";
 import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
-import { attachStripeSession, createPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
+import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
 import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
 import { floridaTaxLabel } from "@/lib/florida-tax";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
+import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
 const STRIPE_WAIT_MS = 4000;
@@ -89,57 +91,127 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
-  if (checkoutGate.refused()) {
-    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
-  }
-  if (!allowClient(request, "checkout", 8, 10 * 60 * 1000)) {
-    return Response.json({ error: "Too many checkout tries. Wait a few minutes." }, { status: 429 });
-  }
-  const body = (await request.json().catch(() => null)) as {
-    productId?: string;
-    qty?: number;
-    variantId?: string;
-    name?: string;
-    email?: string;
-    line1?: string;
-    city?: string;
-    region?: string;
-    postal?: string;
-    country?: string;
-    county?: string;
-  } | null;
-  if (!body?.productId) return Response.json({ error: "Choose a product." }, { status: 400 });
-  const teak = teakOrderBlock(body.productId);
-  if (teak) return Response.json({ error: teak }, { status: 409 });
-  const teakSku = isAndersonTeakSku(body.productId);
-  const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "") : null;
-  if (destination) return Response.json({ error: destination }, { status: 400 });
-  if (!shopperCardCharge()) {
-    console.error("Card checkout refused because card payment is not available.");
-    return Response.json({ error: TEAK_PAYMENT_UNAVAILABLE_LINE }, { status: 503 });
-  }
-  const compareAt = compareAtRejection(body);
-  if (compareAt) return Response.json({ error: compareAt }, { status: 400 });
-  if (shopperCheckoutClosed(getListing(body.productId)) || checkoutGate.refused()) {
-    return Response.json({ error: "That page is not on the store." }, { status: 400 });
-  }
-  const created = createPendingOrder({
-    productId: body.productId,
-    qty: body.qty ?? 1,
-    variantId: typeof body.variantId === "string" ? body.variantId : null,
-    ship: {
-      name: body.name ?? "",
-      email: body.email ?? "",
-      line1: body.line1 ?? "",
-      city: body.city ?? "",
-      region: body.region ?? "",
-      postal: body.postal ?? "",
-      country: body.country ?? "US",
-      county: body.county,
+type CheckoutBody = {
+  productId?: string;
+  qty?: number;
+  variantId?: string;
+  name?: string;
+  email?: string;
+  line1?: string;
+  city?: string;
+  region?: string;
+  postal?: string;
+  country?: string;
+  county?: string;
+  token?: string;
+};
+
+function hiddenNotFound() {
+  return new Response("Not found", {
+    status: 404,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "X-Robots-Tag": TEST_SKU_ROBOTS_HEADER,
+      "Cache-Control": "no-store",
     },
   });
-  if ("error" in created) return Response.json({ error: created.error }, { status: 400 });
+}
+
+async function readCheckoutBody(request: Request): Promise<{ body: CheckoutBody | null; form: boolean }> {
+  const type = request.headers.get("content-type") ?? "";
+  if (type.includes("application/x-www-form-urlencoded") || type.includes("multipart/form-data")) {
+    const form = await request.formData().catch(() => null);
+    if (!form) return { body: null, form: true };
+    const text = (key: string) => {
+      const value = form.get(key);
+      return typeof value === "string" ? value : undefined;
+    };
+    const qty = Number(text("qty") ?? "1");
+    return {
+      form: true,
+      body: {
+        productId: text("productId"),
+        qty: Number.isFinite(qty) ? qty : undefined,
+        variantId: text("variantId"),
+        name: text("name"),
+        email: text("email"),
+        line1: text("line1"),
+        city: text("city"),
+        region: text("region"),
+        postal: text("postal"),
+        country: text("country"),
+        county: text("county"),
+        token: text("token"),
+      },
+    };
+  }
+  const body = (await request.json().catch(() => null)) as CheckoutBody | null;
+  return { body, form: false };
+}
+
+function checkoutError(message: string, status: number, form: boolean) {
+  if (form) {
+    return new Response(message, {
+      status,
+      headers: { "content-type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+  return Response.json({ error: message }, { status });
+}
+
+export async function POST(request: Request) {
+  const { body, form } = await readCheckoutBody(request);
+  if (!allowClient(request, "checkout", 8, 10 * 60 * 1000)) {
+    return checkoutError("Too many checkout tries. Wait a few minutes.", 429, form);
+  }
+  const testSku = isTestSkuId(body?.productId);
+  const refused = shopperCheckoutRefused({ productId: body?.productId, token: body?.token });
+  if (refused) {
+    if (testSku) return hiddenNotFound();
+    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
+  }
+  const productId = body?.productId;
+  if (!body || !productId) return checkoutError("Choose a product.", 400, form);
+  if (form && !testSku) return checkoutError("Choose a product.", 400, form);
+  if (!testSku) {
+    const teak = teakOrderBlock(productId);
+    if (teak) return checkoutError(teak, 409, form);
+    const teakSku = isAndersonTeakSku(productId);
+    const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "") : null;
+    if (destination) return checkoutError(destination, 400, form);
+    if (!shopperCardCharge()) {
+      console.error("Card checkout refused because card payment is not available.");
+      return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);
+    }
+    const compareAt = compareAtRejection(body);
+    if (compareAt) return checkoutError(compareAt, 400, form);
+    if (shopperCheckoutClosed(getListing(productId)) || checkoutGate.refused()) {
+      return checkoutError("That page is not on the store.", 400, form);
+    }
+  }
+  const ship = {
+    name: body.name ?? "",
+    email: body.email ?? "",
+    line1: body.line1 ?? "",
+    city: body.city ?? "",
+    region: body.region ?? "",
+    postal: body.postal ?? "",
+    country: body.country ?? "US",
+    county: body.county,
+  };
+  if (testSku && !shopperCardCharge()) {
+    console.error("Card checkout refused because card payment is not available.");
+    return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);
+  }
+  const created = testSku
+    ? createTestSkuPendingOrder({ qty: body.qty ?? 1, ship })
+    : createPendingOrder({
+        productId,
+        qty: body.qty ?? 1,
+        variantId: typeof body.variantId === "string" ? body.variantId : null,
+        ship,
+      });
+  if ("error" in created) return checkoutError(created.error ?? "That page is not on the store.", 400, form);
   attachReferrer(created.order.id, referralFromCookieHeader(request.headers.get("cookie")));
   try {
     const session = await createCheckoutSession({
@@ -150,6 +222,7 @@ export async function POST(request: Request) {
       name: created.listing.title,
       amountCents: created.listing.priceCents,
       quantity: created.order.qty,
+      ...(testSku ? { sku: TEST_SKU_ID } : {}),
       customerEmail: created.order.email,
       ...(created.order.taxCents && created.order.shipCounty
         ? { taxLine: { name: floridaTaxLabel(created.order.shipCounty), amountCents: created.order.taxCents } }
@@ -164,12 +237,13 @@ export async function POST(request: Request) {
         country: created.order.shipCountry,
       },
       successPath: `/shop/return?token=${encodeURIComponent(created.receiptToken)}&session_id={CHECKOUT_SESSION_ID}`,
-      cancelPath: `/shop/${created.listing.productId}?canceled=${encodeURIComponent(created.order.id)}`,
+      cancelPath: testSku ? "/shop" : `/shop/${created.listing.productId}?canceled=${encodeURIComponent(created.order.id)}`,
     });
     if (!session.url || !session.id) {
-      return Response.json({ error: "Stripe did not return a checkout page." }, { status: 502 });
+      return checkoutError("Stripe did not return a checkout page.", 502, form);
     }
     attachStripeSession(created.order.id, session.id);
+    if (form) return Response.redirect(session.url, 303);
     return Response.json({ url: session.url });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Checkout did not open.";

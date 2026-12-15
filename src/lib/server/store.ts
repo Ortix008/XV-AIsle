@@ -25,6 +25,8 @@ import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
 import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
 import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
+import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "../test-sku";
+import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
 
 export type StoreListing = {
@@ -392,8 +394,8 @@ function orderFrom(row: OrderRow, listing?: ListingRow): StoreOrder {
     supplierRef: row.supplier_ref,
     supplierDetail: row.supplier_detail,
     createdAt: row.created_at,
-    title: listing?.title,
-    sku: listing?.sku,
+    title: isTestSkuId(row.product_id) ? TEST_SKU_TITLE : listing?.title,
+    sku: isTestSkuId(row.product_id) ? TEST_SKU_ID : listing?.sku,
     paymentIntentId: row.payment_intent_id ?? null,
     chargeId: row.charge_id ?? null,
     transferGroup: row.transfer_group ?? null,
@@ -887,6 +889,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
   if ("error" in taxPlace) return { error: taxPlace.error };
   const id = randomUUID();
   const receiptToken = randomBytes(32).toString("hex");
+  if (isTestSkuId(input.productId)) return { error: "That page is not on the store." as const };
   const page = listingFrom(listing);
   if (
     isWoodTrayListing(page) ||
@@ -1010,6 +1013,106 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
   }
   if (stockError) return { error: stockError as "Sold out" | "Order between 1 and 5." | "That page is not on the store." | "Choose a product." };
   return { order: getOrder(id)!, listing: listingFrom(listing), receiptToken };
+}
+
+const TEST_SKU_DETAIL = "Checkout test item. SKU XV-TEST-1. Do not place this with a supplier.";
+
+/**
+ * Pending order for the hidden $1 SKU. Skips minRetailCents. Shipping stays $0.
+ * Tax uses the same Florida quote as every other order. No supplier account.
+ */
+export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) {
+  const accountId = OWN_STORE_ACCOUNT;
+  const qty = input.qty;
+  if (qty !== 1) return { error: "Order between 1 and 5." as const };
+  const rawShip = input.ship;
+  const place = normalizeUsShipPlace(rawShip.city, rawShip.region, rawShip.postal);
+  const ship = { ...rawShip, city: place.city, region: place.region };
+  if (ship.name.trim().length < 2 || ship.name.length > 80) return { error: "Add the name for the box." as const };
+  if (ship.email.length > 120 || !ship.email.includes("@")) return { error: "Add an email for the receipt." as const };
+  if (
+    ship.line1.trim().length < 4 ||
+    ship.line1.length > 120 ||
+    ship.city.trim().length < 2 ||
+    ship.city.length > 80 ||
+    ship.region.trim().length < 2 ||
+    ship.region.length > 40
+  ) {
+    return { error: "Add the street, city, and state." as const };
+  }
+  if (ship.postal.trim().length < 4 || ship.postal.length > 12) return { error: "Add the postal code." as const };
+  const country = normalizeCountry(ship.country.trim() || "US");
+  if (country !== "US") return { error: TEAK_US_ONLY_ERROR };
+  const taxPlace = quoteFloridaSalesTax({
+    region: ship.region,
+    postal: ship.postal,
+    county: ship.county,
+    unitCents: 0,
+    qty: 1,
+  });
+  if ("error" in taxPlace) return { error: taxPlace.error };
+  const split = quoteSplit({
+    priceCents: TEST_SKU_PRICE_CENTS,
+    qty: 1,
+    supplierCostCents: 0,
+    supplierShippingCents: 0,
+    feeBps: 0,
+    sellerAccountId: accountId,
+  });
+  const id = randomUUID();
+  const receiptToken = randomBytes(32).toString("hex");
+  const created = Date.now();
+  const db = getDb();
+  const number = `XV-${allocateOrderNumber(false)}`;
+  db.prepare(
+    `INSERT INTO orders (
+       id, number, product_id, account_id, customer_name, email, qty, amount_cents,
+       ship_line1, ship_city, ship_region, ship_postal, ship_country,
+       stripe_session_id, status, supplier_ref, supplier_detail, created_at,
+       transfer_group, fee_bps, platform_fee_cents, supplier_amount_cents, reseller_amount_cents, supplier_account_id,
+       receipt_token_hash, stripe_fee_est_cents, stripe_fee_cents
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending', NULL, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+  ).run(
+    id,
+    number,
+    TEST_SKU_ID,
+    accountId,
+    ship.name.trim(),
+    ship.email.trim().toLowerCase(),
+    1,
+    split.grossCents,
+    ship.line1.trim(),
+    ship.city.trim(),
+    ship.region.trim(),
+    ship.postal.trim(),
+    country,
+    TEST_SKU_DETAIL,
+    created,
+    `order_${id}`,
+    split.feeBps,
+    split.platformFeeCents,
+    0,
+    split.resellerAmountCents,
+    receiptHash(receiptToken),
+    split.stripeFeeCents,
+    split.stripeFeeCents,
+  );
+  snapshotOrderCost(id, TEST_SKU_ID, 1, TEST_SKU_PRICE_CENTS);
+  const taxed = quoteFloridaSalesTax({
+    region: ship.region,
+    postal: ship.postal,
+    county: ship.county,
+    unitCents: TEST_SKU_PRICE_CENTS,
+    qty: 1,
+  });
+  const taxCents = "error" in taxed ? 0 : taxed.taxCents;
+  const shipCounty = "error" in taxed ? null : taxed.county;
+  db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ? WHERE id = ?").run(taxCents, shipCounty, id);
+  return {
+    order: getOrder(id)!,
+    receiptToken,
+    listing: { title: TEST_SKU_TITLE, priceCents: TEST_SKU_PRICE_CENTS, productId: TEST_SKU_ID },
+  };
 }
 
 export function attachStripeSession(orderId: string, sessionId: string) {
@@ -1235,6 +1338,12 @@ export async function fulfillPaidOrder(orderId: string) {
   const order = getOrder(orderId);
   if (!order) return null;
   const listing = getListing(order.productId);
+  if (isTestSkuId(order.productId)) {
+    db.prepare(
+      "UPDATE orders SET status = 'test', supplier_ref = NULL, supplier_detail = ? WHERE id = ? AND status = 'fulfilling'",
+    ).run(TEST_SKU_DETAIL, orderId);
+    return getOrder(orderId);
+  }
   if (isBlockedTestOrder(order.number)) {
     db.prepare(
       "UPDATE orders SET status = 'test', supplier_ref = NULL, supplier_detail = ? WHERE id = ? AND status = 'fulfilling'",

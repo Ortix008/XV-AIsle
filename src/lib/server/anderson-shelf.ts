@@ -4,7 +4,7 @@ import { ANDERSON_SKUS } from "../anderson-teak";
 /** On-hand cap for each Anderson listing. Uses the stock columns, not a new table. */
 const ANDERSON_STOCK_CAP = 999;
 
-const OWN_STORE_ACCOUNT = "xvaisle-own-store";
+export const OWN_STORE_ACCOUNT = "xvaisle-own-store";
 
 /**
  * Register Anderson SKUs as listings. Idempotent and independent of DEMO_SEED.

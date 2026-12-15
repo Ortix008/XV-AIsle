@@ -29,6 +29,7 @@ import {
   type StripeSession,
 } from "./stripe";
 import { orderChargeCents } from "../order-total";
+import { isTestSkuId } from "../test-sku";
 import { TEAK_DESTINATION_FLAG, teakStripeDestinationShouldFlag } from "../teak-shopper-lines";
 
 export type LedgerParty = "reseller" | "supplier";
@@ -688,15 +689,17 @@ export async function settleCheckoutSession(session: StripeSession) {
         taxCents,
         orderId,
       );
-    if (priced.shortfallCents > 0) {
-      bookDebt(orderId, current.accountId, "stripe_fee", priced.shortfallCents, "stripe_fee");
-    }
     const paid = getOrder(orderId);
     if (!paid || paid.status === "pending") return { error: "Payment is not complete." as const };
     flagTeakStripeDestination(orderId, current, session);
     commitPaidStock(orderId);
-    writePendingLedger(paid);
-    recordPaidSale(orderId);
+    if (!isTestSkuId(paid.productId)) {
+      if (priced.shortfallCents > 0) {
+        bookDebt(orderId, current.accountId, "stripe_fee", priced.shortfallCents, "stripe_fee");
+      }
+      writePendingLedger(paid);
+      recordPaidSale(orderId);
+    }
     const order = await fulfillPaidOrder(orderId);
     return { kind: "order" as const, order };
   }
@@ -892,6 +895,7 @@ export async function applyRefund(input: {
   if (!order || input.gross <= 0) return;
   if (fullRefundAlreadyBooked(order, input.amountRefunded, input.gross)) return;
   getDb().prepare("UPDATE orders SET had_refund = 1, refunded_at = ? WHERE id = ?").run(Date.now(), order.id);
+  if (isTestSkuId(order.productId)) return;
   const claw = refundClawback({
     grossCents: input.gross,
     refundedCents: input.amountRefunded,
