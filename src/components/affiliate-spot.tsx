@@ -27,7 +27,7 @@ export function AffiliateSpot({
   });
   if (shown.length === 0) return null;
   return (
-    <section className={`partner-spot partner-spot-${spot}`}>
+    <section className={`partner-spot partner-spot-${spot} ap-shell`}>
       <h2 className="partner-spot-heading">{AFFILIATE_SPOT_HEADING[spot]}</h2>
       <ul className="partner-spot-list">
         {shown.flatMap((offer) => {
