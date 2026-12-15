@@ -12,6 +12,14 @@ import { NEW_PICK_COPY } from "@/lib/new-pick-copy";
 
 export const AMAZON_ASSOCIATE_TAG = "xvaisle-20";
 
+export const PRIME_VIDEO_BOUNTY_URL = "https://www.amazon.com/gp/video/primesignup?tag=xvaisle-20";
+
+export const PRIME_VIDEO_COPY = {
+  heading: "Your next movie night starts here",
+  line: "Find something to watch together this season. Amazon will show you if a trial is open to you.",
+  button: "See Prime Video on Amazon",
+} as const;
+
 export const AMAZON_ASSOCIATE_DISCLOSURE = "As an Amazon Associate I earn from qualifying purchases.";
 
 export const AMAZON_PICK_BUTTON_LABEL = "See price on Amazon";
