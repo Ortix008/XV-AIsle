@@ -1,5 +1,5 @@
 import { showShopPrices } from "./shop-prices";
-import { testSkuCheckoutOpen } from "./test-sku";
+import { isTestSkuId, testSkuCheckoutOpen } from "./test-sku";
 
 /**
  * True only when CHECKOUT_OPEN is exactly "1".
@@ -20,7 +20,9 @@ export function shopperCheckoutRefused(subject?: {
   productId?: string | null;
   token?: string | null;
 } | null): boolean {
-  if (subject && testSkuCheckoutOpen(subject.productId, subject.token)) return false;
+  if (subject && isTestSkuId(subject.productId)) {
+    return !testSkuCheckoutOpen(subject.productId, subject.token);
+  }
   if (!showShopPrices()) return true;
   return !checkoutOpen();
 }

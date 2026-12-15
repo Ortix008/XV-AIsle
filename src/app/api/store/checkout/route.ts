@@ -11,10 +11,11 @@ import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stri
 import { floridaTaxLabel } from "@/lib/florida-tax";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
+import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakDestinationMessage } from "@/lib/teak-shopper-lines";
-import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId, testSkuCheckoutOpen } from "@/lib/test-sku";
+import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
 const STRIPE_WAIT_MS = 4000;
@@ -160,13 +161,14 @@ function checkoutError(message: string, status: number, form: boolean) {
 
 export async function POST(request: Request) {
   const { body, form } = await readCheckoutBody(request);
-  const testSku = isTestSkuId(body?.productId);
-  if (testSku && !testSkuCheckoutOpen(body?.productId, body?.token)) return hiddenNotFound();
-  if (!testSku && checkoutGate.refused()) {
-    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
-  }
   if (!allowClient(request, "checkout", 8, 10 * 60 * 1000)) {
     return checkoutError("Too many checkout tries. Wait a few minutes.", 429, form);
+  }
+  const testSku = isTestSkuId(body?.productId);
+  const refused = shopperCheckoutRefused({ productId: body?.productId, token: body?.token });
+  if (refused) {
+    if (testSku) return hiddenNotFound();
+    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
   }
   const productId = body?.productId;
   if (!body || !productId) return checkoutError("Choose a product.", 400, form);
@@ -197,6 +199,10 @@ export async function POST(request: Request) {
     country: body.country ?? "US",
     county: body.county,
   };
+  if (testSku && !shopperCardCharge()) {
+    console.error("Card checkout refused because card payment is not available.");
+    return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);
+  }
   const created = testSku
     ? createTestSkuPendingOrder({ qty: body.qty ?? 1, ship })
     : createPendingOrder({
@@ -206,10 +212,6 @@ export async function POST(request: Request) {
         ship,
       });
   if ("error" in created) return checkoutError(created.error ?? "That page is not on the store.", 400, form);
-  if (testSku && !shopperCardCharge()) {
-    console.error("Card checkout refused because card payment is not available.");
-    return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);
-  }
   attachReferrer(created.order.id, referralFromCookieHeader(request.headers.get("cookie")));
   try {
     const session = await createCheckoutSession({

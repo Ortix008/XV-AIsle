@@ -14,6 +14,15 @@ export function isTestSkuId(productId: string | null | undefined) {
   return productId === TEST_SKU_ID;
 }
 
+/** Path tokens are decoded once. A broken escape is not a token. */
+export function decodeTestSkuToken(raw: string) {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Active only when TEST_SKU_ENABLED is exactly "1" and TEST_SKU_TOKEN is at least 24 characters.
  * The token is read from the environment. It is never stored in source.

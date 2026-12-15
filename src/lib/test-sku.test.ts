@@ -9,11 +9,15 @@ import {
   TEST_SKU_ID,
   TEST_SKU_PRICE_CENTS,
   TEST_SKU_TITLE,
+  decodeTestSkuToken,
   testSkuCheckoutOpen,
   testSkuPageMetadata,
   testSkuTokenMatches,
 } from "./test-sku";
 import { shopperCheckoutRefused } from "./shop-buying";
+import { OWN_STORE_ACCOUNT } from "./server/anderson-shelf";
+import { applyRefund, settleCheckoutSession } from "./server/ledger";
+import { orderChargeCents } from "./order-total";
 
 const DUMMY_TOKEN = "dummy-token-value-24chars";
 
@@ -84,11 +88,13 @@ test("the checkout API 404s the test SKU unless the flag and token match", async
   const previousCheckout = process.env.CHECKOUT_OPEN;
   const previousEnabled = process.env.TEST_SKU_ENABLED;
   const previousToken = process.env.TEST_SKU_TOKEN;
+  const previousStripe = process.env.STRIPE_SECRET_KEY;
   delete process.env.SHOW_PRICES;
   process.env.CHECKOUT_OPEN = "1";
   process.env.TEST_SKU_ENABLED = "1";
   process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
   try {
+    const { getDb } = await import("./server/db");
     const { POST } = await import("../app/api/store/checkout/route");
     const post = (productId: string, token?: string) =>
       POST(
@@ -101,9 +107,19 @@ test("the checkout API 404s the test SKU unless the flag and token match", async
     const other = await post("KC-033");
     assert.equal(other.status, 503);
     delete process.env.CHECKOUT_OPEN;
-    const allowed = await post(TEST_SKU_ID, DUMMY_TOKEN);
-    assert.notEqual(allowed.status, 404);
-    assert.notEqual(allowed.status, 503);
+  const before = getDb().prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number };
+  const allowed = await post(TEST_SKU_ID, DUMMY_TOKEN);
+  const after = getDb().prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number };
+  assert.equal(allowed.status, 503);
+  assert.equal(after.n, before.n);
+  process.env.STRIPE_SECRET_KEY = "sk_test_checkout_test_sku_dummy";
+  const named = await post(TEST_SKU_ID, DUMMY_TOKEN);
+  delete process.env.STRIPE_SECRET_KEY;
+  assert.equal(named.status, 400);
+  const still = getDb().prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number };
+  assert.equal(still.n, before.n);
+  const otherWithToken = await post("KC-033", DUMMY_TOKEN);
+  assert.equal(otherWithToken.status, 503);
     const wrong = await post(TEST_SKU_ID, `${DUMMY_TOKEN}no`);
     assert.equal(wrong.status, 404);
     assert.equal(await wrong.text(), "Not found");
@@ -119,6 +135,7 @@ test("the checkout API 404s the test SKU unless the flag and token match", async
     restore("CHECKOUT_OPEN", previousCheckout);
     restore("TEST_SKU_ENABLED", previousEnabled);
     restore("TEST_SKU_TOKEN", previousToken);
+    restore("STRIPE_SECRET_KEY", previousStripe);
   }
 });
 
@@ -181,29 +198,34 @@ test("the hidden page is a plain 404 without a matching token and has noindex wi
   process.env.TEST_SKU_ENABLED = "1";
   process.env.TEST_SKU_TOKEN = DUMMY_TOKEN;
   try {
-    const { GET } = await import("../app/t/[token]/route");
-    const missing = await GET(new Request("http://127.0.0.1/t/nope"), {
-      params: Promise.resolve({ token: "nope" }),
-    });
-    assert.equal(missing.status, 404);
-    assert.equal(missing.headers.get("x-robots-tag"), "noindex, nofollow");
-    const page = await GET(new Request("http://127.0.0.1/t/token"), {
-      params: Promise.resolve({ token: DUMMY_TOKEN }),
-    });
-    assert.equal(page.status, 200);
-    assert.equal(page.headers.get("x-robots-tag"), "noindex, nofollow");
-    const html = await page.text();
-    assert.match(html, /name="robots" content="noindex, nofollow"/);
-    assert.equal(html.includes("canonical"), false);
-    assert.equal(html.toLowerCase().includes("og:"), false);
+    assert.equal(decodeTestSkuToken("%"), null);
+    assert.equal(decodeTestSkuToken("%E0%A4%A"), null);
+    const { default: Page, generateMetadata } = await import("../app/t/[token]/page");
+    let digest = "";
+    try {
+      await Page({ params: Promise.resolve({ token: "%" }) });
+    } catch (error) {
+      digest = error instanceof Error ? String((error as { digest?: string }).digest ?? error.message) : "";
+    }
+    assert.equal(digest.includes("404"), true);
+    const meta = await generateMetadata({ params: Promise.resolve({ token: DUMMY_TOKEN }) });
+    assert.equal(meta.robots && typeof meta.robots === "object" && "index" in meta.robots && meta.robots.index, false);
+    assert.equal("alternates" in meta, false);
+    assert.equal("openGraph" in meta, false);
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const html = renderToStaticMarkup(await Page({ params: Promise.resolve({ token: DUMMY_TOKEN }) }));
     assert.equal(/free/i.test(html), false);
     assert.match(html, /\$1\.00/);
     assert.match(html, />Buy</);
     assert.match(html, new RegExp(TEST_SKU_TITLE));
-    const meta = testSkuPageMetadata();
-    assert.equal(meta.robots && typeof meta.robots === "object" && "index" in meta.robots && meta.robots.index, false);
-    assert.equal("alternates" in meta, false);
-    assert.equal("openGraph" in meta, false);
+    assert.match(html, /class="product-field"/);
+    const pageMeta = testSkuPageMetadata();
+    assert.equal(
+      pageMeta.robots && typeof pageMeta.robots === "object" && "index" in pageMeta.robots && pageMeta.robots.index,
+      false,
+    );
+    assert.equal("alternates" in pageMeta, false);
+    assert.equal("openGraph" in pageMeta, false);
   } finally {
     restore("TEST_SKU_ENABLED", previousEnabled);
     restore("TEST_SKU_TOKEN", previousToken);
@@ -216,7 +238,7 @@ test("a test SKU order is $1 with Florida tax, skips the retail minimum, and nev
   const previousOperator = process.env.STORE_OPERATOR_EMAIL;
   const previousSupplierUrl = process.env.SUPPLIER_API_URL;
   const previousSupplierKey = process.env.SUPPLIER_API_KEY;
-  process.env.STORE_OPERATOR_EMAIL = "test-sku-seller@example.com";
+  delete process.env.STORE_OPERATOR_EMAIL;
   process.env.SUPPLIER_API_URL = "https://supplier.example/orders";
   process.env.SUPPLIER_API_KEY = "dummy";
   const previousFetch = globalThis.fetch;
@@ -228,7 +250,7 @@ test("a test SKU order is $1 with Florida tax, skips the retail minimum, and nev
   try {
     assert.equal(minRetailCents() > TEST_SKU_PRICE_CENTS, true);
     assert.match(marginGuard(TEST_SKU_PRICE_CENTS, 0) ?? "", /at least/);
-    const { createTestSkuPendingOrder, fulfillPaidOrder } = await import("./server/store");
+    const { createTestSkuPendingOrder } = await import("./server/store");
     const { getDb } = await import("./server/db");
     const { quoteFloridaSalesTax } = await import("./florida-tax");
     const created = createTestSkuPendingOrder({
@@ -244,6 +266,7 @@ test("a test SKU order is $1 with Florida tax, skips the retail minimum, and nev
       },
     });
     if ("error" in created) throw new Error(created.error);
+    assert.equal(created.order.accountId, OWN_STORE_ACCOUNT);
     assert.equal(created.order.productId, TEST_SKU_ID);
     assert.equal(created.order.sku, TEST_SKU_ID);
     assert.equal(created.order.title, TEST_SKU_TITLE);
@@ -260,10 +283,44 @@ test("a test SKU order is $1 with Florida tax, skips the retail minimum, and nev
     assert.equal(created.order.taxCents, tax.taxCents);
     assert.equal(tax.taxCents > 0, true);
     assert.match(created.order.supplierDetail ?? "", /XV-TEST-1/);
-    getDb().prepare("UPDATE orders SET status = 'paid' WHERE id = ?").run(created.order.id);
-    const fulfilled = await fulfillPaidOrder(created.order.id);
-    assert.equal(fulfilled?.status, "test");
-    assert.equal(fulfilled?.supplierRef, null);
+    const charged = orderChargeCents(created.order.amountCents, created.order.taxCents ?? 0);
+    const settled = await settleCheckoutSession({
+      id: "cs_test_sku",
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: charged,
+      metadata: { kind: "order", order_id: created.order.id },
+      payment_intent: { id: "pi_test_sku", latest_charge: { id: "ch_test_sku" } },
+    });
+    assert.equal("error" in settled, false);
+    const paid = getDb().prepare("SELECT status, supplier_ref FROM orders WHERE id = ?").get(created.order.id) as {
+      status: string;
+      supplier_ref: string | null;
+    };
+    assert.equal(paid?.status, "test");
+    assert.equal(paid?.supplier_ref, null);
+    const ledger = getDb().prepare("SELECT COUNT(*) AS n FROM ledger WHERE order_id = ?").get(created.order.id) as { n: number };
+    const moneyRows = getDb().prepare("SELECT COUNT(*) AS n FROM order_money WHERE order_id = ?").get(created.order.id) as { n: number };
+    assert.equal(ledger.n, 0);
+    assert.equal(moneyRows.n, 0);
+    await applyRefund({
+      chargeId: "ch_test_sku",
+      paymentIntentId: "pi_test_sku",
+      amountRefunded: charged,
+      gross: charged,
+      eventKey: "evt_test_sku_refund",
+    });
+    const refunded = getDb().prepare("SELECT had_refund, refunded_at FROM orders WHERE id = ?").get(created.order.id) as {
+      had_refund: number;
+      refunded_at: number | null;
+    };
+    assert.equal(refunded.had_refund, 1);
+    assert.equal(typeof refunded.refunded_at, "number");
+    const ledgerAfter = getDb().prepare("SELECT COUNT(*) AS n FROM ledger WHERE order_id = ?").get(created.order.id) as { n: number };
+    assert.equal(ledgerAfter.n, 0);
     assert.equal(supplierCalls, 0);
   } finally {
     globalThis.fetch = previousFetch;

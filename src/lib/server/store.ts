@@ -26,7 +26,7 @@ import { requestShipment } from "./supplier";
 import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
 import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
 import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "../test-sku";
-import { shelfOperatorId } from "./store-operator";
+import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
 
 export type StoreListing = {
@@ -1022,8 +1022,7 @@ const TEST_SKU_DETAIL = "Checkout test item. SKU XV-TEST-1. Do not place this wi
  * Tax uses the same Florida quote as every other order. No supplier account.
  */
 export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) {
-  const accountId = shelfOperatorId();
-  if (!accountId) return { error: "Checkout isn't ready." as const };
+  const accountId = OWN_STORE_ACCOUNT;
   const qty = input.qty;
   if (qty !== 1) return { error: "Order between 1 and 5." as const };
   const rawShip = input.ship;
