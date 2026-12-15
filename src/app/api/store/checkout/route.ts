@@ -6,7 +6,7 @@ import { settleCheckoutSession } from "@/lib/server/ledger";
 import { orderSummary } from "@/lib/server/order-summary";
 import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
-import { reusableCheckoutUrl } from "@/lib/checkout-reuse";
+import { checkoutFingerprint, reusableCheckoutUrl } from "@/lib/checkout-reuse";
 import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, findRecentPendingCheckout, getListing, orderByStripeSession } from "@/lib/server/store";
 import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
 import { floridaTaxLabel } from "@/lib/florida-tax";
@@ -15,7 +15,8 @@ import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
-import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, normalizeCountry, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import { normalizeUsShipPlace } from "@/lib/us-region";
 import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
@@ -197,8 +198,19 @@ export async function POST(request: Request) {
     postal: body.postal ?? "",
     country: body.country ?? "US",
   };
+  const place = normalizeUsShipPlace(ship.city, ship.region, ship.postal);
+  const fingerprint = checkoutFingerprint({
+    qty: body.qty ?? 1,
+    variantId: typeof body.variantId === "string" ? body.variantId : null,
+    name: ship.name,
+    line1: ship.line1,
+    city: place.city,
+    region: place.region,
+    postal: ship.postal,
+    country: normalizeCountry(ship.country.trim() || "US"),
+  });
   if (body.email && productId) {
-    const prior = findRecentPendingCheckout(body.email, productId);
+    const prior = findRecentPendingCheckout(body.email, productId, fingerprint);
     if (prior?.stripeSessionId) {
       try {
         const open = await retrieveCheckoutSession(prior.stripeSessionId);

@@ -1,7 +1,31 @@
+import { createHash } from "node:crypto";
 import { isStripeCheckoutUrl } from "./checkout-url";
 
 /** An open Checkout session from the last 10 minutes can be shown again. */
 export const CHECKOUT_REUSE_MS = 10 * 60 * 1000;
+
+export function checkoutFingerprint(input: {
+  qty: number;
+  variantId?: string | null;
+  name: string;
+  line1: string;
+  city: string;
+  region: string;
+  postal: string;
+  country: string;
+}) {
+  const payload = {
+    qty: input.qty,
+    variantId: input.variantId?.trim() || null,
+    name: input.name.trim().replace(/\s+/g, " "),
+    line1: input.line1.trim().replace(/\s+/g, " "),
+    city: input.city.trim().replace(/\s+/g, " "),
+    region: input.region.trim().replace(/\s+/g, " "),
+    postal: input.postal.trim().replace(/[\s-]/g, ""),
+    country: input.country.trim().toUpperCase(),
+  };
+  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+}
 
 export function reusableCheckoutUrl(
   order: { status: string; createdAt: number; stripeSessionId: string | null },

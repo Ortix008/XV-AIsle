@@ -25,7 +25,7 @@ import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
 import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
 import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
-import { CHECKOUT_REUSE_MS } from "../checkout-reuse";
+import { CHECKOUT_REUSE_MS, checkoutFingerprint } from "../checkout-reuse";
 import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "../test-sku";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
@@ -850,7 +850,6 @@ export type ShipTo = {
   region: string;
   postal: string;
   country: string;
-  county?: string | null;
 };
 
 export function createPendingOrder(input: { productId: string; qty: number; ship: ShipTo; variantId?: string | null }) {
@@ -1000,10 +999,20 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
       const taxCents = "error" in taxed ? 0 : taxed.taxCents;
       const shipCounty = "error" in taxed ? null : taxed.county;
       const countySource = "error" in taxed || !taxed.florida ? null : taxed.countySource;
-      db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ? WHERE id = ?").run(
+      db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ? WHERE id = ?").run(
         taxCents,
         shipCounty,
         countySource,
+        checkoutFingerprint({
+          qty: orderQty,
+          variantId,
+          name: ship.name,
+          line1: ship.line1,
+          city: ship.city,
+          region: ship.region,
+          postal: ship.postal,
+          country,
+        }),
         id,
       );
       db.exec("COMMIT");
@@ -1111,10 +1120,20 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
   const taxCents = "error" in taxed ? 0 : taxed.taxCents;
   const shipCounty = "error" in taxed ? null : taxed.county;
   const countySource = "error" in taxed || !taxed.florida ? null : taxed.countySource;
-  db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ? WHERE id = ?").run(
+  db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ? WHERE id = ?").run(
     taxCents,
     shipCounty,
     countySource,
+    checkoutFingerprint({
+      qty: 1,
+      variantId: null,
+      name: ship.name,
+      line1: ship.line1,
+      city: ship.city,
+      region: ship.region,
+      postal: ship.postal,
+      country,
+    }),
     id,
   );
   return {
@@ -1124,17 +1143,18 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
   };
 }
 
-export function findRecentPendingCheckout(email: string, productId: string, now = Date.now()) {
+export function findRecentPendingCheckout(email: string, productId: string, fingerprint: string, now = Date.now()) {
   const row = getDb()
     .prepare(
       `SELECT id, status, created_at, stripe_session_id FROM orders
        WHERE email = ? AND product_id = ? AND status = 'pending'
          AND stripe_session_id IS NOT NULL
+         AND checkout_fingerprint = ?
          AND created_at >= ?
        ORDER BY created_at DESC
        LIMIT 1`,
     )
-    .get(email.trim().toLowerCase(), productId, now - CHECKOUT_REUSE_MS) as
+    .get(email.trim().toLowerCase(), productId, fingerprint, now - CHECKOUT_REUSE_MS) as
     | { id: string; status: string; created_at: number; stripe_session_id: string | null }
     | undefined;
   if (!row) return null;

@@ -203,11 +203,9 @@ function countyFromZip(zip: string, listed: readonly string[]): { county: string
 export function quoteFloridaSalesTax(input: {
   region: string;
   postal: string;
-  county?: string | null;
   unitCents: number;
   qty: number;
 }): FloridaTaxQuote {
-  void input.county;
   const zip = floridaZip5(input.postal);
   const listed = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
   const zipIsFlorida = Boolean(zip && isFloridaZipRange(zip));

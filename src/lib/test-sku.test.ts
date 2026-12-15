@@ -350,8 +350,8 @@ test("the test page checkout reads JSON and a plain 429", async () => {
   assert.equal("error" in odd, true);
 });
 
-test("an open checkout from the last 10 minutes is reused for the same email and product", async () => {
-  const { CHECKOUT_REUSE_MS, reusableCheckoutUrl } = await import("./checkout-reuse");
+test("an open checkout is reused only when qty, variant, and shipping match", async () => {
+  const { CHECKOUT_REUSE_MS, checkoutFingerprint, reusableCheckoutUrl } = await import("./checkout-reuse");
   const { findRecentPendingCheckout, attachStripeSession } = await import("./server/store");
   const { getDb } = await import("./server/db");
   const now = Date.now();
@@ -361,19 +361,164 @@ test("an open checkout from the last 10 minutes is reused for the same email and
   assert.equal(reusableCheckoutUrl({ ...fresh, createdAt: now - CHECKOUT_REUSE_MS - 1 }, session, now), null);
   assert.equal(reusableCheckoutUrl(fresh, { ...session, status: "complete" }, now), null);
   assert.equal(reusableCheckoutUrl(fresh, { ...session, expires_at: Math.floor(now / 1000) - 1 }, now), null);
+  const same = checkoutFingerprint({
+    qty: 1,
+    variantId: null,
+    name: "A",
+    line1: "100 Example Street",
+    city: "Miami",
+    region: "FL",
+    postal: "33101",
+    country: "US",
+  });
+  const otherQty = checkoutFingerprint({
+    qty: 2,
+    variantId: null,
+    name: "A",
+    line1: "100 Example Street",
+    city: "Miami",
+    region: "FL",
+    postal: "33101",
+    country: "US",
+  });
   const id = "order-reuse-test";
   getDb()
     .prepare(
       `INSERT INTO orders (
          id, number, product_id, account_id, customer_name, email, qty, amount_cents,
-         ship_line1, ship_city, ship_region, ship_postal, ship_country, status, created_at
-       ) VALUES (?, 'XV-REUSE', ?, 'acct', 'A', 'buyer@example.com', 1, 100, '100 Example Street', 'Miami', 'FL', '33101', 'US', 'pending', ?)`,
+         ship_line1, ship_city, ship_region, ship_postal, ship_country, status, created_at, checkout_fingerprint
+       ) VALUES (?, 'XV-REUSE', ?, 'acct', 'A', 'buyer@example.com', 1, 100, '100 Example Street', 'Miami', 'FL', '33101', 'US', 'pending', ?, ?)`,
     )
-    .run(id, TEST_SKU_ID, now - 60_000);
-  assert.equal(findRecentPendingCheckout("Buyer@Example.com", TEST_SKU_ID, now), null);
+    .run(id, TEST_SKU_ID, now - 60_000, same);
+  assert.equal(findRecentPendingCheckout("buyer@example.com", TEST_SKU_ID, same, now), null);
   attachStripeSession(id, "cs_test_reuse");
-  const found = findRecentPendingCheckout("buyer@example.com", TEST_SKU_ID, now);
+  const found = findRecentPendingCheckout("buyer@example.com", TEST_SKU_ID, same, now);
   assert.equal(found?.stripeSessionId, "cs_test_reuse");
-  assert.equal(found ? reusableCheckoutUrl(found, session, now) : null, session.url);
-  assert.equal(findRecentPendingCheckout("buyer@example.com", "KC-033", now), null);
+  assert.equal(findRecentPendingCheckout("buyer@example.com", TEST_SKU_ID, otherQty, now), null);
+  assert.equal(findRecentPendingCheckout("other@example.com", TEST_SKU_ID, same, now), null);
+});
+
+test("checkout reuses the same session and opens a new one when the order changes", async () => {
+  const previousEnabled = process.env.TEST_SKU_ENABLED;
+  const previousToken = process.env.TEST_SKU_TOKEN;
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  const previousPrices = process.env.SHOW_PRICES;
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  process.env.TEST_SKU_ENABLED = "1";
+  process.env.TEST_SKU_TOKEN = "reuse-token-value-long-enough";
+  process.env.STRIPE_SECRET_KEY = "sk_test_checkout_reuse";
+  process.env.SHOW_PRICES = "1";
+  process.env.CHECKOUT_OPEN = "1";
+  const { setStripeFetch } = await import("./server/stripe");
+  const { POST } = await import("../app/api/store/checkout/route");
+  let created = 0;
+  const expiredIds = new Set<string>();
+  setStripeFetch(async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    if (method === "POST" && url.includes("/v1/checkout/sessions")) {
+      created += 1;
+      const id = `cs_test_reuse_${created}`;
+      return new Response(JSON.stringify({ id, url: `https://checkout.stripe.com/c/pay/${id}`, status: "open" }), { status: 200 });
+    }
+    if (url.includes("/v1/checkout/sessions/")) {
+      const id = decodeURIComponent(url.split("/v1/checkout/sessions/")[1]?.split("?")[0] ?? "");
+      const open = !expiredIds.has(id);
+      return new Response(
+        JSON.stringify({
+          id,
+          url: `https://checkout.stripe.com/c/pay/${id}`,
+          status: open ? "open" : "expired",
+          expires_at: Math.floor(Date.now() / 1000) + (open ? 600 : -10),
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response("{}", { status: 404 });
+  });
+  const ship = {
+    name: "Test Buyer",
+    email: "reuse-buyer@example.com",
+    line1: "100 Example Street",
+    city: "Miami",
+    region: "FL",
+    postal: "33101",
+    country: "US",
+  };
+  const post = (extra: Record<string, unknown>) =>
+    POST(
+      new Request("http://localhost/api/store/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ productId: TEST_SKU_ID, token: "reuse-token-value-long-enough", qty: 1, ...ship, ...extra }),
+      }),
+    );
+  try {
+    const first = await post({});
+    assert.equal(first.status, 200);
+    const firstUrl = ((await first.json()) as { url: string }).url;
+    const again = await post({});
+    assert.equal(again.status, 200);
+    assert.equal(((await again.json()) as { url: string }).url, firstUrl);
+    assert.equal(created, 1);
+    const moved = await post({ line1: "200 Other Street" });
+    assert.equal(moved.status, 200);
+    const movedUrl = ((await moved.json()) as { url: string }).url;
+    assert.notEqual(movedUrl, firstUrl);
+    const otherEmail = await post({ email: "other-buyer@example.com" });
+    assert.equal(otherEmail.status, 200);
+    assert.notEqual(((await otherEmail.json()) as { url: string }).url, movedUrl);
+    assert.equal(created, 3);
+    expiredIds.add("cs_test_reuse_3");
+    const afterExpiry = await post({ email: "other-buyer@example.com" });
+    assert.equal(afterExpiry.status, 200);
+    assert.notEqual(((await afterExpiry.json()) as { url: string }).url, movedUrl);
+    assert.equal(created, 4);
+    const qty = await post({ qty: 2, email: "qty-buyer@example.com" });
+    assert.notEqual(qty.status, 200);
+    assert.equal(created, 4);
+    const { getDb } = await import("./server/db");
+    getDb()
+      .prepare(
+        `INSERT INTO listings (
+           product_id, account_id, sku, title, description, price_cents, image,
+           supplier_name, supplier_origin, ship_days_min, ship_days_max, published,
+           hidden_from_shop, supplier_us_confirmed, ships_from, supplier_account_id, supplier_cost_cents
+         ) VALUES ('reuse-pan', 'xvaisle-own-store', 'REUSE-PAN', 'Reuse pan', 'A pan for checkout reuse', 2000, '/pan.webp', 'Example', 'US', 1, 3, 1, 0, 1, 'Austin, TX', 'xvaisle-own-store', 0)`,
+      )
+      .run();
+    const pan = (extra: Record<string, unknown>) =>
+      POST(
+        new Request("http://localhost/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ productId: "reuse-pan", qty: 1, ...ship, email: "pan-buyer@example.com", ...extra }),
+        }),
+      );
+    const one = await pan({});
+    const oneText = await one.text();
+    assert.equal(one.status, 200, oneText);
+    const oneUrl = (JSON.parse(oneText) as { url: string }).url;
+    const two = await pan({ qty: 2 });
+    const twoText = await two.text();
+    assert.equal(two.status, 200, twoText);
+    const twoUrl = (JSON.parse(twoText) as { url: string }).url;
+    assert.notEqual(twoUrl, oneUrl);
+    const samePan = await pan({ qty: 2 });
+    const sameText = await samePan.text();
+    assert.equal(samePan.status, 200, sameText);
+    assert.equal((JSON.parse(sameText) as { url: string }).url, twoUrl);
+  } finally {
+    setStripeFetch(null);
+    if (previousEnabled === undefined) delete process.env.TEST_SKU_ENABLED;
+    else process.env.TEST_SKU_ENABLED = previousEnabled;
+    if (previousToken === undefined) delete process.env.TEST_SKU_TOKEN;
+    else process.env.TEST_SKU_TOKEN = previousToken;
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousKey;
+    if (previousPrices === undefined) delete process.env.SHOW_PRICES;
+    else process.env.SHOW_PRICES = previousPrices;
+    if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
+    else process.env.CHECKOUT_OPEN = previousCheckout;
+  }
 });

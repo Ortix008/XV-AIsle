@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { isStripeCheckoutUrl } from "@/lib/checkout-url";
 import { TEST_SKU_ID } from "@/lib/test-sku";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,8 @@ export function TestSkuBuy({ token }: { token: string }) {
   const [region, setRegion] = useState("");
   const [postal, setPostal] = useState("");
 
-  async function checkout() {
+  async function checkout(event: FormEvent) {
+    event.preventDefault();
     if (pending) return;
     setPending(true);
     setError(null);
@@ -67,7 +68,7 @@ export function TestSkuBuy({ token }: { token: string }) {
   }
 
   return (
-    <div className="product-checkout">
+    <form className="product-checkout" onSubmit={(event) => void checkout(event)}>
       <div className="product-details">
         <div className="product-fields">
           <label className="product-field">
@@ -100,10 +101,10 @@ export function TestSkuBuy({ token }: { token: string }) {
             {error}
           </p>
         ) : null}
-        <Button type="button" className="product-pay" disabled={pending} onClick={() => void checkout()}>
+        <Button type="submit" className="product-pay" disabled={pending}>
           {pending ? "Opening checkout…" : "Buy"}
         </Button>
       </div>
-    </div>
+    </form>
   );
 }
