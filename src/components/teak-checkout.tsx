@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { CountyField } from "@/components/county-field";
 import { PRICE_NOT_AVAILABLE, TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
-import { FloridaCountyField } from "@/components/florida-county-field";
-
 /** Posts to the existing store checkout. Stripe stays on whatever key the server already has (test keys only unless STRIPE_ALLOW_LIVE is set). */
 export function TeakCheckout({
   productId,
@@ -15,6 +14,8 @@ export function TeakCheckout({
   paymentNote = null,
   shippingLine = null,
   payDisabled = false,
+  detailsReady = false,
+  initialPostal = "",
 }: {
   productId: string;
   closed: boolean;
@@ -24,17 +25,19 @@ export function TeakCheckout({
   paymentNote?: string | null;
   shippingLine?: string | null;
   payDisabled?: boolean;
+  detailsReady?: boolean;
+  initialPostal?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [details, setDetails] = useState(false);
+  const [details, setDetails] = useState(detailsReady);
   const [qty, setQty] = useState(1);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [line1, setLine1] = useState("");
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
-  const [postal, setPostal] = useState("");
+  const [postal, setPostal] = useState(initialPostal);
   const [county, setCounty] = useState("");
 
   async function onSubmit(event: FormEvent) {
@@ -60,7 +63,7 @@ export function TeakCheckout({
     const response = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId, qty, name, email, line1, city, region, postal, county, country: "US" }),
+      body: JSON.stringify({ productId, qty, name, email, line1, city, region, postal, country: "US", county }),
     });
     const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
     setPending(false);
@@ -141,7 +144,7 @@ export function TeakCheckout({
             Postal code
             <input value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
           </label>
-          <FloridaCountyField region={region} postal={postal} county={county} onCounty={setCounty} />
+          <CountyField postal={postal} county={county} onCounty={setCounty} />
         </div>
       ) : null}
       <button className="ap-buy" type="submit" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined}>

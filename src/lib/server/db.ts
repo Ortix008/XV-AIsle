@@ -252,6 +252,8 @@ export function getDb() {
   addColumn(next, "orders", "supplier_paid_cents", "INTEGER");
   addColumn(next, "orders", "tax_cents", "INTEGER");
   addColumn(next, "orders", "ship_county", "TEXT");
+  addColumn(next, "orders", "county_source", "TEXT");
+  addColumn(next, "orders", "checkout_fingerprint", "TEXT");
   addColumn(next, "orders", "placed_at", "INTEGER");
   addColumn(next, "orders", "place_reminded_at", "INTEGER");
   addColumn(next, "orders", "tracking_updated_at", "INTEGER");

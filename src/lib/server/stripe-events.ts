@@ -2,6 +2,7 @@ import { accountIdByStripe, markMember, setMembershipInactive } from "./accounts
 import { disableConnected, refreshConnected } from "./connect";
 import { changed, getDb } from "./db";
 import { releaseHeldStock } from "./inventory";
+import { isUnpaidStatus } from "../order-status";
 import { orderChargeCents } from "../order-total";
 import {
   applyDisputeClosed,
@@ -11,7 +12,7 @@ import {
   settleCheckoutSession,
 } from "./ledger";
 import { sendOpsAlert } from "./order-mail";
-import { getOrder } from "./store";
+import { expirePendingCheckout, getOrder } from "./store";
 import { retrieveCheckoutSession, retrieveSubscription, verifyStripeSignature, type StripeSubscription } from "./stripe";
 
 const PLATFORM_EVENTS = [
@@ -184,7 +185,7 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
         const order = orderId ? getOrder(orderId) : null;
         const expected = order ? orderChargeCents(order.amountCents, order.taxCents) : null;
         const paid = session.amount_total;
-        const alreadyPaid = order != null && order.status !== "pending";
+        const alreadyPaid = order != null && !isUnpaidStatus(order.status);
         const outcome = alreadyPaid
           ? "The order was already paid; no change made."
           : "The order was not marked paid.";
@@ -209,7 +210,10 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
     }
     case "checkout.session.expired": {
       const orderId = metadata(eventObject(event), "order_id");
-      if (orderId) releaseHeldStock(orderId);
+      if (orderId) {
+        releaseHeldStock(orderId);
+        expirePendingCheckout(orderId);
+      }
       return;
     }
     case "customer.subscription.created":

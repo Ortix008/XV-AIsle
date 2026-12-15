@@ -6,6 +6,7 @@ import { accountFromToken } from "@/lib/server/accounts";
 import { entryRedirect } from "@/lib/server/entry-gate";
 import { postOriginAllowed } from "@/lib/server/same-origin";
 import { SESSION_COOKIE } from "@/lib/server/session-cookie";
+import { malformedTestSkuPath } from "@/lib/test-sku";
 
 function withReferral(response: NextResponse, request: NextRequest) {
   const ref = referralId(request.nextUrl.searchParams.get("ref"));
@@ -48,6 +49,13 @@ function signInRedirect(request: NextRequest, nextPath: string) {
 
 export function proxy(request: NextRequest) {
   bindProxyTraffic(request.headers.get("user-agent") ?? "", request.nextUrl.pathname);
+  let pathname = request.nextUrl.pathname;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return new NextResponse("Not found", { status: 404 });
+  }
+  if (malformedTestSkuPath(pathname)) return new NextResponse("Not found", { status: 404 });
   if (!postOriginAllowed(request)) {
     return withSecurity(NextResponse.json({}, { status: 403 }), request);
   }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { CountyField } from "@/components/county-field";
 import { ProductFrame } from "@/components/product-frame";
 import { Prop65Warning } from "@/components/prop65-warning";
 import { ShareToX } from "@/components/share-to-x";
@@ -14,7 +15,6 @@ import { formatCheckDate } from "@/lib/honest-price";
 import { money } from "@/lib/money";
 import { QA_CHECKOUT_PRODUCT_ID } from "@/lib/qa-checkout";
 import { QA_TEST_BANNER, SAMPLE_UNAVAILABLE, UNCONFIRMED_BUTTON, UNCONFIRMED_LABEL } from "@/lib/shelf-copy";
-import { FloridaCountyField } from "@/components/florida-county-field";
 import { productShipLine, SHOPPER_PLACE, shopperDescription, shopperMayNameUsSupplier } from "@/lib/order-facts";
 import { aisleBySlug, aisleByTitle } from "@/lib/aisles";
 import { nightWorldBySlug, nightWorldByTitle, nightWorldForListing, nightWorldVars } from "@/lib/night-worlds";
@@ -87,6 +87,8 @@ export function ProductBuy({
   paymentNote = null,
   shippingLine = null,
   payDisabled = false,
+  detailsReady = false,
+  initialPostal = "",
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -105,6 +107,8 @@ export function ProductBuy({
   paymentNote?: string | null;
   shippingLine?: string | null;
   payDisabled?: boolean;
+  detailsReady?: boolean;
+  initialPostal?: string;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -123,9 +127,9 @@ export function ProductBuy({
   const [line1, setLine1] = useState("");
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
-  const [postal, setPostal] = useState("");
+  const [postal, setPostal] = useState(initialPostal);
   const [county, setCounty] = useState("");
-  const [details, setDetails] = useState(false);
+  const [details, setDetails] = useState(detailsReady);
   const nameRef = useRef<HTMLInputElement>(null);
   const check =
     listing.checkedBy && listing.checkedOn && listing.checkedNote
@@ -187,8 +191,8 @@ export function ProductBuy({
         city,
         region,
         postal,
-        county,
         country: "US",
+        county,
       }),
     });
     const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
@@ -353,7 +357,7 @@ export function ProductBuy({
                 Postal code
                 <Input className="h-12" value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
               </label>
-              <FloridaCountyField className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base" region={region} postal={postal} county={county} onCounty={setCounty} />
+              <CountyField postal={postal} county={county} onCounty={setCounty} />
               {error ? (
                 <p className="text-base text-late" role="alert" aria-live="assertive">
                   {error}

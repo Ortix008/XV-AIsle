@@ -17,6 +17,7 @@ import {
 } from "./fees";
 import { markMember } from "./accounts";
 import { connectReady, getConnected } from "./connect";
+import { isUnpaidStatus } from "../order-status";
 import { changed, getDb } from "./db";
 import { recordPaidSale, voidResellerCommission } from "./money-flow";
 import { commitPaidStock } from "./inventory";
@@ -690,7 +691,7 @@ export async function settleCheckoutSession(session: StripeSession) {
         orderId,
       );
     const paid = getOrder(orderId);
-    if (!paid || paid.status === "pending") return { error: "Payment is not complete." as const };
+    if (!paid || isUnpaidStatus(paid.status)) return { error: "Payment is not complete." as const };
     flagTeakStripeDestination(orderId, current, session);
     commitPaidStock(orderId);
     if (!isTestSkuId(paid.productId)) {
@@ -709,7 +710,7 @@ export async function settleCheckoutSession(session: StripeSession) {
 export async function markDelivered(orderId: string) {
   const order = getOrder(orderId);
   if (!order) return { error: "That order is not on file." as const };
-  if (order.status === "pending") return { error: "This order is not paid." as const };
+  if (isUnpaidStatus(order.status)) return { error: "This order is not paid." as const };
   if (!order.carrier || !order.trackingNumber) {
     return { error: "Add a carrier and tracking number before marking this delivered." as const };
   }
@@ -720,7 +721,7 @@ export async function markDelivered(orderId: string) {
 export async function approvePayout(orderId: string) {
   const order = getOrder(orderId);
   if (!order) return { error: "That order is not on file." as const };
-  if (order.status === "pending") return { error: "This order is not paid." as const };
+  if (isUnpaidStatus(order.status)) return { error: "This order is not paid." as const };
   getDb()
     .prepare(
       `UPDATE orders

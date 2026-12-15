@@ -24,7 +24,9 @@ import { formatOrderReturn, resolveReturnAddress } from "./supplier-returns";
 import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
 import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
-import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
+import { checkoutCountyKey, floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
+import { isUnpaidStatus } from "../order-status";
+import { CHECKOUT_REUSE_MS, checkoutFingerprint } from "../checkout-reuse";
 import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "../test-sku";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
@@ -75,6 +77,11 @@ export type StoreListing = {
   stockCap: number | null;
   stockOnHand: number | null;
 };
+
+/** A Checkout session that ended before payment. Not a shopper-facing label. */
+export type AbandonedCheckoutStatus = "expired";
+
+export const EXPIRED_CHECKOUT_STATUS: AbandonedCheckoutStatus = "expired";
 
 export type StoreOrder = {
   id: string;
@@ -882,9 +889,9 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
   const taxPlace = quoteFloridaSalesTax({
     region: ship.region,
     postal: ship.postal,
-    county: ship.county,
     unitCents: 0,
     qty: 1,
+    county: ship.county,
   });
   if ("error" in taxPlace) return { error: taxPlace.error };
   const id = randomUUID();
@@ -994,13 +1001,30 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
       const taxed = quoteFloridaSalesTax({
         region: ship.region,
         postal: ship.postal,
-        county: ship.county,
         unitCents: page.priceCents,
         qty: orderQty,
+        county: ship.county,
       });
       const taxCents = "error" in taxed ? 0 : taxed.taxCents;
       const shipCounty = "error" in taxed ? null : taxed.county;
-      db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ? WHERE id = ?").run(taxCents, shipCounty, id);
+      const countySource = "error" in taxed || !taxed.florida ? null : taxed.countySource;
+      db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ? WHERE id = ?").run(
+        taxCents,
+        shipCounty,
+        countySource,
+        checkoutFingerprint({
+          qty: orderQty,
+          variantId,
+          name: ship.name,
+          line1: ship.line1,
+          city: ship.city,
+          region: ship.region,
+          postal: ship.postal,
+          country,
+          county: checkoutCountyKey(ship.postal, ship.county),
+        }),
+        id,
+      );
       db.exec("COMMIT");
     }
   } catch (error) {
@@ -1046,9 +1070,9 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
   const taxPlace = quoteFloridaSalesTax({
     region: ship.region,
     postal: ship.postal,
-    county: ship.county,
     unitCents: 0,
     qty: 1,
+    county: ship.county,
   });
   if ("error" in taxPlace) return { error: taxPlace.error };
   const split = quoteSplit({
@@ -1101,18 +1125,65 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
   const taxed = quoteFloridaSalesTax({
     region: ship.region,
     postal: ship.postal,
-    county: ship.county,
     unitCents: TEST_SKU_PRICE_CENTS,
     qty: 1,
+    county: ship.county,
   });
   const taxCents = "error" in taxed ? 0 : taxed.taxCents;
   const shipCounty = "error" in taxed ? null : taxed.county;
-  db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ? WHERE id = ?").run(taxCents, shipCounty, id);
+  const countySource = "error" in taxed || !taxed.florida ? null : taxed.countySource;
+  db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ? WHERE id = ?").run(
+    taxCents,
+    shipCounty,
+    countySource,
+    checkoutFingerprint({
+      qty: 1,
+      variantId: null,
+      name: ship.name,
+      line1: ship.line1,
+      city: ship.city,
+      region: ship.region,
+      postal: ship.postal,
+      country,
+      county: checkoutCountyKey(ship.postal, ship.county),
+    }),
+    id,
+  );
   return {
     order: getOrder(id)!,
     receiptToken,
     listing: { title: TEST_SKU_TITLE, priceCents: TEST_SKU_PRICE_CENTS, productId: TEST_SKU_ID },
   };
+}
+
+export function findRecentPendingCheckout(email: string, productId: string, fingerprint: string, now = Date.now()) {
+  const row = getDb()
+    .prepare(
+      `SELECT id, status, created_at, stripe_session_id FROM orders
+       WHERE email = ? AND product_id = ? AND status = 'pending'
+         AND stripe_session_id IS NOT NULL
+         AND checkout_fingerprint = ?
+         AND created_at >= ?
+       ORDER BY created_at DESC
+       LIMIT 1`,
+    )
+    .get(email.trim().toLowerCase(), productId, fingerprint, now - CHECKOUT_REUSE_MS) as
+    | { id: string; status: string; created_at: number; stripe_session_id: string | null }
+    | undefined;
+  if (!row) return null;
+  return {
+    id: row.id,
+    status: row.status,
+    createdAt: row.created_at,
+    stripeSessionId: row.stripe_session_id,
+  };
+}
+
+export function expirePendingCheckout(orderId: string) {
+  const updated = getDb()
+    .prepare("UPDATE orders SET status = ? WHERE id = ? AND status = 'pending'")
+    .run(EXPIRED_CHECKOUT_STATUS, orderId);
+  return changed(updated) === 1;
 }
 
 export function attachStripeSession(orderId: string, sessionId: string) {
@@ -1173,7 +1244,7 @@ export function markShipped(
   }
   const order = getOrder(orderId);
   if (!order) return { error: "That order is not on file." as const };
-  if (order.status === "pending") return { error: "This order is not paid." as const };
+  if (isUnpaidStatus(order.status)) return { error: "This order is not paid." as const };
   if (isBlockedTestOrder(order.number) || order.status === "test") {
     return { error: "This test order must not be placed with a supplier." as const };
   }

@@ -25,7 +25,8 @@
  * SUWANNEE_2026-07-01.csv, TAYLOR_2026-07-01.csv, UNION_2026-07-01.csv,
  * VOLUSIA_2026-07-01.csv, WAKULLA_2026-07-01.csv, WALTON_2026-07-01.csv,
  * WASHINGTON_2026-07-01.csv.
- * Each value is the COUNTY field. A ZIP listed under more than one county is not assigned; the shopper picks.
+ * Each value is the COUNTY field. A ZIP listed under more than one county is not guessed:
+ * same surtax uses that shared rate; different surtax waits for the shopper's county.
  * DOR data errors dropped while building this table. The ZIP is outside the USPS Florida range 320–349:
  * 21559 CALHOUN (Maryland), 23442 JACKSON (Virginia), 35950 ST LUCIE (Alabama), 37957 ST LUCIE (Tennessee).
  */

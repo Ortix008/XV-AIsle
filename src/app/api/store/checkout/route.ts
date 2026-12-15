@@ -6,15 +6,18 @@ import { settleCheckoutSession } from "@/lib/server/ledger";
 import { orderSummary } from "@/lib/server/order-summary";
 import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
-import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
+import { checkoutFingerprint, reusableCheckoutUrl } from "@/lib/checkout-reuse";
+import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, findRecentPendingCheckout, getListing, orderByStripeSession } from "@/lib/server/store";
 import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
-import { floridaTaxLabel } from "@/lib/florida-tax";
+import { checkoutCountyKey, floridaTaxLabel } from "@/lib/florida-tax";
+import { isUnpaidStatus } from "@/lib/order-status";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperCheckoutRefused } from "@/lib/shop-buying";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
-import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, normalizeCountry, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import { normalizeUsShipPlace } from "@/lib/us-region";
 import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
 const PREVIEW_SESSION = /^cs_preview_[a-z0-9_]{1,80}$/;
@@ -36,7 +39,7 @@ function paidBody(order: NonNullable<ReturnType<typeof orderByStripeSession>>) {
 function paidOnFile(sessionId: string) {
   if (PREVIEW_SESSION.test(sessionId) && !demoSeedEnabled()) return null;
   const order = orderByStripeSession(sessionId);
-  if (!order || order.status === "pending" || order.status === "test") return null;
+  if (!order || isUnpaidStatus(order.status) || order.status === "test") return null;
   return order;
 }
 
@@ -140,7 +143,6 @@ async function readCheckoutBody(request: Request): Promise<{ body: CheckoutBody 
         region: text("region"),
         postal: text("postal"),
         country: text("country"),
-        county: text("county"),
         token: text("token"),
       },
     };
@@ -199,6 +201,33 @@ export async function POST(request: Request) {
     country: body.country ?? "US",
     county: body.county,
   };
+  const place = normalizeUsShipPlace(ship.city, ship.region, ship.postal);
+  const fingerprint = checkoutFingerprint({
+    qty: body.qty ?? 1,
+    variantId: typeof body.variantId === "string" ? body.variantId : null,
+    name: ship.name,
+    line1: ship.line1,
+    city: place.city,
+    region: place.region,
+    postal: ship.postal,
+    country: normalizeCountry(ship.country.trim() || "US"),
+    county: checkoutCountyKey(ship.postal, ship.county),
+  });
+  if (body.email && productId) {
+    const prior = findRecentPendingCheckout(body.email, productId, fingerprint);
+    if (prior?.stripeSessionId) {
+      try {
+        const open = await retrieveCheckoutSession(prior.stripeSessionId);
+        const again = reusableCheckoutUrl(prior, open, Date.now());
+        if (again) {
+          if (form) return Response.redirect(again, 303);
+          return Response.json({ url: again });
+        }
+      } catch (error) {
+        console.error("checkout reuse lookup failed", error instanceof Error ? error.message : "lookup");
+      }
+    }
+  }
   if (testSku && !shopperCardCharge()) {
     console.error("Card checkout refused because card payment is not available.");
     return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);
