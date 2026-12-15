@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { homeJsonLd, homeMetadata } from "@/lib/page-seo";
 import { JoinScreen } from "@/components/home-screen";
 import { MissionValues } from "@/components/mission-values";
 import { PreloadImage } from "@/components/preload-image";
@@ -10,6 +11,10 @@ import { homepageNightSlugs, showHomeAisles, showHomeBuying } from "@/lib/home-a
 import { publicGridListings } from "@/lib/server/shop-catalog";
 import { viewerIsOperator } from "@/lib/server/require-operator";
 import { stripeTestMode } from "@/lib/server/stripe";
+
+export function generateMetadata() {
+  return homeMetadata();
+}
 
 const HERO_POSTER = "/brand/hero-aisle-pedestals-1280.avif";
 const HERO_DESK_AVIF =
@@ -24,8 +29,12 @@ export default async function Page() {
   const operator = await viewerIsOperator();
   const listings = publicGridListings() as ShopCard[];
   const nightsOn = showHomeAisles();
+  const jsonLd = homeJsonLd().map((block) => JSON.stringify(block).replace(/</g, "\\u003c"));
   return (
     <>
+      {jsonLd.map((block) => (
+        <script key={block.slice(0, 48)} type="application/ld+json" dangerouslySetInnerHTML={{ __html: block }} />
+      ))}
       <PreloadImage
         href="/brand/hero-band-640.avif"
         imageSrcSet={HERO_BAND_AVIF}

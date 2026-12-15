@@ -432,6 +432,13 @@ export function andersonPublicBlob(sku: AndersonSku) {
   return [sku.name, sku.hook, ...sku.benefits, sku.specs, sku.safety ?? "", sku.image.alt].join("\n");
 }
 
+/** Contiguous US states. AK, HI, DC and territories stay out of the shipping region. */
+export const LOWER_48_REGIONS = [
+  "AL", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "ID", "IL", "IN", "IA", "KS", "KY", "LA",
+  "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND",
+  "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+] as const;
+
 export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn = false, buyable = false) {
   const product: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -444,13 +451,31 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
     brand: { "@type": "Brand", name: sku.manufacturedWood ? "Anderson" : "Anderson Teak" },
   };
   if (!pricesOn) return product;
+  const pageUrl = `${origin}${andersonProductPath(sku.sku)}`;
   product.offers = {
     "@type": "Offer",
-    url: `${origin}${andersonProductPath(sku.sku)}`,
+    url: pageUrl,
     priceCurrency: "USD",
     price: (sku.mapCents / 100).toFixed(2),
     availability: buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     seller: { "@type": "Organization", name: "XV-AIsle" },
+    shippingDetails: {
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "USD" },
+      shippingDestination: {
+        "@type": "DefinedRegion",
+        addressCountry: "US",
+        addressRegion: [...LOWER_48_REGIONS],
+      },
+    },
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "US",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 14,
+      returnMethod: "https://schema.org/ReturnByMail",
+      returnFees: "https://schema.org/ReturnShippingFees",
+    },
   };
   return product;
 }
