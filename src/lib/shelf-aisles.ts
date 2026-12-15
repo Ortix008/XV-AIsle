@@ -90,6 +90,7 @@ function cardFor(slug: string): ShelfAisleCard {
       href: "/aisles/anderson-teak",
       name: ANDERSON_BAND_HEADING,
       intro: ANDERSON_BAND_INTRO,
+      art: aisleCardArt("anderson-teak"),
     };
   }
   if (slug === "home-and-gifts") {

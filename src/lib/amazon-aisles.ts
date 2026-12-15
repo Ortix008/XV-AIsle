@@ -462,6 +462,7 @@ export const AISLE_CARD_ALT = {
     "Wooden chessboard with pieces, dice, a cup of paintbrushes, small unlabeled paint pots, and a partly built wooden model kit with loose parts on a dark wood table",
   "home-and-gifts":
     "Two wrapped gifts with emerald satin ribbon, a lit amber candle, a stoneware bud vase with eucalyptus and a folded knit throw on a dark wood table under an emerald glow",
+  "anderson-teak": "Anderson Teak Amalfi side table in warm natural teak",
   "tickets-and-events":
     "Canvas day pack, an unfolded trail map with an open brass compass, and a pair of binoculars on a dark wood table under an emerald glow",
 } as const;

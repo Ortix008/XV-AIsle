@@ -62,6 +62,33 @@ describe("shelf aisles", () => {
     );
   });
 
+  it("loads the approved teak card art first and leaves Home & Gifts lazy", () => {
+    const [teak, gifts] = shelfAisleCards();
+    assert.equal(teak?.href, "/aisles/anderson-teak");
+    assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak");
+    assert.equal(teak?.art?.src, "/art/aisle-card-anderson-teak.webp");
+    assert.equal(teak?.art?.srcSet, "/art/aisle-card-anderson-teak-390.webp 390w, /art/aisle-card-anderson-teak.webp 800w");
+    assert.equal(teak?.art?.avifSrcSet, "/art/aisle-card-anderson-teak-390.avif 390w");
+    for (const file of [
+      "public/art/aisle-card-anderson-teak.webp",
+      "public/art/aisle-card-anderson-teak-390.webp",
+      "public/art/aisle-card-anderson-teak-390.avif",
+    ]) {
+      assert.equal(existsSync(file), true, file);
+    }
+    const html = renderToStaticMarkup(createElement(AislesPage));
+    const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
+    const teakImg = imgs.find((tag) => tag.includes("/art/aisle-card-anderson-teak.webp"));
+    const giftsImg = imgs.find((tag) => tag.includes("aisle-card-home-and-gifts"));
+    assert.ok(teakImg);
+    assert.match(teakImg, /loading="eager"/);
+    assert.match(teakImg, /fetchpriority="high"/i);
+    assert.equal(gifts?.href, "/shop?aisle=home-and-gifts");
+    assert.ok(giftsImg);
+    assert.match(giftsImg, /loading="lazy"/);
+    assert.doesNotMatch(giftsImg, /fetchpriority/i);
+  });
+
   it("points every card at a page that is not a 404", () => {
     for (const card of shelfAisleCards()) {
       if (card.href === "/shop?aisle=home-and-gifts") {
