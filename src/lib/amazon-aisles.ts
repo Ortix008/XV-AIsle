@@ -574,6 +574,23 @@ export function aisleIndexJsonLd(aisles: readonly AmazonAisle[] = AMAZON_AISLES)
   };
 }
 
+/** Index JSON-LD for the shared shelf cards, in card order. */
+export function aisleCardIndexJsonLd(cards: readonly { href: string; name: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: AISLE_INDEX_COPY.heading,
+    itemListElement: cards.map((card, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: {
+        name: card.name,
+        url: `${AMAZON_SITE_ORIGIN}${card.href}`,
+      },
+    })),
+  };
+}
+
 export function aisleProductJsonLd(aisle: AmazonAisle) {
   return {
     "@context": "https://schema.org",
