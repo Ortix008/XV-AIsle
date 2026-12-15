@@ -182,6 +182,7 @@ export type StoreCheckoutInput = {
   usShippingOnly?: boolean;
   /** Address already checked on our form. Stripe does not collect another one. */
   taxLine?: { name: string; amountCents: number };
+  sku?: string;
   prefilledShipping?: {
     name: string;
     line1: string;
@@ -219,6 +220,11 @@ export function buildStoreCheckoutBody(input: StoreCheckoutInput, now = Date.now
   body.set("line_items[0][price_data][currency]", "usd");
   body.set("line_items[0][price_data][unit_amount]", String(input.amountCents));
   body.set("line_items[0][price_data][product_data][name]", input.name);
+  if (input.sku) {
+    body.set("metadata[sku]", input.sku);
+    body.set("line_items[0][price_data][product_data][description]", input.sku);
+    body.set("payment_intent_data[metadata][sku]", input.sku);
+  }
   if (input.taxLine && input.taxLine.amountCents > 0) {
     body.set("line_items[1][quantity]", "1");
     body.set("line_items[1][price_data][currency]", "usd");

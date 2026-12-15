@@ -13,6 +13,7 @@ import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
 import { sitemapPagePaths } from "@/lib/sitemap-paths";
 import { andersonShopHiddenFromIndex } from "@/lib/server/anderson-window";
+import { isTestSkuId } from "@/lib/test-sku";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export function sitemapListsProduct(listing: {
   image?: string | null;
   kind?: string | null;
 }) {
+  if (isTestSkuId(listing.productId)) return false;
   if (andersonShopHiddenFromIndex(listing.productId)) return false;
   if (isQaCheckoutListing(listing)) return false;
   if (!visibleOnShop(listing)) return false;
