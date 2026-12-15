@@ -8,9 +8,16 @@ export const SITEMAP_PATHS = [
   "/shop/privacy",
   "/shop/terms",
   "/accessibility",
-  "/sign-in",
-  "/sign-up",
 ];
+
+/** W3C date for every sitemap URL. One content date, not a per-request clock. */
+export const SITEMAP_LASTMOD = "2026-12-15";
+
+export const SITEMAP_EXCLUDED = ["/sign-in", "/sign-up", "/shop?aisle=home-and-gifts"] as const;
+
+export function sitemapEntry(url: string) {
+  return { url, lastModified: SITEMAP_LASTMOD };
+}
 
 /** Bare /shop is only a useful sitemap URL when the public catalog has at least one listing. */
 export function sitemapIncludesShop(listings: { length: number }): boolean {

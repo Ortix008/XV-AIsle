@@ -7,6 +7,7 @@ import { ShopFrame } from "@/components/shop-frame";
 import { ticketsAisleListed } from "@/config/affiliates";
 import { requestTraffic } from "@/lib/agent-request";
 import { AMAZON_AISLES, liveAisleBySlug, liveAisles } from "@/lib/amazon-aisles";
+import { aisleSeo, canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
 export function generateStaticParams() {
   return liveAisles().map((aisle) => ({ slug: aisle.slug }));
@@ -21,10 +22,12 @@ export async function generateMetadata({
   const tickets = slug === "tickets-and-events" ? AMAZON_AISLES.find((row) => row.slug === slug) : undefined;
   const aisle = liveAisleBySlug(slug) ?? (tickets && ticketsAisleListed(tickets.items.length) ? tickets : undefined);
   if (!aisle) return {};
-  return {
-    title: `${aisle.name} · XV-AIsle`,
-    description: aisle.intro || undefined,
-  };
+  const seo = aisleSeo(aisle.slug);
+  const description = seo?.description || aisle.intro || "";
+  const title = seo?.title ?? `${aisle.name} · XV-AIsle`;
+  const canonical = canonicalUrl(`/aisles/${aisle.slug}`);
+  if (!description) return { title, alternates: { canonical } };
+  return describedMetadata(description, title, canonical);
 }
 
 export default async function AislePage({ params }: { params: Promise<{ slug: string }> }) {

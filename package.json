@@ -14,6 +14,7 @@
     "modalyst:import": "tsx scripts/import-modalyst.ts",
     "stock:caps": "tsx scripts/apply-stock-caps.ts",
     "stock:caps:rollback": "tsx scripts/rollback-stock-caps.ts",
+    "indexnow": "tsx scripts/indexnow-submit.ts",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-4317}",
     "lint": "eslint",

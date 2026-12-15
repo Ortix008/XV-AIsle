@@ -14,12 +14,14 @@ import { homeGiftsListed, shopStallTabs } from "@/lib/home-aisles";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
 import type { Traffic } from "@/lib/agent-traffic";
+import { canonicalUrl } from "@/lib/page-seo";
 import { publicGridListings } from "@/lib/server/shop-catalog";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: { absolute: "Shop | XV-AIsle" },
+  alternates: { canonical: canonicalUrl("/shop") },
 };
 
 const SHOP_LEDE =

@@ -40,6 +40,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ["127.0.0.1"],
   serverExternalPackages: ["node:sqlite"],
+  async rewrites() {
+    return [{ source: "/:key.txt", destination: "/api/indexnow-key?key=:key" }];
+  },
   async redirects() {
     return [
       { source: "/contact", destination: "/shop/contact", statusCode: 301 },
