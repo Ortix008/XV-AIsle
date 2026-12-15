@@ -472,6 +472,9 @@ export const AISLE_TILE_SIZES = "(max-width: 639px) 50vw, (max-width: 1023px) 33
 export function aisleCardArt(slug: string): AisleArt | undefined {
   const alt = AISLE_CARD_ALT[slug as keyof typeof AISLE_CARD_ALT];
   if (!alt) return undefined;
+  if (slug === "anderson-teak") {
+    return { src: "/anderson/DS-3026-800.webp", alt };
+  }
   const base = `/art/aisle-card-${slug}`;
   const query = slug === "home-and-gifts" ? "?v=2" : "";
   const src = `${base}.webp${query}`;
