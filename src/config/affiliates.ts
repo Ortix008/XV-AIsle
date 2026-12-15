@@ -20,9 +20,10 @@ export const PARTNER_CARD_NAME = {
   viator: "Viator",
   getyourguide: "GetYourGuide",
   zazzle: "Zazzle",
+  amazon: "Amazon",
 } as const;
 
-export type AffiliateNetwork = "bookshop" | "viator" | "getyourguide" | "zazzle";
+export type AffiliateNetwork = "bookshop" | "viator" | "getyourguide" | "zazzle" | "amazon";
 
 export type AffiliateSpot = "books" | "experiences" | "gifts";
 

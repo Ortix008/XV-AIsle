@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AffiliateLink } from "@/components/affiliate-link";
 import {
   AFFILIATE_OFFERS,
@@ -15,17 +16,20 @@ export function AffiliateSpot({
   item,
   offers = AFFILIATE_OFFERS,
   traffic = null,
+  trailing = null,
 }: {
   spot: AffiliateSpot;
   item?: AffiliateItem | null;
   offers?: readonly AffiliateOffer[];
   traffic?: Traffic | null;
+  /** Extra card in the same list, such as the Prime Video block. */
+  trailing?: ReactNode;
 }) {
   const shown = visibleAffiliateOffers(spot, item, offers).filter((offer) => {
     if (spot !== "experiences") return true;
     return visibleAffiliatePicks(offer.picks).length > 0;
   });
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !trailing) return null;
   return (
     <section className={`partner-spot partner-spot-${spot}`}>
       <h2 className="partner-spot-heading">{AFFILIATE_SPOT_HEADING[spot]}</h2>
@@ -68,6 +72,7 @@ export function AffiliateSpot({
             </li>
           ));
         })}
+        {trailing}
       </ul>
     </section>
   );
