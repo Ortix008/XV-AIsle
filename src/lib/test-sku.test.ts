@@ -219,6 +219,8 @@ test("the hidden page is a plain 404 without a matching token and has noindex wi
     assert.match(html, />Buy</);
     assert.match(html, new RegExp(TEST_SKU_TITLE));
     assert.match(html, /class="product-field"/);
+    assert.equal(html.includes('action="/api/store/checkout"'), false);
+    assert.equal(html.includes("Opening checkout"), false);
     const pageMeta = testSkuPageMetadata();
     assert.equal(
       pageMeta.robots && typeof pageMeta.robots === "object" && "index" in pageMeta.robots && pageMeta.robots.index,
@@ -281,6 +283,8 @@ test("a test SKU order is $1 with Florida tax, skips the retail minimum, and nev
     assert.equal("error" in tax, false);
     if ("error" in tax) return;
     assert.equal(created.order.taxCents, tax.taxCents);
+    const source = getDb().prepare("SELECT county_source FROM orders WHERE id = ?").get(created.order.id) as { county_source: string };
+    assert.equal(source.county_source, "zip-single");
     assert.equal(tax.taxCents > 0, true);
     assert.match(created.order.supplierDetail ?? "", /XV-TEST-1/);
     const charged = orderChargeCents(created.order.amountCents, created.order.taxCents ?? 0);
@@ -330,4 +334,46 @@ test("a test SKU order is $1 with Florida tax, skips the retail minimum, and nev
     restore("SUPPLIER_API_URL", previousSupplierUrl);
     restore("SUPPLIER_API_KEY", previousSupplierKey);
   }
+});
+
+test("the test page checkout reads JSON and a plain 429", async () => {
+  const { readCheckoutReply } = await import("../components/test-sku-buy");
+  const ok = readCheckoutReply(200, JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_a" }));
+  assert.deepEqual(ok, { url: "https://checkout.stripe.com/c/pay/cs_test_a" });
+  const refused = readCheckoutReply(400, JSON.stringify({ error: "Add the postal code." }));
+  assert.deepEqual(refused, { error: "Add the postal code." });
+  const limited = readCheckoutReply(429, "Too many checkout tries. Wait a few minutes.");
+  assert.deepEqual(limited, { error: "Too many checkout tries. Wait a few minutes." });
+  const down = readCheckoutReply(502, "");
+  assert.deepEqual(down, { error: "Checkout didn't open. Take a quick look at the form and try again." });
+  const odd = readCheckoutReply(200, JSON.stringify({ url: "https://example.com/pay" }));
+  assert.equal("error" in odd, true);
+});
+
+test("an open checkout from the last 10 minutes is reused for the same email and product", async () => {
+  const { CHECKOUT_REUSE_MS, reusableCheckoutUrl } = await import("./checkout-reuse");
+  const { findRecentPendingCheckout, attachStripeSession } = await import("./server/store");
+  const { getDb } = await import("./server/db");
+  const now = Date.now();
+  const session = { url: "https://checkout.stripe.com/c/pay/cs_test_reuse", status: "open", expires_at: Math.floor(now / 1000) + 600 };
+  const fresh = { status: "pending", createdAt: now - 60_000, stripeSessionId: "cs_test_reuse" };
+  assert.equal(reusableCheckoutUrl(fresh, session, now), session.url);
+  assert.equal(reusableCheckoutUrl({ ...fresh, createdAt: now - CHECKOUT_REUSE_MS - 1 }, session, now), null);
+  assert.equal(reusableCheckoutUrl(fresh, { ...session, status: "complete" }, now), null);
+  assert.equal(reusableCheckoutUrl(fresh, { ...session, expires_at: Math.floor(now / 1000) - 1 }, now), null);
+  const id = "order-reuse-test";
+  getDb()
+    .prepare(
+      `INSERT INTO orders (
+         id, number, product_id, account_id, customer_name, email, qty, amount_cents,
+         ship_line1, ship_city, ship_region, ship_postal, ship_country, status, created_at
+       ) VALUES (?, 'XV-REUSE', ?, 'acct', 'A', 'buyer@example.com', 1, 100, '100 Example Street', 'Miami', 'FL', '33101', 'US', 'pending', ?)`,
+    )
+    .run(id, TEST_SKU_ID, now - 60_000);
+  assert.equal(findRecentPendingCheckout("Buyer@Example.com", TEST_SKU_ID, now), null);
+  attachStripeSession(id, "cs_test_reuse");
+  const found = findRecentPendingCheckout("buyer@example.com", TEST_SKU_ID, now);
+  assert.equal(found?.stripeSessionId, "cs_test_reuse");
+  assert.equal(found ? reusableCheckoutUrl(found, session, now) : null, session.url);
+  assert.equal(findRecentPendingCheckout("buyer@example.com", "KC-033", now), null);
 });

@@ -6,7 +6,8 @@ import { settleCheckoutSession } from "@/lib/server/ledger";
 import { orderSummary } from "@/lib/server/order-summary";
 import { buyerOrder } from "@/lib/server/order-view";
 import { demoSeedEnabled } from "@/lib/server/starter-shelf";
-import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, getListing, orderByStripeSession } from "@/lib/server/store";
+import { reusableCheckoutUrl } from "@/lib/checkout-reuse";
+import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, findRecentPendingCheckout, getListing, orderByStripeSession } from "@/lib/server/store";
 import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
 import { floridaTaxLabel } from "@/lib/florida-tax";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
@@ -102,7 +103,6 @@ type CheckoutBody = {
   region?: string;
   postal?: string;
   country?: string;
-  county?: string;
   token?: string;
 };
 
@@ -140,7 +140,6 @@ async function readCheckoutBody(request: Request): Promise<{ body: CheckoutBody 
         region: text("region"),
         postal: text("postal"),
         country: text("country"),
-        county: text("county"),
         token: text("token"),
       },
     };
@@ -197,8 +196,22 @@ export async function POST(request: Request) {
     region: body.region ?? "",
     postal: body.postal ?? "",
     country: body.country ?? "US",
-    county: body.county,
   };
+  if (body.email && productId) {
+    const prior = findRecentPendingCheckout(body.email, productId);
+    if (prior?.stripeSessionId) {
+      try {
+        const open = await retrieveCheckoutSession(prior.stripeSessionId);
+        const again = reusableCheckoutUrl(prior, open, Date.now());
+        if (again) {
+          if (form) return Response.redirect(again, 303);
+          return Response.json({ url: again });
+        }
+      } catch (error) {
+        console.error("checkout reuse lookup failed", error instanceof Error ? error.message : "lookup");
+      }
+    }
+  }
   if (testSku && !shopperCardCharge()) {
     console.error("Card checkout refused because card payment is not available.");
     return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);

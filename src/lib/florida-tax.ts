@@ -1,4 +1,5 @@
 import { FLORIDA_ZIP_COUNTIES } from "./florida-zips";
+import { FLORIDA_ZIP_PREDOMINANT } from "./florida-zip-predominant";
 
 /**
  * Discretionary sales surtax for calendar year 2026.
@@ -184,10 +185,20 @@ export function floridaSalesTaxCents(unitCents: number, qty: number, surtaxTenth
   return roundFloridaTaxCents(floridaTaxMicro(unitCents, qty, surtaxTenths));
 }
 
+export type CountySource = "zip-single" | "zip-predominant";
+
 export type FloridaTaxQuote =
   | { florida: false; taxCents: 0; county: null; label: null }
-  | { florida: true; taxCents: number; county: string; label: string }
+  | { florida: true; taxCents: number; county: string; countySource: CountySource; label: string }
   | { error: string };
+
+/** A shopper county is ignored. Kept so a missing predominant row still fails closed. */
+function countyFromZip(zip: string, listed: readonly string[]): { county: string; countySource: CountySource } | { error: string } {
+  if (listed.length === 1) return { county: listed[0] ?? "", countySource: "zip-single" };
+  const predominant = FLORIDA_ZIP_PREDOMINANT[zip];
+  if (predominant && listed.includes(predominant)) return { county: predominant, countySource: "zip-predominant" };
+  return { error: "Add the county." };
+}
 
 export function quoteFloridaSalesTax(input: {
   region: string;
@@ -196,22 +207,24 @@ export function quoteFloridaSalesTax(input: {
   unitCents: number;
   qty: number;
 }): FloridaTaxQuote {
+  void input.county;
   const zip = floridaZip5(input.postal);
   const listed = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
   const zipIsFlorida = Boolean(zip && isFloridaZipRange(zip));
   const stateIsFlorida = isFloridaRegion(input.region);
   if (zipIsFlorida !== stateIsFlorida) return { error: FLORIDA_STATE_ZIP_MISMATCH };
   if (!zipIsFlorida || !zip) return { florida: false, taxCents: 0, county: null, label: null };
-  const counties = listed && listed.length > 0 ? listed : Object.keys(FLORIDA_SURTAX_TENTHS);
-  let county = counties[0] ?? "";
-  if (counties.length > 1) {
-    const picked = (input.county ?? "").trim().toUpperCase();
-    const match = counties.find((item) => item === picked);
-    if (!match) return { error: "Add the county." };
-    county = match;
-  }
-  const surtax = FLORIDA_SURTAX_TENTHS[county];
+  if (!listed || listed.length === 0) return { error: FLORIDA_STATE_ZIP_MISMATCH };
+  const resolved = countyFromZip(zip, listed);
+  if ("error" in resolved) return resolved;
+  const surtax = FLORIDA_SURTAX_TENTHS[resolved.county];
   if (surtax === undefined) return { error: FLORIDA_STATE_ZIP_MISMATCH };
   const taxCents = floridaSalesTaxCents(input.unitCents, input.qty, surtax);
-  return { florida: true, taxCents, county, label: floridaTaxLabel(county) };
+  return {
+    florida: true,
+    taxCents,
+    county: resolved.county,
+    countySource: resolved.countySource,
+    label: floridaTaxLabel(resolved.county),
+  };
 }
