@@ -20,11 +20,10 @@ export const PARTNER_CARD_NAME = {
   viator: "Viator",
   getyourguide: "GetYourGuide",
   zazzle: "Zazzle",
-  amazon: "Amazon",
   cj: "CJ",
 } as const;
 
-export type AffiliateNetwork = "bookshop" | "viator" | "getyourguide" | "zazzle" | "amazon" | "cj";
+export type AffiliateNetwork = "bookshop" | "viator" | "getyourguide" | "zazzle" | "cj";
 
 /** CJ cards mounted on one aisle each. The card name is the partner, not the network label. */
 export const CJ_AISLE_CARDS = {
