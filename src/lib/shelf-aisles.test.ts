@@ -66,23 +66,23 @@ describe("shelf aisles", () => {
     const [teak, gifts] = shelfAisleCards();
     assert.equal(teak?.href, "/aisles/anderson-teak");
     assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak");
-    assert.equal(teak?.art?.src, "/art/aisle-card-anderson-teak.webp");
-    assert.equal(teak?.art?.srcSet, "/art/aisle-card-anderson-teak-390.webp 390w, /art/aisle-card-anderson-teak.webp 800w");
-    assert.equal(teak?.art?.avifSrcSet, "/art/aisle-card-anderson-teak-390.avif 390w");
+    assert.equal(teak?.art?.src, "/anderson/DS-3026-800.webp");
+    assert.equal(teak?.art?.srcSet, undefined);
+    assert.equal(existsSync("public/anderson/DS-3026-800.webp"), true);
     for (const file of [
       "public/art/aisle-card-anderson-teak.webp",
       "public/art/aisle-card-anderson-teak-390.webp",
       "public/art/aisle-card-anderson-teak-390.avif",
     ]) {
-      assert.equal(existsSync(file), true, file);
+      assert.equal(existsSync(file), false, file);
     }
     const html = renderToStaticMarkup(createElement(AislesPage));
     const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
-    const teakImg = imgs.find((tag) => tag.includes("/art/aisle-card-anderson-teak.webp"));
+    const teakImg = imgs.find((tag) => tag.includes("/anderson/DS-3026-800.webp"));
     const giftsImg = imgs.find((tag) => tag.includes("aisle-card-home-and-gifts"));
     assert.ok(teakImg);
     assert.match(teakImg, /loading="eager"/);
-    assert.match(teakImg, /fetchpriority="high"/i);
+    assert.equal(html.includes("aisle-card-anderson-teak"), false);
     assert.equal(gifts?.href, "/shop?aisle=home-and-gifts");
     assert.ok(giftsImg);
     assert.match(giftsImg, /loading="lazy"/);
