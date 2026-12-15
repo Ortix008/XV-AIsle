@@ -19,7 +19,7 @@ import {
   GUIDE_CHECKED,
   GUIDE_FALLBACK,
   GUIDE_QUESTIONS,
-  GUIDE_RETURNS_TAIL,
+  guideReturnsLine,
   GUIDE_UNKNOWN,
   HOLIDAY_GUIDE_PICKS,
   HOLIDAY_PICKS_HEADING,
@@ -31,6 +31,7 @@ import {
   AISLE_PAGES_NOTICE,
   KITCHEN_GUIDE_PICKS,
   KITCHEN_PICKS_HEADING,
+  visibleGuidePicks,
   LINK_UNAVAILABLE,
   PAID_DISCLOSURE,
   ZAZZLE_BUTTON,
@@ -88,7 +89,7 @@ export function VerdictCard({ pick }: { pick: GuidePick }) {
           {LINK_UNAVAILABLE}
         </p>
       ) : (
-        <a className="ap-partner" href={pick.href} target="_blank" rel="sponsored noopener noreferrer">
+        <a className="ap-partner" href={pick.href} target="_blank" rel="sponsored nofollow noopener noreferrer">
           {label}
           <img src="/aisle-pages/icon-external.svg" alt="" width={16} height={16} />
         </a>
@@ -116,9 +117,7 @@ export function VerdictCard({ pick }: { pick: GuidePick }) {
         </div>
         <div>
           <dt>Returns</dt>
-          <dd>
-            {pick.returns} {GUIDE_RETURNS_TAIL}
-          </dd>
+          <dd>{guideReturnsLine(pick)}</dd>
         </div>
       </dl>
     </article>
@@ -215,8 +214,10 @@ export function TeakBand({ skus, headingId }: { skus: readonly AndersonSku[]; he
 }
 
 export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
-  const picks = slug === "kitchen" ? KITCHEN_GUIDE_PICKS : HOLIDAY_GUIDE_PICKS;
+  const source = slug === "kitchen" ? KITCHEN_GUIDE_PICKS : HOLIDAY_GUIDE_PICKS;
+  const picks = visibleGuidePicks(source);
   const heading = slug === "kitchen" ? KITCHEN_PICKS_HEADING : HOLIDAY_PICKS_HEADING;
+  const ownTeak = slug === "kitchen" ? <TeakBand skus={kitchenAndersonSkus()} headingId="kitchen-teak" /> : null;
   return (
     <article className="ap-page ap-shell">
       <section className="ap-intro">
@@ -255,6 +256,7 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
         <h2>{heading}</h2>
         <p>{AMAZON_PAGE_NOTICE}</p>
       </div>
+      {ownTeak}
       {picks.length === 0 ? (
         <p className="ap-empty">
           {EMPTY_AISLE} <Link href={HOW_WE_JUDGE_PATH}>{HOW_WE_JUDGE_LABEL}</Link>
@@ -268,7 +270,6 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
           ))}
         </ul>
       )}
-      {slug === "kitchen" ? <TeakBand skus={kitchenAndersonSkus()} headingId="kitchen-teak" /> : null}
     </article>
   );
 }

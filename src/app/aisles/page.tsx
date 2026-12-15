@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { AisleIndex } from "@/components/amazon-aisles";
 import { PreloadImage } from "@/components/preload-image";
 import { ShopFrame } from "@/components/shop-frame";
-import { experiencesSpotHasLinks } from "@/config/affiliates";
-import { AISLE_INDEX_COPY, AISLE_TILE_SIZES, AMAZON_AISLES, aisleCardArt } from "@/lib/amazon-aisles";
-import { homeGiftsListed } from "@/lib/home-aisles";
-import { nightWorldBySlug } from "@/lib/night-worlds";
-import { publicGridListings } from "@/lib/server/shop-catalog";
+import { AISLE_INDEX_COPY, AISLE_TILE_SIZES } from "@/lib/amazon-aisles";
+import { shelfAisleCards } from "@/lib/shelf-aisles";
 
 export const metadata: Metadata = {
   title: AISLE_INDEX_COPY.title,
@@ -14,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default function AislesPage() {
-  const gifts = homeGiftsListed(publicGridListings()) ? nightWorldBySlug("home-and-gifts") : undefined;
-  const firstArt = gifts ? aisleCardArt("home-and-gifts") : undefined;
+  const cards = shelfAisleCards();
+  const firstArt = cards.find((card) => card.art)?.art;
   const preloadHref = firstArt?.avifSrcSet?.split(" ")[0];
   return (
     <ShopFrame showStorePayLine={false} showBrandBlock={false}>
@@ -27,15 +24,7 @@ export default function AislesPage() {
           type="image/avif"
         />
       ) : null}
-      <AisleIndex
-        aisles={AMAZON_AISLES}
-        includeTickets={experiencesSpotHasLinks() || (AMAZON_AISLES.find((aisle) => aisle.slug === "tickets-and-events")?.items.length ?? 0) > 0}
-        extras={
-          gifts
-            ? [{ href: "/shop?aisle=home-and-gifts", name: gifts.title, intro: gifts.story, art: aisleCardArt("home-and-gifts") }]
-            : []
-        }
-      />
+      <AisleIndex cards={cards} />
     </ShopFrame>
   );
 }
