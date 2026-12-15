@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buyerShareHref } from "../src/lib/x-share";
+import { privateMoneyLeak } from "./money-privacy";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-money-")), "market.sqlite");
 process.env.REQUIRE_SUPPLIER_CONFIRMED = "0";
@@ -29,12 +30,10 @@ const ship = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
-const PRIVATE_WORDS = ["wholesale_cost", "wholesaleCost", "supplierCostCents", "supplier_cost_cents", "8642", "7351"];
 
 function assertPrivate(label: string, text: string) {
-  for (const word of PRIVATE_WORDS) {
-    assert(!text.includes(word), `${label} contains ${word}`);
-  }
+  const leak = privateMoneyLeak(text);
+  assert(!leak, `${label} contains ${leak}`);
 }
 
 async function main() {
