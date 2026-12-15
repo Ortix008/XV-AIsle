@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -521,4 +522,58 @@ test("checkout reuses the same session and opens a new one when the order change
     if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
     else process.env.CHECKOUT_OPEN = previousCheckout;
   }
+});
+
+test("an expired checkout leaves pending orders expired and does not touch a paid order", async () => {
+  const { getDb } = await import("./server/db");
+  const { acceptStripeEvent } = await import("./server/stripe-events");
+  const { checkoutFingerprint } = await import("./checkout-reuse");
+  const { EXPIRED_CHECKOUT_STATUS, findRecentPendingCheckout } = await import("./server/store");
+  const now = Date.now();
+  const fingerprint = checkoutFingerprint({
+    qty: 1,
+    variantId: null,
+    name: "A",
+    line1: "100 Example Street",
+    city: "Miami",
+    region: "FL",
+    postal: "33101",
+    country: "US",
+  });
+  getDb()
+    .prepare(
+      `INSERT INTO orders (
+         id, number, product_id, account_id, customer_name, email, qty, amount_cents,
+         ship_line1, ship_city, ship_region, ship_postal, ship_country, status, created_at,
+         stripe_session_id, checkout_fingerprint
+       ) VALUES
+         ('ord-expire', 'XV-EXP', ?, 'acct', 'A', 'expire@example.com', 1, 100, '100 Example Street', 'Miami', 'FL', '33101', 'US', 'pending', ?, 'cs_expire', ?),
+         ('ord-paid', 'XV-PAID', ?, 'acct', 'A', 'expire@example.com', 1, 100, '100 Example Street', 'Miami', 'FL', '33101', 'US', 'paid', ?, 'cs_paid', ?)`,
+    )
+    .run(TEST_SKU_ID, now, fingerprint, TEST_SKU_ID, now, fingerprint);
+  const secret = "whsec_test_expire";
+  const send = async (id: string, orderId: string) => {
+    const raw = JSON.stringify({
+      id,
+      type: "checkout.session.expired",
+      data: { object: { id: "cs_expire", metadata: { order_id: orderId } } },
+    });
+    const stamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac("sha256", secret).update(`${stamp}.${raw}`).digest("hex");
+    return acceptStripeEvent(raw, `t=${stamp},v1=${signature}`, secret);
+  };
+  const first = await send("evt_expire_once", "ord-expire");
+  assert.equal(first.status, 200);
+  const pending = getDb().prepare("SELECT status FROM orders WHERE id = 'ord-expire'").get() as { status: string };
+  assert.equal(pending.status, EXPIRED_CHECKOUT_STATUS);
+  assert.equal(findRecentPendingCheckout("expire@example.com", TEST_SKU_ID, fingerprint, now), null);
+  const paid = await send("evt_expire_paid", "ord-paid");
+  assert.equal(paid.status, 200);
+  const paidRow = getDb().prepare("SELECT status FROM orders WHERE id = 'ord-paid'").get() as { status: string };
+  assert.equal(paidRow.status, "paid");
+  const replay = await send("evt_expire_once", "ord-expire");
+  assert.equal(replay.status, 200);
+  assert.equal((replay.body as { duplicate?: boolean }).duplicate, true);
+  const again = getDb().prepare("SELECT status FROM orders WHERE id = 'ord-expire'").get() as { status: string };
+  assert.equal(again.status, EXPIRED_CHECKOUT_STATUS);
 });

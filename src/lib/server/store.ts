@@ -77,6 +77,11 @@ export type StoreListing = {
   stockOnHand: number | null;
 };
 
+/** A Checkout session that ended before payment. Not a shopper-facing label. */
+export type AbandonedCheckoutStatus = "expired";
+
+export const EXPIRED_CHECKOUT_STATUS: AbandonedCheckoutStatus = "expired";
+
 export type StoreOrder = {
   id: string;
   number: string;
@@ -1164,6 +1169,13 @@ export function findRecentPendingCheckout(email: string, productId: string, fing
     createdAt: row.created_at,
     stripeSessionId: row.stripe_session_id,
   };
+}
+
+export function expirePendingCheckout(orderId: string) {
+  const updated = getDb()
+    .prepare("UPDATE orders SET status = ? WHERE id = ? AND status = 'pending'")
+    .run(EXPIRED_CHECKOUT_STATUS, orderId);
+  return changed(updated) === 1;
 }
 
 export function attachStripeSession(orderId: string, sessionId: string) {
