@@ -216,7 +216,8 @@ function countyFromZip(
   const rates = new Set(listed.map((county) => FLORIDA_SURTAX_TENTHS[county]));
   if (rates.size < 2) return { county: listed[0] ?? "", countySource: "zip-same-rate" };
   const picked = (posted ?? "").trim().toUpperCase();
-  if (!picked || !listed.includes(picked)) return { error: "Add the county." };
+  if (!picked) return { error: "Add the county." };
+  if (!listed.includes(picked)) return { error: "That county doesn't match this ZIP." };
   return { county: picked, countySource: "shopper-picked" };
 }
 

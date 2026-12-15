@@ -75,7 +75,7 @@ test("single, same-rate, and differing Florida ZIPs tax only from the county tha
   const missing = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1 });
   assert.deepEqual(missing, { error: "Add the county." });
   const other = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1, county: "ORANGE" });
-  assert.deepEqual(other, { error: "Add the county." });
+  assert.deepEqual(other, { error: "That county doesn't match this ZIP." });
   const johns = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1, county: "ST JOHNS" });
   const duval = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1, county: "Duval" });
   assert.ok(!("error" in johns) && johns.florida);

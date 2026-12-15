@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { CountyField } from "@/components/county-field";
 import { ProductFrame } from "@/components/product-frame";
 import { Prop65Warning } from "@/components/prop65-warning";
 import { ShareToX } from "@/components/share-to-x";
@@ -86,6 +87,8 @@ export function ProductBuy({
   paymentNote = null,
   shippingLine = null,
   payDisabled = false,
+  detailsReady = false,
+  initialPostal = "",
 }: {
   listing: ProductListing;
   returnNote: string;
@@ -104,6 +107,8 @@ export function ProductBuy({
   paymentNote?: string | null;
   shippingLine?: string | null;
   payDisabled?: boolean;
+  detailsReady?: boolean;
+  initialPostal?: string;
 }) {
   const pricesOn = showPrices;
   const formReveal = useReveal<HTMLFormElement>(1);
@@ -122,8 +127,9 @@ export function ProductBuy({
   const [line1, setLine1] = useState("");
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
-  const [postal, setPostal] = useState("");
-  const [details, setDetails] = useState(false);
+  const [postal, setPostal] = useState(initialPostal);
+  const [county, setCounty] = useState("");
+  const [details, setDetails] = useState(detailsReady);
   const nameRef = useRef<HTMLInputElement>(null);
   const check =
     listing.checkedBy && listing.checkedOn && listing.checkedNote
@@ -186,6 +192,7 @@ export function ProductBuy({
         region,
         postal,
         country: "US",
+        county,
       }),
     });
     const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
@@ -350,6 +357,7 @@ export function ProductBuy({
                 Postal code
                 <Input className="h-12" value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
               </label>
+              <CountyField postal={postal} county={county} onCounty={setCounty} />
               {error ? (
                 <p className="text-base text-late" role="alert" aria-live="assertive">
                   {error}

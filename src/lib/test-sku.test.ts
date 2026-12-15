@@ -225,10 +225,10 @@ test("the hidden page is a plain 404 without a matching token and has noindex wi
     assert.match(html, /\$1\.00/);
     const { renderToStaticMarkup: renderCounty } = await import("react-dom/server");
     const { createElement } = await import("react");
-    const { TestSkuCountyField } = await import("../components/test-sku-buy");
-    const hidden = renderCounty(createElement(TestSkuCountyField, { postal: "32801", county: "", onCounty: () => undefined }));
-    const sameRate = renderCounty(createElement(TestSkuCountyField, { postal: "32073", county: "", onCounty: () => undefined }));
-    const asked = renderCounty(createElement(TestSkuCountyField, { postal: "32258", county: "", onCounty: () => undefined }));
+    const { CountyField } = await import("../components/county-field");
+    const hidden = renderCounty(createElement(CountyField, { postal: "32801", county: "", onCounty: () => undefined }));
+    const sameRate = renderCounty(createElement(CountyField, { postal: "32073", county: "", onCounty: () => undefined }));
+    const asked = renderCounty(createElement(CountyField, { postal: "32258", county: "", onCounty: () => undefined }));
     assert.equal(hidden, "");
     assert.equal(sameRate, "");
     assert.match(asked, /County/);
