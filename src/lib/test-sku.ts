@@ -14,6 +14,17 @@ export function isTestSkuId(productId: string | null | undefined) {
   return productId === TEST_SKU_ID;
 }
 
+/** A /t path whose percent-encoding is not a token. The page must 404, not 500. */
+export function malformedTestSkuPath(pathname: string) {
+  if (pathname !== "/t" && !pathname.startsWith("/t/")) return false;
+  try {
+    decodeURIComponent(pathname);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /** Path tokens are decoded once. A broken escape is not a token. */
 export function decodeTestSkuToken(raw: string) {
   try {

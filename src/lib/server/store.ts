@@ -24,7 +24,8 @@ import { formatOrderReturn, resolveReturnAddress } from "./supplier-returns";
 import { evaluateStock, writeHold } from "./inventory";
 import { requestShipment } from "./supplier";
 import { TEAK_US_ONLY_ERROR, normalizeCountry } from "../teak-shopper-lines";
-import { floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
+import { checkoutCountyKey, floridaTaxLabel, quoteFloridaSalesTax } from "../florida-tax";
+import { isUnpaidStatus } from "../order-status";
 import { CHECKOUT_REUSE_MS, checkoutFingerprint } from "../checkout-reuse";
 import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "../test-sku";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
@@ -855,6 +856,7 @@ export type ShipTo = {
   region: string;
   postal: string;
   country: string;
+  county?: string | null;
 };
 
 export function createPendingOrder(input: { productId: string; qty: number; ship: ShipTo; variantId?: string | null }) {
@@ -889,6 +891,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
     postal: ship.postal,
     unitCents: 0,
     qty: 1,
+    county: ship.county,
   });
   if ("error" in taxPlace) return { error: taxPlace.error };
   const id = randomUUID();
@@ -1000,6 +1003,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
         postal: ship.postal,
         unitCents: page.priceCents,
         qty: orderQty,
+        county: ship.county,
       });
       const taxCents = "error" in taxed ? 0 : taxed.taxCents;
       const shipCounty = "error" in taxed ? null : taxed.county;
@@ -1017,6 +1021,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
           region: ship.region,
           postal: ship.postal,
           country,
+          county: checkoutCountyKey(ship.postal, ship.county),
         }),
         id,
       );
@@ -1067,6 +1072,7 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
     postal: ship.postal,
     unitCents: 0,
     qty: 1,
+    county: ship.county,
   });
   if ("error" in taxPlace) return { error: taxPlace.error };
   const split = quoteSplit({
@@ -1121,6 +1127,7 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
     postal: ship.postal,
     unitCents: TEST_SKU_PRICE_CENTS,
     qty: 1,
+    county: ship.county,
   });
   const taxCents = "error" in taxed ? 0 : taxed.taxCents;
   const shipCounty = "error" in taxed ? null : taxed.county;
@@ -1138,6 +1145,7 @@ export function createTestSkuPendingOrder(input: { qty: number; ship: ShipTo }) 
       region: ship.region,
       postal: ship.postal,
       country,
+      county: checkoutCountyKey(ship.postal, ship.county),
     }),
     id,
   );
@@ -1236,7 +1244,7 @@ export function markShipped(
   }
   const order = getOrder(orderId);
   if (!order) return { error: "That order is not on file." as const };
-  if (order.status === "pending") return { error: "This order is not paid." as const };
+  if (isUnpaidStatus(order.status)) return { error: "This order is not paid." as const };
   if (isBlockedTestOrder(order.number) || order.status === "test") {
     return { error: "This test order must not be placed with a supplier." as const };
   }

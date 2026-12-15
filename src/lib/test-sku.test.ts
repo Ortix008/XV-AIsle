@@ -201,6 +201,12 @@ test("the hidden page is a plain 404 without a matching token and has noindex wi
   try {
     assert.equal(decodeTestSkuToken("%"), null);
     assert.equal(decodeTestSkuToken("%E0%A4%A"), null);
+    const { malformedTestSkuPath } = await import("./test-sku");
+    assert.equal(malformedTestSkuPath("/t/%E0%A4%A"), true);
+    const { NextRequest } = await import("next/server");
+    const { proxy } = await import("../proxy");
+    const blocked = proxy(new NextRequest("http://127.0.0.1/t/%E0%A4%A"));
+    assert.equal(blocked.status, 404);
     const { default: Page, generateMetadata } = await import("../app/t/[token]/page");
     let digest = "";
     try {
@@ -217,6 +223,17 @@ test("the hidden page is a plain 404 without a matching token and has noindex wi
     const html = renderToStaticMarkup(await Page({ params: Promise.resolve({ token: DUMMY_TOKEN }) }));
     assert.equal(/free/i.test(html), false);
     assert.match(html, /\$1\.00/);
+    const { renderToStaticMarkup: renderCounty } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { TestSkuCountyField } = await import("../components/test-sku-buy");
+    const hidden = renderCounty(createElement(TestSkuCountyField, { postal: "32801", county: "", onCounty: () => undefined }));
+    const sameRate = renderCounty(createElement(TestSkuCountyField, { postal: "32073", county: "", onCounty: () => undefined }));
+    const asked = renderCounty(createElement(TestSkuCountyField, { postal: "32258", county: "", onCounty: () => undefined }));
+    assert.equal(hidden, "");
+    assert.equal(sameRate, "");
+    assert.match(asked, /County/);
+    assert.match(asked, /ST JOHNS|St\. Johns/);
+    assert.match(asked, /role="alert"|required/);
     assert.match(html, />Buy</);
     assert.match(html, new RegExp(TEST_SKU_TITLE));
     assert.match(html, /class="product-field"/);

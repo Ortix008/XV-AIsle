@@ -1,6 +1,7 @@
 import { addBusinessDays, addBusinessDaysSkipping, formatISODate, isISODate, shipDeadline, storeHolidays } from "../business-days";
 import { orderChargeCents } from "../order-total";
 import { BLOCKED_TEST_ORDER_NUMBER, isBlockedTestOrder, PLACE_REMIND_MS } from "../order-flags";
+import { isUnpaidStatus, unpaidOrderStatusSql } from "../order-status";
 import { changed, getDb } from "./db";
 import { applyRefund } from "./ledger";
 import { voidResellerCommission } from "./money-flow";
@@ -53,7 +54,7 @@ export function flagShippingDelays(now = Date.now()) {
          AND delivered_at IS NULL
          AND delay_flagged_at IS NULL
          AND had_refund = 0
-         AND status NOT IN ('pending', 'test', 'refunded', 'fulfilling')
+         AND status NOT IN (${unpaidOrderStatusSql()}, 'test', 'refunded', 'fulfilling')
          AND number != ?`,
     )
     .all(BLOCKED_TEST_ORDER_NUMBER) as { id: string }[];
@@ -86,7 +87,7 @@ export async function notifyUnshippedDelays(now = Date.now(), holidays = storeHo
            AND delivered_at IS NULL
            AND delay_notice_sent_at IS NULL
            AND had_refund = 0
-           AND status NOT IN ('pending', 'test', 'refunded', 'fulfilling', 'shipped', 'delivered')
+           AND status NOT IN (${unpaidOrderStatusSql()}, 'test', 'refunded', 'fulfilling', 'shipped', 'delivered')
            AND number != ?`,
       )
       .all(BLOCKED_TEST_ORDER_NUMBER) as { id: string }[];
@@ -95,7 +96,7 @@ export async function notifyUnshippedDelays(now = Date.now(), holidays = storeHo
       const order = getOrder(row.id);
       if (!order || isBlockedTestOrder(order.number) || !order.paidAt) continue;
       if (order.shippedAt || order.deliveredAt) continue;
-      if (order.status === "pending" || order.status === "test" || order.status === "refunded") continue;
+      if (isUnpaidStatus(order.status) || order.status === "test" || order.status === "refunded") continue;
       if (order.status === "shipped" || order.status === "delivered" || order.status === "fulfilling") continue;
       const deadline = addBusinessDaysSkipping(order.paidAt, 7, holidays);
       if (now <= deadline) continue;
@@ -110,7 +111,7 @@ export async function notifyUnshippedDelays(now = Date.now(), holidays = storeHo
                AND shipped_at IS NULL
                AND delivered_at IS NULL
                AND had_refund = 0
-               AND status NOT IN ('pending', 'test', 'refunded', 'fulfilling', 'shipped', 'delivered')`,
+               AND status NOT IN (${unpaidOrderStatusSql()}, 'test', 'refunded', 'fulfilling', 'shipped', 'delivered')`,
           )
           .run(now, now, order.id),
       );
@@ -141,7 +142,7 @@ export async function sendDelayNotice(orderId: string, expectedOn: string, now =
   if (isBlockedTestOrder(order.number) || order.status === "test") {
     return { error: "This test order must not be placed with a supplier." as const };
   }
-  if (order.status === "pending") return { error: "This order is not paid." as const };
+  if (isUnpaidStatus(order.status)) return { error: "This order is not paid." as const };
   if (order.shippedAt || order.deliveredAt || order.status === "shipped" || order.status === "delivered" || order.status === "refunded") {
     return { error: "This order has already shipped." as const };
   }

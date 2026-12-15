@@ -1,5 +1,4 @@
 import { FLORIDA_ZIP_COUNTIES } from "./florida-zips";
-import { FLORIDA_ZIP_PREDOMINANT } from "./florida-zip-predominant";
 
 /**
  * Discretionary sales surtax for calendar year 2026.
@@ -185,19 +184,47 @@ export function floridaSalesTaxCents(unitCents: number, qty: number, surtaxTenth
   return roundFloridaTaxCents(floridaTaxMicro(unitCents, qty, surtaxTenths));
 }
 
-export type CountySource = "zip-single" | "zip-predominant";
+export type CountySource = "zip-single" | "zip-same-rate" | "shopper-picked";
 
 export type FloridaTaxQuote =
   | { florida: false; taxCents: 0; county: null; label: null }
   | { florida: true; taxCents: number; county: string; countySource: CountySource; label: string }
   | { error: string };
 
-/** A shopper county is ignored. Kept so a missing predominant row still fails closed. */
-function countyFromZip(zip: string, listed: readonly string[]): { county: string; countySource: CountySource } | { error: string } {
+/**
+ * Counties for a ZIP come from FLORIDA_ZIP_COUNTIES (Florida DOR Address Files,
+ * StateWide_2026-07-01.zip, effective 2026-07-01). Surtax is FLORIDA_SURTAX_TENTHS
+ * (DR-15DSS calendar year 2026). A ZIP is differing-rate only when those counties
+ * do not share one surtax. The shopper picks among that list. Same-rate ZIPs use
+ * the first listed county for the receipt label; the rate is the same for each.
+ */
+export function floridaDifferingCounties(postal: string) {
+  const zip = floridaZip5(postal);
+  const listed = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
+  if (!listed || listed.length < 2) return [];
+  const rates = new Set(listed.map((county) => FLORIDA_SURTAX_TENTHS[county]));
+  if (rates.size < 2) return [];
+  return listed;
+}
+
+function countyFromZip(
+  zip: string,
+  listed: readonly string[],
+  posted: string | null | undefined,
+): { county: string; countySource: CountySource } | { error: string } {
   if (listed.length === 1) return { county: listed[0] ?? "", countySource: "zip-single" };
-  const predominant = FLORIDA_ZIP_PREDOMINANT[zip];
-  if (predominant && listed.includes(predominant)) return { county: predominant, countySource: "zip-predominant" };
-  return { error: "Add the county." };
+  const rates = new Set(listed.map((county) => FLORIDA_SURTAX_TENTHS[county]));
+  if (rates.size < 2) return { county: listed[0] ?? "", countySource: "zip-same-rate" };
+  const picked = (posted ?? "").trim().toUpperCase();
+  if (!picked || !listed.includes(picked)) return { error: "Add the county." };
+  return { county: picked, countySource: "shopper-picked" };
+}
+
+/** County that belongs in a checkout fingerprint. Null unless the ZIP's rates differ. */
+export function checkoutCountyKey(postal: string, county: string | null | undefined) {
+  if (floridaDifferingCounties(postal).length === 0) return null;
+  const picked = (county ?? "").trim().toUpperCase();
+  return picked || null;
 }
 
 export function quoteFloridaSalesTax(input: {
@@ -205,6 +232,7 @@ export function quoteFloridaSalesTax(input: {
   postal: string;
   unitCents: number;
   qty: number;
+  county?: string | null;
 }): FloridaTaxQuote {
   const zip = floridaZip5(input.postal);
   const listed = zip ? FLORIDA_ZIP_COUNTIES[zip] : undefined;
@@ -213,7 +241,7 @@ export function quoteFloridaSalesTax(input: {
   if (zipIsFlorida !== stateIsFlorida) return { error: FLORIDA_STATE_ZIP_MISMATCH };
   if (!zipIsFlorida || !zip) return { florida: false, taxCents: 0, county: null, label: null };
   if (!listed || listed.length === 0) return { error: FLORIDA_STATE_ZIP_MISMATCH };
-  const resolved = countyFromZip(zip, listed);
+  const resolved = countyFromZip(zip, listed, input.county);
   if ("error" in resolved) return resolved;
   const surtax = FLORIDA_SURTAX_TENTHS[resolved.county];
   if (surtax === undefined) return { error: FLORIDA_STATE_ZIP_MISMATCH };

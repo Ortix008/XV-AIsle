@@ -14,6 +14,7 @@ import { ANDERSON_RETURN_BOX, ANDERSON_RETURN_LATE } from "@/lib/anderson-copy";
 import { money, round2 } from "@/lib/money";
 import { BLOCKED_TEST_ORDER_NUMBER, stockReviewNote, teakDestinationDeskNote } from "@/lib/order-flags";
 import type { Order } from "@/lib/types";
+import { isUnpaidStatus } from "@/lib/order-status";
 import { cn } from "cn";
 
 function safeMailto(email: string) {
@@ -33,6 +34,7 @@ function CustomerMail({ email }: { email: string }) {
 
 const liveStatus: Record<string, string> = {
   pending: "Waiting for payment",
+  expired: "Waiting for payment",
   paid: "Paid, payout waiting",
   queued: "Waiting on the supplier",
   accepted: "Supplier accepted",
@@ -99,6 +101,10 @@ function dollarsToCents(raw: string) {
   const cents = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
   if (!Number.isInteger(cents) || cents > 10_000_000) return null;
   return cents;
+}
+
+export function showShipActions(status: string) {
+  return !isUnpaidStatus(status);
 }
 
 function statusLabel(status: string) {
@@ -451,7 +457,7 @@ function StoreOrderCard({
           </Button>
         </div>
       ) : null}
-      {canAct && !blocked && order.status !== "pending" ? (
+      {canAct && !blocked && showShipActions(order.status) ? (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <input
             value={carrier}

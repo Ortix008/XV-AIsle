@@ -3,6 +3,7 @@ import { referralId } from "@/lib/referral";
 import { RESELLER_COMMISSION_BPS, RETURN_WINDOW_DAYS } from "@/lib/policies";
 import { verifiedAdmin, type Actor } from "./access";
 import { getAccount } from "./accounts";
+import { isUnpaidStatus } from "../order-status";
 import { getDb } from "./db";
 import { dollars, estimateStripeFee, minRetailCents } from "./fees";
 
@@ -111,7 +112,7 @@ export function recordPaidSale(orderId: string) {
        FROM orders WHERE id = ?`,
     )
     .get(orderId) as PaidRow | undefined;
-  if (!order || order.status === "pending") return;
+  if (!order || isUnpaidStatus(order.status)) return;
   const itemPrice = order.item_price_cents ?? order.amount_cents;
   const stripe = order.stripe_fee_cents ?? order.stripe_fee_est_cents ?? estimateStripeFee(itemPrice);
   const referrer = order.referrer_account_id ? getAccount(order.referrer_account_id) : null;

@@ -9,7 +9,8 @@ import { demoSeedEnabled } from "@/lib/server/starter-shelf";
 import { checkoutFingerprint, reusableCheckoutUrl } from "@/lib/checkout-reuse";
 import { attachStripeSession, createPendingOrder, createTestSkuPendingOrder, findRecentPendingCheckout, getListing, orderByStripeSession } from "@/lib/server/store";
 import { createCheckoutSession, retrieveCheckoutSession, shopperCardCharge, stripeConfigured } from "@/lib/server/stripe";
-import { floridaTaxLabel } from "@/lib/florida-tax";
+import { checkoutCountyKey, floridaTaxLabel } from "@/lib/florida-tax";
+import { isUnpaidStatus } from "@/lib/order-status";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperCheckoutRefused } from "@/lib/shop-buying";
@@ -38,7 +39,7 @@ function paidBody(order: NonNullable<ReturnType<typeof orderByStripeSession>>) {
 function paidOnFile(sessionId: string) {
   if (PREVIEW_SESSION.test(sessionId) && !demoSeedEnabled()) return null;
   const order = orderByStripeSession(sessionId);
-  if (!order || order.status === "pending" || order.status === "test") return null;
+  if (!order || isUnpaidStatus(order.status) || order.status === "test") return null;
   return order;
 }
 
@@ -104,6 +105,7 @@ type CheckoutBody = {
   region?: string;
   postal?: string;
   country?: string;
+  county?: string;
   token?: string;
 };
 
@@ -197,6 +199,7 @@ export async function POST(request: Request) {
     region: body.region ?? "",
     postal: body.postal ?? "",
     country: body.country ?? "US",
+    county: body.county,
   };
   const place = normalizeUsShipPlace(ship.city, ship.region, ship.postal);
   const fingerprint = checkoutFingerprint({
@@ -208,6 +211,7 @@ export async function POST(request: Request) {
     region: place.region,
     postal: ship.postal,
     country: normalizeCountry(ship.country.trim() || "US"),
+    county: checkoutCountyKey(ship.postal, ship.county),
   });
   if (body.email && productId) {
     const prior = findRecentPendingCheckout(body.email, productId, fingerprint);

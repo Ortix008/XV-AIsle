@@ -10,6 +10,7 @@ import {
   unitsLeft,
   type StockSql,
 } from "../stock-caps";
+import { isUnpaidStatus, unpaidOrderStatusSql } from "../order-status";
 import { getDb } from "./db";
 
 type VariantRow = {
@@ -52,7 +53,7 @@ export function releaseStaleHolds(now = Date.now()) {
        SET state = 'released'
        WHERE state = 'held'
          AND created_at <= ?
-         AND order_id IN (SELECT id FROM orders WHERE status = 'pending')`,
+         AND order_id IN (SELECT id FROM orders WHERE status IN (${unpaidOrderStatusSql()}))`,
     )
     .run(now - HOLD_MS);
 }
@@ -145,7 +146,7 @@ export function releaseHeldStock(orderId: string, productId?: string) {
       ? db.prepare("SELECT status FROM orders WHERE id = ? AND product_id = ?").get(orderId, productId)
       : db.prepare("SELECT status FROM orders WHERE id = ?").get(orderId)
   ) as { status: string } | undefined;
-  if (!order || order.status !== "pending") return false;
+  if (!order || !isUnpaidStatus(order.status)) return false;
   const updated = db.prepare("UPDATE stock_holds SET state = 'released' WHERE order_id = ? AND state = 'held'").run(orderId);
   return sqlChanges(updated) === 1;
 }

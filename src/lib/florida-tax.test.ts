@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildStoreCheckoutBody } from "./server/stripe";
 import { FLORIDA_ZIP_COUNTIES } from "./florida-zips";
-import { FLORIDA_ZIP_PREDOMINANT } from "./florida-zip-predominant";
 import {
   FLORIDA_STATE_ZIP_MISMATCH,
   FLORIDA_SURTAX_TENTHS,
   FLORIDA_SURTAX_YEAR,
+  floridaDifferingCounties,
   floridaSalesTaxCents,
   floridaZipCounties,
   isFloridaRateTableStale,
@@ -54,24 +54,39 @@ test("Florida tax is 6% plus county surtax, capped, and $0 outside Florida", () 
   if (!("error" in two)) assert.equal(two.taxCents, 77000);
 });
 
-test("a ZIP in more than one county uses the predominant county and ignores a posted county", () => {
-  assert.equal(Object.keys(FLORIDA_ZIP_PREDOMINANT).length, 161);
+test("single, same-rate, and differing Florida ZIPs tax only from the county that belongs", () => {
   const multi = Object.values(FLORIDA_ZIP_COUNTIES).filter((counties) => counties.length > 1);
   assert.equal(multi.length, 161);
-  assert.deepEqual(floridaZipCounties("32043"), ["CLAY", "PUTNAM"]);
-  const derived = quoteFloridaSalesTax({ region: "FL", postal: "32043", unitCents: 10000, qty: 1 });
-  assert.ok(!("error" in derived));
-    if (!("error" in derived) && derived.florida) {
-      assert.equal(derived.county, "CLAY");
-      assert.equal(derived.countySource, "zip-predominant");
-      assert.equal(derived.label, "Florida sales tax (Clay County, 7.5%)");
-    }
-  const posted = quoteFloridaSalesTax({ region: "FL", postal: "32043", unitCents: 10000, qty: 1 });
-  assert.ok(!("error" in posted));
-  if (!("error" in posted)) assert.equal(posted.county, "CLAY");
+  const differing = Object.keys(FLORIDA_ZIP_COUNTIES).filter((zip) => floridaDifferingCounties(zip).length > 1);
+  assert.equal(differing.length, 109);
   const single = quoteFloridaSalesTax({ region: "FL", postal: "32801", unitCents: 10000, qty: 1 });
-  assert.ok(!("error" in single));
-  if (!("error" in single) && single.florida) assert.equal(single.countySource, "zip-single");
+  assert.ok(!("error" in single) && single.florida);
+  if (!("error" in single) && single.florida) {
+    assert.equal(single.countySource, "zip-single");
+    assert.equal(single.county, "ORANGE");
+  }
+  const same = quoteFloridaSalesTax({ region: "FL", postal: "32073", unitCents: 10000, qty: 1, county: "DUVAL" });
+  assert.ok(!("error" in same) && same.florida);
+  if (!("error" in same) && same.florida) {
+    assert.equal(same.countySource, "zip-same-rate");
+    assert.equal(same.county, "CLAY");
+    assert.equal(same.taxCents, floridaSalesTaxCents(10000, 1, 15));
+  }
+  const missing = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1 });
+  assert.deepEqual(missing, { error: "Add the county." });
+  const other = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1, county: "ORANGE" });
+  assert.deepEqual(other, { error: "Add the county." });
+  const johns = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1, county: "ST JOHNS" });
+  const duval = quoteFloridaSalesTax({ region: "FL", postal: "32258", unitCents: 100, qty: 1, county: "Duval" });
+  assert.ok(!("error" in johns) && johns.florida);
+  assert.ok(!("error" in duval) && duval.florida);
+  if (!("error" in johns) && johns.florida && !("error" in duval) && duval.florida) {
+    assert.equal(johns.countySource, "shopper-picked");
+    assert.equal(duval.countySource, "shopper-picked");
+    assert.equal(johns.taxCents, floridaSalesTaxCents(100, 1, 5));
+    assert.equal(duval.taxCents, floridaSalesTaxCents(100, 1, 15));
+    assert.notEqual(johns.taxCents, duval.taxCents);
+  }
 });
 
 test("Florida rounding uses the third decimal and half-up", () => {
@@ -159,11 +174,19 @@ test("every Florida ZIP is taxed or refused, never $0, for assorted state spelli
   const spellings = ["FL", "fl", "Fla", "Fla.", "Florida", "florida", "Orlando FL"];
   for (const [zip, counties] of Object.entries(FLORIDA_ZIP_COUNTIES)) {
     for (const region of spellings) {
-      const quoted = quoteFloridaSalesTax({ region, postal: zip, unitCents: 10000, qty: 1 });
+      const choices = floridaDifferingCounties(zip);
+      const quoted = quoteFloridaSalesTax({
+        region,
+        postal: zip,
+        unitCents: 10000,
+        qty: 1,
+        county: choices[0],
+      });
       assert.ok(!("error" in quoted), `${zip} ${region}`);
       if (!("error" in quoted) && quoted.florida) {
         assert.ok(quoted.taxCents > 0, `${zip} ${region}`);
-        assert.equal(quoted.countySource, counties.length > 1 ? "zip-predominant" : "zip-single");
+        const source = choices.length > 1 ? "shopper-picked" : counties.length > 1 ? "zip-same-rate" : "zip-single";
+        assert.equal(quoted.countySource, source);
       }
     }
     const otherState = quoteFloridaSalesTax({

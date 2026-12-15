@@ -18,14 +18,22 @@ function presentedToken(raw: string) {
   return token;
 }
 
+async function tokenFrom(params: Props["params"]) {
+  try {
+    return (await params).token;
+  } catch {
+    return "";
+  }
+}
+
 export async function generateMetadata({ params }: Props) {
-  const { token } = await params;
+  const token = await tokenFrom(params);
   if (!presentedToken(token)) return { title: "Not found", robots: { index: false, follow: false } };
   return testSkuPageMetadata();
 }
 
 export default async function TestSkuPage({ params }: Props) {
-  const { token } = await params;
+  const token = await tokenFrom(params);
   const presented = presentedToken(token);
   if (!presented) notFound();
   return (
