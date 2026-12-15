@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AffiliateSpot } from "@/components/affiliate-spot";
+import { CjPartnerCard } from "@/components/cj-partner-card";
 import { PrimeVideoCard } from "@/components/prime-video-card";
 import { AisleGuide } from "@/components/aisle-guide";
 import { AisleDetail } from "@/components/amazon-aisles";
@@ -61,9 +62,22 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
       </ShopFrame>
     );
   }
+  const cjAisle = slug === "car" || slug === "pets" ? slug : null;
   return (
     <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure={aisle.items.length > 0}>
-      <AisleDetail aisle={aisle} traffic={traffic} />
+      <AisleDetail
+        aisle={aisle}
+        traffic={traffic}
+        belowHero={
+          cjAisle ? (
+            <section className="partner-spot">
+              <ul className="partner-spot-list">
+                <CjPartnerCard aisle={cjAisle} />
+              </ul>
+            </section>
+          ) : null
+        }
+      />
     </ShopFrame>
   );
 }

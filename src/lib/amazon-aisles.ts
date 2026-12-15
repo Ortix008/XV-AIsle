@@ -12,9 +12,7 @@ import { NEW_PICK_COPY } from "@/lib/new-pick-copy";
 
 export const AMAZON_ASSOCIATE_TAG = "xvaisle-20";
 
-// TODO: replace with exact Associates Central bounty link (tag xvaisle-20) before release
-// Exempt from tag=xvaisle-20 Amazon-link checks: this constant is a placeholder, not an Amazon URL.
-export const PRIME_VIDEO_BOUNTY_URL = "PRIME_VIDEO_BOUNTY_URL";
+export const PRIME_VIDEO_BOUNTY_URL = "https://www.amazon.com/gp/video/primesignup?tag=xvaisle-20";
 
 export const PRIME_VIDEO_COPY = {
   heading: "Your next movie night starts here",
