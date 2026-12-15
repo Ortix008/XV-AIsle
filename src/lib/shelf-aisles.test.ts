@@ -7,7 +7,7 @@ import { AisleGuide } from "../components/aisle-guide";
 import { ShopScreen } from "../app/shop/page";
 import AislesPage from "../app/aisles/page";
 import { ticketsAisleListed } from "../config/affiliates";
-import { AMAZON_AISLES, liveAisleBySlug } from "./amazon-aisles";
+import { AMAZON_AISLES, AMAZON_SITE_ORIGIN, liveAisleBySlug } from "./amazon-aisles";
 import { AMAZON_RETURNS_LINE, GUIDE_RETURNS_TAIL, HOLIDAY_GUIDE_PICKS, guideReturnsLine } from "./aisle-pages";
 import { SHELF_AISLE_ORDER, orderShelfSlugs, shelfAisleCards, shelfHiddenCount, shelfItemCount } from "./shelf-aisles";
 
@@ -52,6 +52,14 @@ describe("shelf aisles", () => {
     assert.deepEqual(hrefs(aisles), expected);
     assert.match(shop, /class="pill pill-primary mt-5" href="\/aisles"/);
     assert.match(shop, />Browse the aisles</);
+    const cards = shelfAisleCards();
+    const ld = JSON.parse(aisles.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "null");
+    assert.equal(ld["@type"], "ItemList");
+    assert.equal(ld.itemListElement.length, cards.length);
+    assert.deepEqual(
+      ld.itemListElement.map((entry: { item: { url: string } }) => entry.item.url),
+      cards.map((card) => `${AMAZON_SITE_ORIGIN}${card.href}`),
+    );
   });
 
   it("points every card at a page that is not a 404", () => {

@@ -13,6 +13,7 @@ import {
   AMAZON_PICK_BUTTON_LABEL,
   AISLE_TILE_SIZES,
   aisleCardArt,
+  aisleCardIndexJsonLd,
   aisleIndexJsonLd,
   aisleProductJsonLd,
   amazonPickUrl,
@@ -197,7 +198,7 @@ export function AisleIndex({
       {AISLE_INDEX_COPY.intro ? <p className="affiliate-intro">{AISLE_INDEX_COPY.intro}</p> : null}
       <AiShoppersNote />
       <AisleCardGrid cards={tiles} />
-      {cards ? null : <JsonLd data={aisleIndexJsonLd(listed)} />}
+      <JsonLd data={cards ? aisleCardIndexJsonLd(cards) : aisleIndexJsonLd(listed)} />
     </article>
   );
 }
