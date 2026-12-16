@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AffiliateSpot } from "../src/components/affiliate-spot";
+import { CjPartnerCard } from "../src/components/cj-partner-card";
 import { AisleDetail } from "../src/components/amazon-aisles";
 import { AFFILIATE_OFFERS } from "../src/config/affiliates";
 import { AMAZON_AISLES, amazonPickUrl, liveAisleBySlug } from "../src/lib/amazon-aisles";
@@ -87,9 +88,15 @@ const books = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "books" 
 const experiences = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "experiences" }));
 assert(!/\$\s*\d/.test(books + experiences), "partner cards show no price");
 assert(!banned.test(books + experiences), "rendered partner cards pass the free scan");
-assert(books.includes('rel="sponsored noopener noreferrer"'), "book links are sponsored");
-assert(experiences.includes('rel="sponsored noopener noreferrer"'), "GetYourGuide and Viator links are sponsored");
-assert(!experiences.includes("nofollow") && !books.includes("nofollow"), "partner links do not use nofollow");
+const cjCards = (["car", "pets"] as const)
+  .map((aisle) => renderToStaticMarkup(createElement(CjPartnerCard, { aisle })))
+  .join("\n");
+assert(!banned.test(cjCards), "CJ partner cards pass the free scan");
+const cjText = cjCards.replace(/<[^>]+>/g, "");
+assert(!/\bbest\b/i.test(cjText.replaceAll("Best Vet Care", "")), "Best is allowed only in the exact partner name Best Vet Care");
+assert(books.includes('rel="sponsored nofollow noopener"'), "book links are sponsored");
+assert(experiences.includes('rel="sponsored nofollow noopener"'), "GetYourGuide and Viator links are sponsored");
+assert(experiences.includes("nofollow") && books.includes("nofollow"), "partner links use nofollow");
 for (const text of [
   "See Salt, Fat, Acid, Heat on Bookshop.org",
   "See Ottolenghi Simple on Bookshop.org",

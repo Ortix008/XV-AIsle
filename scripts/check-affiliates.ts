@@ -105,15 +105,15 @@ async function main() {
   assert(affiliates.ticketsAisleListed(0, filled), "Tickets & Events is listed once an experiences link is set");
   const shown = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "experiences", offers: filled }));
   assert(shown.includes("P00330828") && shown.includes("YEH3QKQ"), "experiences links include the partner ids");
-  assert(shown.includes('rel="sponsored noopener noreferrer"') && shown.includes('target="_blank"'), "experiences links are sponsored and open a new tab");
+  assert(shown.includes('rel="sponsored nofollow noopener"') && shown.includes('target="_blank"'), "experiences links are sponsored and open a new tab");
   assert(shown.includes(affiliates.AFFILIATE_COPY.experiencesHeading), "the experiences heading is the approved line");
   const gifts = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "gifts", offers: filled }));
-  assert(gifts.includes("238672294015858667") && gifts.includes('rel="sponsored noopener noreferrer"'), "the Zazzle link includes its ambassador id");
+  assert(gifts.includes("238672294015858667") && gifts.includes('rel="sponsored nofollow noopener"'), "the Zazzle link includes its ambassador id");
   assert(gifts.includes(affiliates.AFFILIATE_COPY.giftsHeading), "the gifts heading is the approved line");
   const liveExperiences = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "experiences" }));
   const liveHrefs = renderedHrefs(liveExperiences);
   assert(!liveHrefs.includes(approvedHrefs.viator) && !liveHrefs.includes(approvedHrefs.getyourguide), "experiences does not render the partner homepage links");
-  assert(liveExperiences.includes('rel="sponsored noopener noreferrer"') && liveExperiences.includes('target="_blank"'), "the committed experiences links are sponsored and open a new tab");
+  assert(liveExperiences.includes('rel="sponsored nofollow noopener"') && liveExperiences.includes('target="_blank"'), "the committed experiences links are sponsored and open a new tab");
   assert(
     liveExperiences.includes(`>${affiliates.AFFILIATE_DISCLOSURE_SHORT}<`) &&
       liveExperiences.indexOf("partner-card-disclosure") > liveExperiences.indexOf("partner-card-cta"),
@@ -121,7 +121,7 @@ async function main() {
   );
   const liveGifts = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "gifts" }));
   assert(renderedHrefs(liveGifts).includes(approvedHrefs.zazzle), "Zazzle renders the approved URL exactly");
-  assert(liveGifts.includes('rel="sponsored noopener noreferrer"'), "the Zazzle link is sponsored");
+  assert(liveGifts.includes('rel="sponsored nofollow noopener"'), "the Zazzle link is sponsored");
   assert(
     liveGifts.includes(`>${affiliates.AFFILIATE_DISCLOSURE_SHORT}<`) &&
       liveGifts.indexOf("partner-card-disclosure") > liveGifts.indexOf("partner-card-cta"),
@@ -137,7 +137,7 @@ async function main() {
   assert(!renderedHrefs(liveBooks).includes("https://bookshop.org/a/131173"), "the bare Bookshop link is not rendered");
   assert(!liveBooks.includes("Browse books") && !renderedHrefs(liveBooks).some((href) => !href.trim()), "no browse link or empty href renders on the books spot");
   assert(
-    (liveBooks.match(/rel="sponsored noopener noreferrer"/g) ?? []).length === 4,
+    (liveBooks.match(/rel="sponsored nofollow noopener"/g) ?? []).length === 4,
     "each of the four book links is sponsored",
   );
   for (const pick of byId.get("bookshop")?.picks ?? []) {

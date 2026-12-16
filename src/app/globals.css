@@ -3666,18 +3666,35 @@ button.contact-submit {
 
 .partner-spot-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--spacing) * 4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.partner-spot-compact {
+  align-items: stretch;
+  margin-top: calc(var(--spacing) * 6);
+}
+
+.partner-spot-compact .affiliate-card-name,
+.partner-card .affiliate-card-name {
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.partner-spot-compact .partner-card-cta,
+.partner-card-cta {
+  min-width: 0;
+}
+
 .partner-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--spacing) * 4);
-  padding: calc(var(--spacing) * 5);
+  gap: 0;
+  padding: calc(var(--spacing) * 2);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--card);
@@ -3712,7 +3729,7 @@ button.contact-submit {
   gap: calc(var(--spacing) * 2);
   box-sizing: border-box;
   width: auto;
-  min-width: 200px;
+  min-width: 0;
   max-width: 100%;
   height: auto;
   min-height: 48px;
@@ -3721,6 +3738,7 @@ button.contact-submit {
   background: var(--primary);
   color: var(--primary-foreground);
   font-family: var(--font-heading);
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
@@ -3745,12 +3763,17 @@ button.contact-submit {
   flex: none;
 }
 
+.partner-card .affiliate-blurb {
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
 .partner-card-disclosure {
   margin: 0;
   color: var(--body);
   font-family: var(--font-sans);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 @media (max-width: 480px) {
@@ -3828,28 +3851,18 @@ button.contact-submit {
 }
 
 @media (min-width: 640px) {
-  .partner-spot-row,
-  .partner-spot-experiences .partner-spot-list {
-    grid-template-columns: 1fr 1fr;
+  .partner-spot-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .partner-spot-row.partner-spot-solo {
-    grid-template-columns: 1fr;
+@media (min-width: 1024px) {
+  .partner-spot-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 768px) {
-  .partner-spot-solo {
-    justify-items: start;
-  }
-
-  .partner-spot-solo .partner-card {
-    width: 100%;
-    max-width: 720px;
-    aspect-ratio: auto;
-    max-height: none;
-  }
-
   .partner-spot-solo .partner-card-cta {
     width: auto;
     max-width: 100%;
@@ -4264,6 +4277,13 @@ html.brand-font .hero-aisle h1 {
   margin-inline: auto;
   padding: 16px;
 }
+
+.affiliate-shell .ap-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+}
 .ap-band {
   background: var(--ap-teak-band);
   padding: 48px 16px 64px;
@@ -4545,7 +4565,7 @@ html.brand-font .hero-aisle h1 {
   .ap-product-details .ap-closed-panel { order: 6; }
   .ap-chips { grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   .ap-verdict, .ap-teak { padding: 24px; }
-  .ap-grid { gap: 24px; }
+  .ap-grid, .partner-spot-list { gap: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ap-verdict, .ap-teak, .ap-buy, .ap-partner { transition: none; }

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AffiliateSpot } from "@/components/affiliate-spot";
+import { CjPartnerCard } from "@/components/cj-partner-card";
+import { PartnerAside } from "@/components/partner-aside";
+import { PrimeVideoCard } from "@/components/prime-video-card";
 import { AisleGuide } from "@/components/aisle-guide";
 import { AisleDetail } from "@/components/amazon-aisles";
 import { ShopFrame } from "@/components/shop-frame";
@@ -39,6 +42,11 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
           aisle={{ ...aisle, art: undefined }}
           traffic={traffic}
           belowHero={<AffiliateSpot spot="experiences" traffic={traffic} />}
+          afterListings={
+            <PartnerAside>
+              <PrimeVideoCard />
+            </PartnerAside>
+          }
         />
       </ShopFrame>
     );
@@ -57,12 +65,26 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
       <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure>
         <AisleGuide slug={slug} />
         <AffiliateSpot spot="gifts" traffic={traffic} />
+        <PartnerAside>
+          <PrimeVideoCard />
+        </PartnerAside>
       </ShopFrame>
     );
   }
+  const cjAisle = slug === "car" || slug === "pets" ? slug : null;
   return (
     <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure={aisle.items.length > 0}>
-      <AisleDetail aisle={aisle} traffic={traffic} />
+      <AisleDetail
+        aisle={aisle}
+        traffic={traffic}
+        afterListings={
+          cjAisle ? (
+            <PartnerAside>
+              <CjPartnerCard aisle={cjAisle} />
+            </PartnerAside>
+          ) : null
+        }
+      />
     </ShopFrame>
   );
 }

@@ -6,6 +6,7 @@ import {
   type AffiliateItem,
   type AffiliateNetwork,
 } from "@/config/affiliates";
+import { AMAZON_PAID_LINK_LABEL } from "@/lib/amazon-aisles";
 
 function labelWithIcon(label: string) {
   const words = label.trim().split(/\s+/);
@@ -26,6 +27,7 @@ export function AffiliateLink({
   href,
   label,
   network,
+  name,
   item,
   disclosure,
   heading,
@@ -34,6 +36,8 @@ export function AffiliateLink({
   href: string;
   label: string;
   network: AffiliateNetwork;
+  /** Overrides the network label. CJ cards use the partner name. */
+  name?: string;
   item?: AffiliateItem | null;
   disclosure?: string | null;
   heading?: string;
@@ -42,18 +46,21 @@ export function AffiliateLink({
   if (!affiliateLinkVisible({ href, network, item })) return null;
   return (
     <article className="partner-card">
-      <p className="partner-card-name">{PARTNER_CARD_NAME[network]}</p>
+      <p className="partner-card-name">{name ?? PARTNER_CARD_NAME[network]}</p>
       {heading ? <h3 className="affiliate-card-name">{heading}</h3> : null}
       {blurb ? <p className="affiliate-blurb">{blurb}</p> : null}
-      <a
-        className="partner-card-cta"
-        data-label={label}
-        href={href}
-        rel="sponsored noopener noreferrer"
-        target="_blank"
-      >
-        <span className="partner-card-cta-label">{labelWithIcon(label)}</span>
-      </a>
+      <div className="affiliate-buy-row">
+        <a
+          className="partner-card-cta"
+          data-label={label}
+          href={href}
+          rel="sponsored nofollow noopener"
+          target="_blank"
+        >
+          <span className="partner-card-cta-label">{labelWithIcon(label)}</span>
+        </a>
+        <span className="affiliate-paid">{AMAZON_PAID_LINK_LABEL}</span>
+      </div>
       <p className="partner-card-disclosure">{affiliateDisclosure(disclosure)}</p>
     </article>
   );

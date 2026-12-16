@@ -194,10 +194,13 @@ export function AisleIndex({
 export function AisleDetail({
   aisle,
   belowHero = null,
+  afterListings = null,
   traffic = null,
 }: {
   aisle: AmazonAisle;
   belowHero?: ReactNode;
+  /** Partner cards. Rendered after the aisle's own product list. */
+  afterListings?: ReactNode;
   traffic?: Traffic | null;
 }) {
   return runWithTraffic(traffic, () => (
@@ -228,6 +231,7 @@ export function AisleDetail({
           </li>
         ))}
       </ul>
+      {afterListings}
       <JsonLd data={aisleProductJsonLd(aisle)} />
     </article>
   ));

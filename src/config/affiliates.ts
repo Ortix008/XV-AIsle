@@ -20,9 +20,31 @@ export const PARTNER_CARD_NAME = {
   viator: "Viator",
   getyourguide: "GetYourGuide",
   zazzle: "Zazzle",
+  amazon: "Amazon",
+  cj: "CJ",
 } as const;
 
-export type AffiliateNetwork = "bookshop" | "viator" | "getyourguide" | "zazzle";
+export type AffiliateNetwork = "bookshop" | "viator" | "getyourguide" | "zazzle" | "amazon" | "cj";
+
+/** CJ cards mounted on one aisle each. The card name is the partner, not the network label. */
+export const CJ_AISLE_CARDS = {
+  car: {
+    aisle: "car",
+    partner: "Mavis Tire",
+    heading: "Keep your car road ready",
+    line: "Find tires and auto service at Mavis Tire for the car that gets your family everywhere.",
+    button: "Visit Mavis Tire",
+    href: "https://www.tkqlhce.com/click-101925111-15767014",
+  },
+  pets: {
+    aisle: "pets",
+    partner: "Best Vet Care",
+    heading: "Care for the pets you love",
+    line: "Shop pet medications and everyday supplies online from Best Vet Care.",
+    button: "Visit Best Vet Care",
+    href: "https://www.kqzyfj.com/click-101925111-15734938",
+  },
+} as const;
 
 export type AffiliateSpot = "books" | "experiences" | "gifts";
 
