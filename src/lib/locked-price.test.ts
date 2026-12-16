@@ -21,8 +21,10 @@ const SKU = "KC-033";
 describe("locked Anderson price", () => {
   it("shows no price and a disabled CTA on every shopper surface", async () => {
     const previous = process.env.SHOW_PRICES;
+    const previousCheckout = process.env.CHECKOUT_OPEN;
     const refused = checkoutGate.refused;
     process.env.SHOW_PRICES = "1";
+    process.env.CHECKOUT_OPEN = "1";
     checkoutGate.refused = () => false;
     let previousShipping: number | null = null;
     try {
@@ -116,6 +118,8 @@ describe("locked Anderson price", () => {
       checkoutGate.refused = refused;
       if (previous === undefined) delete process.env.SHOW_PRICES;
       else process.env.SHOW_PRICES = previous;
+      if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
+      else process.env.CHECKOUT_OPEN = previousCheckout;
     }
   });
 });

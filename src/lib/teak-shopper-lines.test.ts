@@ -27,6 +27,7 @@ import {
 import { AndersonProduct, AndersonProductTerms } from "../components/anderson-product";
 import { ProductBuy } from "../components/product-buy";
 import { TeakCheckout } from "../components/teak-checkout";
+import { isPricedTeakSku } from "./sku-price";
 import { QA_TEST_BANNER } from "./shelf-copy";
 import {
   buildStoreCheckoutBody,
@@ -45,6 +46,8 @@ import {
   TEAK_US_ONLY_ERROR,
   teakDestinationDeskNote,
   teakDestinationMessage,
+  teakStreetLineRefused,
+  teakStreetLinesRefused,
   teakDestinationRefused,
   teakPaymentNote,
   teakShippingIncludedLine,
@@ -160,14 +163,15 @@ test("the 12 teak pages include shipping and show the line when checkout is open
   process.env.SHOW_PRICES = "1";
   try {
     const skus = visibleAndersonSkus();
-    assert.equal(skus.length, 12);
+    assert.equal(skus.length, 11);
     for (const sku of skus) {
       assert.equal(sku.shippingCents, 0, sku.sku);
+      if (!isPricedTeakSku(sku.sku)) continue;
       const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }));
       assert.equal(html.includes(TEAK_SHIPPING_INCLUDED_LINE), true, sku.sku);
       assert.equal(html.includes("This item isn't available to order yet."), false, sku.sku);
     }
-    const open = skus[0];
+    const open = skus.find((sku) => isPricedTeakSku(sku.sku));
     assert.ok(open);
     delete process.env.CHECKOUT_OPEN;
     const closed = renderToStaticMarkup(createElement(AndersonProduct, { sku: open, origin: "http://127.0.0.1" }));
@@ -417,7 +421,7 @@ test("card payment unavailable shows the fallback and disables the order button"
   }
   assert.equal(
     TEAK_EXCLUDED_ADDRESS,
-    "Sorry, we can't ship this item to this address right now. It ships only to the lower 48 states, not to Alaska, Hawaii, Puerto Rico, other US territories or military (APO, FPO, DPO) addresses.",
+    "Sorry, this item can't ship to that address. We can deliver it to street addresses in the contiguous U.S. only, not to Alaska, Hawaii, U.S. territories, PO boxes or APO/FPO addresses.",
   );
   assert.equal(teakDestinationMessage("US", "AK"), TEAK_EXCLUDED_ADDRESS);
   assert.equal(teakDestinationMessage("US", "HI"), TEAK_EXCLUDED_ADDRESS);
@@ -479,6 +483,44 @@ test("state names, trailing codes, and excluded ZIP prefixes are refused, and co
     assert.equal(teakDestinationMessage("US", region, "10001"), null, region);
   }
   assert.equal(teakDestinationMessage("US", "FL", "09901"), TEAK_EXCLUDED_ADDRESS, "099");
+});
+
+test("PO box and military street lines are refused, ordinary street words are not", () => {
+  const refused = ["POB 12", "P.O.B. 12", "Post Office Box 12", "P O Box 12", "Box 123", "po box 4", "APO AE 09012"];
+  const allowed = ["Boxwood Ln", "Xbox Way", "1 Ocean Dr"];
+  for (const line of refused) {
+    assert.equal(teakStreetLineRefused(line), true, line);
+    assert.equal(teakDestinationMessage("US", "FL", "33101", line), TEAK_EXCLUDED_ADDRESS, line);
+  }
+  for (const line of allowed) {
+    assert.equal(teakStreetLineRefused(line), false, line);
+    assert.equal(teakDestinationMessage("US", "FL", "33101", line), null, line);
+  }
+});
+
+test("a bare box number is refused on line 1 or line 2", () => {
+  const refused = [
+    { line1: "Box 123", line2: "" },
+    { line1: "100 S Orange Ave", line2: "Box 123" },
+    { line1: "100 S Orange Ave", line2: "box 45" },
+  ];
+  const allowed = ["123 Boxwood Ln", "1 Xbox Way", "12 Box Road", "3 Boxing Gym Rd", "5 Apollo St"];
+  for (const row of refused) {
+    assert.equal(teakStreetLinesRefused([row.line1, row.line2]), true, row.line2 || row.line1);
+    assert.equal(
+      teakStripeAddressRefused({ country: "US", state: "FL", postal_code: "32801", line1: row.line1, line2: row.line2 }),
+      true,
+      row.line2 || row.line1,
+    );
+  }
+  for (const line1 of allowed) {
+    assert.equal(teakStreetLinesRefused([line1, ""]), false, line1);
+    assert.equal(
+      teakStripeAddressRefused({ country: "US", state: "FL", postal_code: "32801", line1, line2: "" }),
+      false,
+      line1,
+    );
+  }
 });
 
 test("country names with dots and spaces still count as the US, and other countries stay refused", () => {

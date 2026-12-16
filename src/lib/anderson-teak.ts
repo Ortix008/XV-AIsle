@@ -297,7 +297,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
   },
   {
     sku: "WDH-047",
-    visible: true,
+    visible: false,
     upc: "604947382412",
     name: 'Haslev 47" Writing Desk',
     aisle: "Office",

@@ -1,28 +1,27 @@
 #!/bin/sh
-# Pull the previous published sha, or an explicit one, and start it.
+# Pull an explicit published sha and start it. An explicit sha is required.
 # Does not print environment values.
 set -eu
 
 state=${XV_DEPLOY_STATE:-/root/xvaisle/.deploy-state}
 sha=${1:-}
 
+usage() {
+  echo "usage: scripts/rollback-pull.sh <full sha>   (an explicit full sha is required)" >&2
+  exit 2
+}
+
 if [ -z "$sha" ]; then
-  if [ ! -f "$state" ]; then
-    echo "usage: scripts/rollback-pull.sh [full sha]" >&2
-    exit 2
-  fi
-  sha=$(sed -n 's/^previous=//p' "$state" | head -n 1)
+  usage
 fi
 
 case "$sha" in
-  *[!0-9a-f]* | "")
-    echo "no previous sha is recorded" >&2
-    exit 2
+  *[!0-9a-f]*)
+    usage
     ;;
 esac
 if [ "${#sha}" -ne 40 ]; then
-  echo "usage: scripts/rollback-pull.sh [full sha]" >&2
-  exit 2
+  usage
 fi
 
 export XV_PULL_ACTION=rollback

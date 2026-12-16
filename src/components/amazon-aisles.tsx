@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ShelfCards } from "@/components/shelf-fill-cards";
+import { shopperShelfCards } from "@/lib/shelf-fill";
 import { Button } from "@/components/ui/button";
 import { runWithTraffic, type Traffic } from "@/lib/agent-traffic";
 import { AFFILIATE_DISCLOSURE_SHORT } from "@/config/affiliates";
@@ -218,6 +220,7 @@ export function AisleDetail({
         ) : null}
       </header>
       {belowHero}
+      <ShelfCards cards={shopperShelfCards(aisle.slug).filter((card) => !card.asin)} />
       {aisle.items.length > 0 ? (
         <>
           <p className="affiliate-disclosure">{AMAZON_ASSOCIATE_DISCLOSURE}</p>

@@ -13,6 +13,7 @@ export function TeakCheckout({
   canOrder = true,
   paymentNote = null,
   shippingLine = null,
+  holidayNote = null,
   payDisabled = false,
   detailsReady = false,
   initialPostal = "",
@@ -24,6 +25,7 @@ export function TeakCheckout({
   canOrder?: boolean;
   paymentNote?: string | null;
   shippingLine?: string | null;
+  holidayNote?: string | null;
   payDisabled?: boolean;
   detailsReady?: boolean;
   initialPostal?: string;
@@ -107,6 +109,7 @@ export function TeakCheckout({
         </p>
       ) : null}
       {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
+      {holidayNote ? <p className="ap-facts">{holidayNote}</p> : null}
       <label className="ap-qty">
         Quantity
         <input

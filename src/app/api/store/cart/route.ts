@@ -1,20 +1,30 @@
 import { checkoutGate } from "@/lib/checkout-gate";
+import { checkoutOpen } from "@/lib/shop-buying";
+import { pricedTeakCents } from "@/lib/sku-price";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { evaluateStock } from "@/lib/server/inventory";
 import { allowClient } from "@/lib/server/rate-limit";
+import { shopperCardCharge } from "@/lib/server/stripe";
+
+const CLOSED = { error: "Card checkout isn't open yet." };
 
 export async function POST(request: Request) {
-  if (checkoutGate.refused()) {
-    return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
-  }
-  if (!allowClient(request, "cart", 30, 10 * 60 * 1000)) {
-    return Response.json({ error: "Too many checkout tries. Wait a few minutes." }, { status: 429 });
-  }
   const body = (await request.json().catch(() => null)) as {
     productId?: string;
     variantId?: string;
     qty?: number;
   } | null;
+  const pricedTeak = pricedTeakCents(body?.productId) != null;
+  if (pricedTeak) {
+    if (!checkoutOpen() || shopperCardCharge() == null) {
+      return Response.json(CLOSED, { status: 503 });
+    }
+  } else if (checkoutGate.refused()) {
+    return Response.json(CLOSED, { status: 503 });
+  }
+  if (!allowClient(request, "cart", 30, 10 * 60 * 1000)) {
+    return Response.json({ error: "Too many checkout tries. Wait a few minutes." }, { status: 429 });
+  }
   if (!body?.productId) return Response.json({ error: "Choose a product." }, { status: 400 });
   const teak = teakOrderBlock(body.productId);
   if (teak) return Response.json({ error: teak }, { status: 409 });

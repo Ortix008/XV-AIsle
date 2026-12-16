@@ -1,9 +1,11 @@
 import { ANDERSON_ORDER_TRACKING, ANDERSON_SHOP_TRACKING } from "../anderson-copy";
 import { andersonBySku } from "../anderson-teak";
-import { shopperCheckoutRefused } from "../shop-buying";
+import { checkoutOpen, shopperCheckoutRefused } from "../shop-buying";
+import { pricedTeakCents } from "../sku-price";
 import { etaFromListing, productShipLine, type ShipSource } from "../order-facts";
 
 export function andersonShopHiddenFromIndex(productId: string) {
+  if (pricedTeakCents(productId) != null && checkoutOpen()) return false;
   return shopperCheckoutRefused() && Boolean(andersonBySku(productId));
 }
 

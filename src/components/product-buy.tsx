@@ -86,6 +86,8 @@ export function ProductBuy({
   checkoutRefused,
   paymentNote = null,
   shippingLine = null,
+  deliveryLine = null,
+  holidayNote = null,
   payDisabled = false,
   detailsReady = false,
   initialPostal = "",
@@ -106,6 +108,8 @@ export function ProductBuy({
   checkoutRefused?: boolean;
   paymentNote?: string | null;
   shippingLine?: string | null;
+  deliveryLine?: string | null;
+  holidayNote?: string | null;
   payDisabled?: boolean;
   detailsReady?: boolean;
   initialPostal?: string;
@@ -266,6 +270,8 @@ export function ProductBuy({
               </p>
             ) : null}
             {shippingLine ? <p className="product-note">{shippingLine}</p> : null}
+            {deliveryLine ? <p className="product-note">{deliveryLine}</p> : null}
+            {holidayNote ? <p className="product-note">{holidayNote}</p> : null}
             {woodWarning ? <Prop65Warning /> : null}
             {variants.length > 0 ? (
               <label className="product-qty-field">

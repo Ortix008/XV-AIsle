@@ -16,6 +16,7 @@ import {
   testSkuTokenMatches,
 } from "./test-sku";
 import { shopperCheckoutRefused } from "./shop-buying";
+import { shopperSkuCheckoutRefused } from "./teak-buy";
 import { OWN_STORE_ACCOUNT } from "./server/anderson-shelf";
 import { applyRefund, settleCheckoutSession } from "./server/ledger";
 import { orderChargeCents } from "./order-total";
@@ -36,7 +37,8 @@ test("other products stay refused when SHOW_PRICES is unset", () => {
     delete process.env.SHOW_PRICES;
     process.env.CHECKOUT_OPEN = "1";
     assert.equal(shopperCheckoutRefused(), true);
-    assert.equal(shopperCheckoutRefused({ productId: "KC-033", token: DUMMY_TOKEN }), true);
+    assert.equal(shopperSkuCheckoutRefused({ productId: "SPA-3120", token: DUMMY_TOKEN }), true);
+    assert.equal(shopperSkuCheckoutRefused({ productId: "KC-033", token: DUMMY_TOKEN }), false);
   } finally {
     restore("SHOW_PRICES", previousPrices);
     restore("CHECKOUT_OPEN", previousCheckout);

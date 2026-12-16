@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { ANDERSON_SKUS } from "../anderson-teak";
+import { PRICED_TEAK_CENTS } from "../sku-price";
 
 /** On-hand cap for each Anderson listing. Uses the stock columns, not a new table. */
 const ANDERSON_STOCK_CAP = 999;
@@ -65,6 +66,14 @@ export function ensureAndersonListings(database: DatabaseSync) {
       ANDERSON_STOCK_CAP,
     );
   }
+  const priced = Object.keys(PRICED_TEAK_CENTS);
+  const placeholders = priced.map(() => "?").join(", ");
+  database
+    .prepare(
+      `UPDATE listings SET price_live = CASE WHEN product_id IN (${placeholders}) THEN 1 ELSE 0 END
+       WHERE product_id IN (${ANDERSON_SKUS.map(() => "?").join(", ")})`,
+    )
+    .run(...priced, ...ANDERSON_SKUS.map((sku) => sku.sku));
 }
 
 /** Listings require a number. A missing lead stays off the Delivery block, which reads the SKU, not this column. */

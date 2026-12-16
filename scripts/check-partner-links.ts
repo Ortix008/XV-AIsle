@@ -14,7 +14,6 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 const amazonHrefs = {
-  B08R6KMBQT: "https://www.amazon.com/dp/B08R6KMBQT/?tag=xvaisle-20",
   B0CFPJYX7P: "https://www.amazon.com/dp/B0CFPJYX7P/?tag=xvaisle-20",
   B003PWNH4Q: "https://www.amazon.com/dp/B003PWNH4Q/?tag=xvaisle-20",
   B00EVY54IE: "https://www.amazon.com/dp/B00EVY54IE/?tag=xvaisle-20",

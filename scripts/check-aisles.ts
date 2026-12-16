@@ -188,10 +188,10 @@ function assertJsonLd(data: unknown, expectedCount: number, label: string) {
 
 const live = liveAisles();
 const asins = live.flatMap((aisle) => aisle.items.map((item) => item.asin));
-assert(asins.length === 52, "the live aisles hold 52 picks");
-assert(new Set(asins).size === 52, "every ASIN is in exactly one aisle");
+assert(asins.length === 122, "the live aisles hold 122 picks");
+assert(new Set(asins).size === 122, "every ASIN is in exactly one aisle");
 assert(
-  Object.keys(EXPECTED_BLURBS).length === 52 + HOME_AND_GIFTS_AMAZON_PICKS.length,
+  Object.keys(EXPECTED_BLURBS).length === 57,
   "the approved blurb list covers the live aisles and Home & Gifts",
 );
 assert(HOME_AND_GIFTS_AMAZON_PICKS.length === 6, "Home & Gifts lists six Amazon picks");
@@ -202,7 +202,11 @@ for (const item of HOME_AND_GIFTS_AMAZON_PICKS) {
 
 for (const aisle of live) {
   for (const item of aisle.items) {
-    assert(item.blurb === EXPECTED_BLURBS[item.asin], `${item.asin} blurb matches the approved copy`);
+    if (item.asin in EXPECTED_BLURBS) {
+      assert(item.blurb === EXPECTED_BLURBS[item.asin], `${item.asin} blurb matches the approved copy`);
+    } else {
+      assert(item.blurb === "", `${item.asin} shelf row has an empty blurb`);
+    }
     const slash = item.asin in NEW_PICK_COPY.amazon ? "/" : "";
     assert(amazonPickUrl(item.asin) === `https://www.amazon.com/dp/${item.asin}${slash}?tag=xvaisle-20`, `${item.asin} url`);
     if (item.asin === "B088GX8V21") {
@@ -581,7 +585,7 @@ assert(publishedLlms.includes(`> ${LLMS_SUMMARY}`), "llms.txt quotes the approve
 assert(!publishedLlms.includes("$"), "llms.txt has no prices");
 
 const rows = qaPickRows();
-assert(rows.length === 52, "the QA table has 52 rows");
+assert(rows.length === 122, "the QA table has 122 rows");
 assert(
   rows.every((row) => {
     const slash = row.asin in NEW_PICK_COPY.amazon ? "/" : "";

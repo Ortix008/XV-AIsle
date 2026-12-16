@@ -13,10 +13,18 @@ import { checkoutCountyKey, floridaTaxLabel } from "@/lib/florida-tax";
 import { isUnpaidStatus } from "@/lib/order-status";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
-import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
-import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, normalizeCountry, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import { pricedTeakCents } from "@/lib/sku-price";
+import {
+  isAndersonTeakSku,
+  TEAK_EXCLUDED_ADDRESS,
+  TEAK_PAYMENT_UNAVAILABLE_LINE,
+  normalizeCountry,
+  teakDestinationMessage,
+  teakStreetLinesRefused,
+} from "@/lib/teak-shopper-lines";
 import { normalizeUsShipPlace } from "@/lib/us-region";
 import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
@@ -101,6 +109,7 @@ type CheckoutBody = {
   name?: string;
   email?: string;
   line1?: string;
+  line2?: string;
   city?: string;
   region?: string;
   postal?: string;
@@ -139,6 +148,7 @@ async function readCheckoutBody(request: Request): Promise<{ body: CheckoutBody 
         name: text("name"),
         email: text("email"),
         line1: text("line1"),
+        line2: text("line2"),
         city: text("city"),
         region: text("region"),
         postal: text("postal"),
@@ -167,7 +177,7 @@ export async function POST(request: Request) {
     return checkoutError("Too many checkout tries. Wait a few minutes.", 429, form);
   }
   const testSku = isTestSkuId(body?.productId);
-  const refused = shopperCheckoutRefused({ productId: body?.productId, token: body?.token });
+  const refused = shopperSkuCheckoutRefused({ productId: body?.productId, token: body?.token });
   if (refused) {
     if (testSku) return hiddenNotFound();
     return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
@@ -179,7 +189,13 @@ export async function POST(request: Request) {
     const teak = teakOrderBlock(productId);
     if (teak) return checkoutError(teak, 409, form);
     const teakSku = isAndersonTeakSku(productId);
-    const destination = teakSku ? teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "") : null;
+    const line1 = typeof body.line1 === "string" ? body.line1 : "";
+    const line2 = typeof body.line2 === "string" ? body.line2 : "";
+    const destination = teakSku
+      ? teakStreetLinesRefused([line1, line2])
+        ? TEAK_EXCLUDED_ADDRESS
+        : teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "", "")
+      : null;
     if (destination) return checkoutError(destination, 400, form);
     if (!shopperCardCharge()) {
       console.error("Card checkout refused because card payment is not available.");
@@ -187,7 +203,8 @@ export async function POST(request: Request) {
     }
     const compareAt = compareAtRejection(body);
     if (compareAt) return checkoutError(compareAt, 400, form);
-    if (shopperCheckoutClosed(getListing(productId)) || checkoutGate.refused()) {
+    const pricedTeak = pricedTeakCents(productId) != null;
+    if (shopperCheckoutClosed(getListing(productId)) || (!pricedTeak && checkoutGate.refused())) {
       return checkoutError("That page is not on the store.", 400, form);
     }
   }

@@ -4,7 +4,7 @@ import { publicListing } from "@/lib/server/order-view";
 import { ensureStarterShelf, isSampleListing, listedOnGrid } from "@/lib/server/starter-shelf";
 import { listPublished } from "@/lib/server/store";
 import { appOrigin } from "@/lib/server/stripe";
-import { shopperCheckoutRefused } from "@/lib/shop-buying";
+import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
@@ -32,7 +32,7 @@ export function GET() {
       availability:
         soldOut.get(page.productId) ||
         shopperCheckoutClosed(listing) ||
-        shopperCheckoutRefused() ||
+        shopperSkuCheckoutRefused({ productId: page.productId }) ||
         !itemOrderable(page.productId)
           ? "out of stock"
           : "in stock",

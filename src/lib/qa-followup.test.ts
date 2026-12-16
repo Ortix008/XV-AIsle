@@ -120,6 +120,8 @@ test("Anderson cart and checkout stay locked until a shipping amount is set", as
   const previousCheckout = process.env.CHECKOUT_OPEN;
   process.env.SHOW_PRICES = "1";
   process.env.CHECKOUT_OPEN = "1";
+  const previousStripe = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "sk_test_cart_gate";
   const sku = ANDERSON_SKUS.find((item) => item.sku === "KC-033");
   assert.ok(sku);
   const previous = sku.shippingCents;
@@ -186,6 +188,8 @@ test("Anderson cart and checkout stay locked until a shipping amount is set", as
     else process.env.SHOW_PRICES = previousPrices;
     if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
     else process.env.CHECKOUT_OPEN = previousCheckout;
+    if (previousStripe === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousStripe;
   }
 });
 

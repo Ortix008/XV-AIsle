@@ -28,6 +28,9 @@ import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teak
 import { andersonBySku } from "@/lib/anderson-teak";
 import { productOgImage } from "@/lib/product-og";
 import { checkoutGate } from "@/lib/checkout-gate";
+import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
+import { pricedTeakCents } from "@/lib/sku-price";
+import { holidayShipNote, TEAK_DELIVERY_LINE } from "@/lib/teak-copy";
 import { showsTeakProp65 } from "@/lib/prop65-skus";
 import { buyerShareHref, resellerShareHref } from "@/lib/x-share";
 
@@ -132,7 +135,10 @@ export default async function ProductPage({
       : buyerShareHref({ title: listing.title, productUrl });
   const operator = isOperatorAccount(account);
   const held = isHeldSample(listing);
-  const checkoutClosed = checkoutGate.refused();
+  const pricedTeak = pricedTeakCents(listing.productId) != null;
+  const checkoutClosed = pricedTeak
+    ? shopperSkuCheckoutRefused({ productId: listing.productId })
+    : checkoutGate.refused();
   const teak = isAndersonTeakSku(listing.productId);
   const teakSku = andersonBySku(listing.productId);
   const teakOrderable = teakSku != null && teakSku.shippingCents != null;
@@ -163,7 +169,7 @@ export default async function ProductPage({
       />
       <ProductBuy
         showPrices={pricesOn}
-        listing={withShopperPrice(publicListing(listing, isSampleListing(listing)), flagOn)}
+        listing={withShopperPrice(publicListing(listing, isSampleListing(listing)), pricesOn)}
         locked={!shopperMaySeePrice(listing.productId, flagOn) && flagOn}
         returnNote={sampleProductReturnNote(listing, returnCopyForListing(listing))}
         shareHref={shareHref}
@@ -177,10 +183,16 @@ export default async function ProductPage({
         checkoutRefused={checkoutClosed}
         paymentNote={paymentNote}
         shippingLine={shippingLine}
+        deliveryLine={pricedTeak ? TEAK_DELIVERY_LINE : null}
+        holidayNote={teak ? holidayShipNote() : null}
         payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
       />
       {teakSku ? (
-        <AndersonProductTerms leadBusinessDays={teakSku.leadBusinessDays} shippingCents={teakSku.shippingCents} />
+        <AndersonProductTerms
+          leadBusinessDays={teakSku.leadBusinessDays}
+          shippingCents={teakSku.shippingCents}
+          sku={listing.productId}
+        />
       ) : null}
       <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
     </ShopFrame>

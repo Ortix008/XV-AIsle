@@ -1,10 +1,12 @@
 node_modules
 .next
 .next-prod
-data
+data/*
+!data/shelf-fill-2026-12-15.json
 .git
-.env
-.env.*
+**/*.sqlite*
+**/*.db*
+**/.env*
 !.env.example
 *.md
 coverage

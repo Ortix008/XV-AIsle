@@ -1,4 +1,5 @@
 import { qaCheckoutBlockedOnShelf } from "./qa-checkout";
+import { pricedTeakCents } from "./sku-price";
 import { hasRealProductPhoto } from "./shop-photo";
 import { shopCardShowsPrice, showShopPrices } from "./shop-prices";
 import { isHeldSample, isScentedCandleListing, isWoodTrayListing } from "./shelf-holds";
@@ -23,7 +24,8 @@ type CheckoutListing = {
 export function shopperCheckoutClosed(listing: CheckoutListing | null | undefined, pricesOn = showShopPrices()) {
   if (!listing) return true;
   if (!hasRealProductPhoto(listing.image)) return true;
-  if (!shopCardShowsPrice(listing.priceCents, pricesOn)) return true;
+  const prices = pricedTeakCents(listing.productId) != null || pricesOn;
+  if (!shopCardShowsPrice(listing.priceCents, prices)) return true;
   if (isWoodTrayListing(listing) || isScentedCandleListing(listing) || isHeldSample(listing)) return true;
   if (qaCheckoutBlockedOnShelf(listing)) return true;
   return comingSoonListing(listing);

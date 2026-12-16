@@ -106,7 +106,7 @@ test("the checkout route refuses when prices are hidden even if CHECKOUT_OPEN is
       new Request("http://127.0.0.1/api/store/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ productId: "KC-033", qty: 1 }),
+        body: JSON.stringify({ productId: "SPA-3120", qty: 1 }),
       }),
     );
     assert.equal(response.status, 503);
