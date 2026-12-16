@@ -47,6 +47,7 @@ import {
   teakDestinationDeskNote,
   teakDestinationMessage,
   teakStreetLineRefused,
+  teakStreetLinesRefused,
   teakDestinationRefused,
   teakPaymentNote,
   teakShippingIncludedLine,
@@ -494,6 +495,31 @@ test("PO box and military street lines are refused, ordinary street words are no
   for (const line of allowed) {
     assert.equal(teakStreetLineRefused(line), false, line);
     assert.equal(teakDestinationMessage("US", "FL", "33101", line), null, line);
+  }
+});
+
+test("a bare box number is refused on line 1 or line 2", () => {
+  const refused = [
+    { line1: "Box 123", line2: "" },
+    { line1: "100 S Orange Ave", line2: "Box 123" },
+    { line1: "100 S Orange Ave", line2: "box 45" },
+  ];
+  const allowed = ["123 Boxwood Ln", "1 Xbox Way", "12 Box Road", "3 Boxing Gym Rd", "5 Apollo St"];
+  for (const row of refused) {
+    assert.equal(teakStreetLinesRefused([row.line1, row.line2]), true, row.line2 || row.line1);
+    assert.equal(
+      teakStripeAddressRefused({ country: "US", state: "FL", postal_code: "32801", line1: row.line1, line2: row.line2 }),
+      true,
+      row.line2 || row.line1,
+    );
+  }
+  for (const line1 of allowed) {
+    assert.equal(teakStreetLinesRefused([line1, ""]), false, line1);
+    assert.equal(
+      teakStripeAddressRefused({ country: "US", state: "FL", postal_code: "32801", line1, line2: "" }),
+      false,
+      line1,
+    );
   }
 });
 

@@ -17,7 +17,14 @@ import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { pricedTeakCents } from "@/lib/sku-price";
-import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, normalizeCountry, teakDestinationMessage } from "@/lib/teak-shopper-lines";
+import {
+  isAndersonTeakSku,
+  TEAK_EXCLUDED_ADDRESS,
+  TEAK_PAYMENT_UNAVAILABLE_LINE,
+  normalizeCountry,
+  teakDestinationMessage,
+  teakStreetLinesRefused,
+} from "@/lib/teak-shopper-lines";
 import { normalizeUsShipPlace } from "@/lib/us-region";
 import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
@@ -182,9 +189,12 @@ export async function POST(request: Request) {
     const teak = teakOrderBlock(productId);
     if (teak) return checkoutError(teak, 409, form);
     const teakSku = isAndersonTeakSku(productId);
-    const street = [body.line1, body.line2].filter((line) => typeof line === "string").join(" ");
+    const line1 = typeof body.line1 === "string" ? body.line1 : "";
+    const line2 = typeof body.line2 === "string" ? body.line2 : "";
     const destination = teakSku
-      ? teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "", street)
+      ? teakStreetLinesRefused([line1, line2])
+        ? TEAK_EXCLUDED_ADDRESS
+        : teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "", "")
       : null;
     if (destination) return checkoutError(destination, 400, form);
     if (!shopperCardCharge()) {

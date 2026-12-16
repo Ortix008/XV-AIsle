@@ -4,7 +4,8 @@ import Link from "next/link";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
-import { ShelfGuideRows } from "@/components/shelf-fill-cards";
+import { ShelfCards } from "@/components/shelf-fill-cards";
+import { shopperShelfCards } from "@/lib/shelf-fill";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { showShopPrices } from "@/lib/shop-prices";
@@ -249,7 +250,7 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
           <img src="/aisle-pages/aisle-flow.svg" alt="" width={560} height={320} />
         </div>
       </section>
-      <ShelfGuideRows slug={slug} />
+      <ShelfCards cards={shopperShelfCards(slug)} />
       <div className="ap-section-head">
         <h2>{heading}</h2>
         <p>{AMAZON_PAGE_NOTICE}</p>

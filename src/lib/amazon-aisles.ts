@@ -9,7 +9,7 @@
 import { ticketsAisleListed } from "@/config/affiliates";
 import { servedTrackingHref } from "@/lib/agent-traffic";
 import { NEW_PICK_COPY } from "@/lib/new-pick-copy";
-import { SHELF_FILL_ROWS } from "@/lib/shelf-fill";
+import { SHELF_AMAZON_ROWS } from "@/lib/shelf-amazon";
 
 export const AMAZON_ASSOCIATE_TAG = "xvaisle-20";
 
@@ -485,8 +485,8 @@ export function aisleCardArt(slug: string): AisleArt | undefined {
 
 function withShelfAmazon(aisle: AmazonAisle): AmazonAisle {
   const have = new Set(aisle.items.map((item) => item.asin));
-  const added = SHELF_FILL_ROWS.filter(
-    (row) => row.aisle === aisle.slug && row.type === "amazon" && row.asin && !have.has(row.asin),
+  const added = SHELF_AMAZON_ROWS.filter(
+    (row) => row.aisle === aisle.slug && row.asin && !have.has(row.asin),
   ).map((row) => ({
     asin: row.asin as string,
     name: row.title,

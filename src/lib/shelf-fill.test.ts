@@ -9,6 +9,7 @@ import { AisleGuide } from "../components/aisle-guide";
 import { ANDERSON_SKUS, visibleAndersonSkus } from "./anderson-teak";
 import { AMAZON_AISLES, AMAZON_PAID_LINK_LABEL, liveAisles, llmsTxt } from "./amazon-aisles";
 import { parseListingRoute } from "./order-flags";
+import { SHELF_AMAZON_ROWS } from "./shelf-amazon";
 import { SHELF_FILL_ROWS, nonAmazonBeforeAmazon, shelfDisplayOrder } from "./shelf-fill";
 import { shopperSkuCheckoutRefused } from "./teak-buy";
 import { skuCheckoutRefused, skuShowsPrice } from "./sku-price";
@@ -28,6 +29,10 @@ describe("shelf fill rows", () => {
     assert.equal(blob.includes(PULLED), false);
     assert.equal(blob.toLowerCase().includes("apollo"), false);
     assert.equal(SHELF_FILL_ROWS.filter((row) => row.type === "amazon").length, 71);
+    assert.deepEqual(
+      SHELF_AMAZON_ROWS.map((row) => row.asin),
+      SHELF_FILL_ROWS.filter((row) => row.type === "amazon").map((row) => row.asin),
+    );
     assert.equal(SHELF_FILL_ROWS.filter((row) => row.type === "pod").length, 38);
     assert.equal(SHELF_FILL_ROWS.filter((row) => row.type === "dropship").length, 4);
     for (const row of SHELF_FILL_ROWS) {

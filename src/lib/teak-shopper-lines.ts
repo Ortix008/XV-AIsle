@@ -165,6 +165,11 @@ export function teakStreetLineRefused(line: string) {
   return PO_OR_MILITARY_LINE.test(line);
 }
 
+/** Each street line is checked on its own, so "Box 123" on line 2 is still a PO box. */
+export function teakStreetLinesRefused(lines: readonly (string | null | undefined)[]) {
+  return lines.some((line) => typeof line === "string" && teakStreetLineRefused(line));
+}
+
 /** Shopper message for a teak address, or null when the address can ship. */
 export function teakDestinationMessage(country: string, region: string, postal = "", street = "") {
   const countryCode = normalizeCountry(country);
@@ -193,9 +198,11 @@ export function teakStripeAddressRefused(address: TeakStripeAddress) {
   const country = address.country ?? "";
   const state = address.state ?? "";
   const postal = address.postal_code ?? "";
-  const street = [address.line1, address.line2].filter(Boolean).join(" ");
-  if (!country.trim() && !state.trim() && !postal.trim() && !street.trim()) return false;
-  return teakDestinationRefused(country, state, postal, street);
+  const line1 = address.line1 ?? "";
+  const line2 = address.line2 ?? "";
+  if (!country.trim() && !state.trim() && !postal.trim() && !line1.trim() && !line2.trim()) return false;
+  if (teakStreetLinesRefused([line1, line2])) return true;
+  return teakDestinationRefused(country, state, postal, "");
 }
 
 /** Backstop only. Empty Stripe shipping does not flag. A matching stored address does not flag. */
@@ -209,8 +216,9 @@ export function teakStripeDestinationShouldFlag(
   const country = address.country ?? "";
   const state = address.state ?? "";
   const postal = address.postal_code ?? "";
-  const street = [address.line1, address.line2].filter(Boolean).join(" ");
-  if (!country.trim() && !state.trim() && !postal.trim() && !street.trim()) return false;
+  const line1 = address.line1 ?? "";
+  const line2 = address.line2 ?? "";
+  if (!country.trim() && !state.trim() && !postal.trim() && !line1.trim() && !line2.trim()) return false;
   if (isAndersonTeakSku(productId) && teakStripeAddressRefused(address)) return true;
   const stripeRegion = normalizeRegion(state);
   const storedRegion = normalizeRegion(stored.region);

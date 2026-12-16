@@ -1,4 +1,6 @@
+import "server-only";
 import shelfFillData from "../../data/shelf-fill-2026-12-15.json";
+import type { ShopperShelfCard } from "@/components/shelf-fill-cards";
 
 export const SHELF_FILL_SOURCE = shelfFillData;
 
@@ -61,6 +63,17 @@ export function shopperShelfRows(slug: string) {
 export function shopperShelfNonAmazon(slug: string) {
   if (!SHOW_SUPPLIER_ROWS) return [];
   return shelfNonAmazon(slug);
+}
+
+/** Cards a shopper may see. Supplier hrefs stay out while SHOW_SUPPLIER_ROWS is off. */
+export function shopperShelfCards(slug: string): ShopperShelfCard[] {
+  return shopperShelfRows(slug).flatMap((row): ShopperShelfCard[] => {
+    if (row.type === "amazon" && row.asin) {
+      return [{ key: `amazon:${row.asin}`, title: row.title, asin: row.asin }];
+    }
+    if (!SHOW_SUPPLIER_ROWS) return [];
+    return [{ key: `${row.type}:${row.url}`, title: row.title, href: row.url }];
+  });
 }
 
 export function nonAmazonBeforeAmazon(slug: string) {
