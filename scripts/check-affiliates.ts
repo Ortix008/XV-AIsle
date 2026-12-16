@@ -189,7 +189,7 @@ async function main() {
   assert(short.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a program can use the shorter disclosure");
   assert(!short.includes("at no extra cost to you"), "the shorter line replaces the default");
 
-  assert(visibleItemCount("/aisles/kitchen", []) === 11, "Kitchen shows eleven Amazon picks");
+  assert(visibleItemCount("/aisles/kitchen", []) === 10, "Kitchen shows ten Amazon picks");
   for (const slug of ["clothing", "home", "sports", "health", "seasonal", "garden", "tech-and-desk", "everyday-finds", "home-and-gifts"]) {
     assert(visibleItemCount(`/shop?aisle=${slug}`, []) === 0, `${slug} shows no shopper-visible items in an empty prod-like shelf`);
   }

@@ -36,8 +36,9 @@ yarn-error.log*
 .env*
 !.env.example
 
-# server data
-/data
+# server data (sqlite). The shelf-fill file is committed source.
+/data/*
+!/data/shelf-fill-2026-12-15.json
 
 # vercel
 .vercel

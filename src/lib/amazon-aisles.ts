@@ -9,6 +9,7 @@
 import { ticketsAisleListed } from "@/config/affiliates";
 import { servedTrackingHref } from "@/lib/agent-traffic";
 import { NEW_PICK_COPY } from "@/lib/new-pick-copy";
+import { SHELF_FILL_ROWS } from "@/lib/shelf-fill";
 
 export const AMAZON_ASSOCIATE_TAG = "xvaisle-20";
 
@@ -148,7 +149,6 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
         "Pyrex Simply Store 9-Pack Mixed Glass Food Storage Set",
         "A 9-pack of glass food storage, ready for the leftovers after a big family dinner.",
       ),
-      addedPick("B08R6KMBQT"),
     ],
   },
   {
@@ -483,11 +483,25 @@ export function aisleCardArt(slug: string): AisleArt | undefined {
   };
 }
 
+function withShelfAmazon(aisle: AmazonAisle): AmazonAisle {
+  const have = new Set(aisle.items.map((item) => item.asin));
+  const added = SHELF_FILL_ROWS.filter(
+    (row) => row.aisle === aisle.slug && row.type === "amazon" && row.asin && !have.has(row.asin),
+  ).map((row) => ({
+    asin: row.asin as string,
+    name: row.title,
+    blurb: "",
+  }));
+  if (added.length === 0) return aisle;
+  return { ...aisle, items: [...aisle.items, ...added] };
+}
+
 export const AMAZON_AISLES: readonly AmazonAisle[] = AMAZON_AISLE_ROWS.map((aisle) => {
-  if (aisle.items.length === 0) return aisle;
-  const art = aisleCardArt(aisle.slug);
-  if (!art) throw new Error(`Live aisle ${aisle.slug} has no card art.`);
-  return { ...aisle, art };
+  const withShelf = withShelfAmazon(aisle);
+  if (withShelf.items.length === 0) return withShelf;
+  const art = aisleCardArt(withShelf.slug);
+  if (!art) throw new Error(`Live aisle ${withShelf.slug} has no card art.`);
+  return { ...withShelf, art };
 });
 
 /**

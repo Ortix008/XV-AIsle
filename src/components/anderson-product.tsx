@@ -1,7 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { Prop65Warning } from "@/components/prop65-warning";
 import { TeakCheckout } from "@/components/teak-checkout";
-import { checkoutGate } from "@/lib/checkout-gate";
+import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
+import { isPricedTeakSku } from "@/lib/sku-price";
+import { holidayShipNote, TEAK_DELIVERY_LINE } from "@/lib/teak-copy";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
@@ -54,16 +56,26 @@ export function AndersonReturns() {
 }
 
 /** Delivery block from the aisle product page. Hidden when that SKU has no lead time. */
-export function AndersonDelivery({ leadBusinessDays }: { leadBusinessDays: number }) {
+export function AndersonDelivery({
+  leadBusinessDays,
+  deliveryLine = null,
+  holidayNote = null,
+}: {
+  leadBusinessDays: number;
+  deliveryLine?: string | null;
+  holidayNote?: string | null;
+}) {
   return (
     <section className="ap-terms">
       <h2>{DELIVERY_HEADING}</h2>
       <ul>
         <li>{DELIVERY_SHIPS_FROM}</li>
         <li>{deliveryLeadLine(leadBusinessDays)}</li>
+        {deliveryLine ? <li>{deliveryLine}</li> : null}
         <li>{DELIVERY_ESTIMATE_NOTE}</li>
         <li>{DELIVERY_TRACKING}</li>
         <li>{DELIVERY_HOLIDAY}</li>
+        {holidayNote ? <li>{holidayNote}</li> : null}
       </ul>
     </section>
   );
@@ -73,17 +85,23 @@ export function AndersonDelivery({ leadBusinessDays }: { leadBusinessDays: numbe
 export function AndersonProductTerms({
   leadBusinessDays,
   shippingCents = null,
+  sku = null,
 }: {
   leadBusinessDays: number | null;
   shippingCents?: number | null;
+  sku?: string | null;
 }) {
+  const deliveryLine = sku && isPricedTeakSku(sku) ? TEAK_DELIVERY_LINE : null;
+  const note = holidayShipNote();
   return (
     <>
       <section className="ap-terms">
         <h2>{ANDERSON_RETURNS_HEADING}</h2>
         <AndersonReturnsList shippingCents={shippingCents} />
       </section>
-      {typeof leadBusinessDays === "number" ? <AndersonDelivery leadBusinessDays={leadBusinessDays} /> : null}
+      {typeof leadBusinessDays === "number" ? (
+        <AndersonDelivery leadBusinessDays={leadBusinessDays} deliveryLine={deliveryLine} holidayNote={note} />
+      ) : null}
     </>
   );
 }
@@ -100,7 +118,7 @@ export function AndersonProduct({
   const orderable = sku.shippingCents != null;
   const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
   const locked = showPrices && !orderable;
-  const checkoutClosed = checkoutGate.refused();
+  const checkoutClosed = shopperSkuCheckoutRefused({ productId: sku.sku });
   const paymentNote = teakPaymentNote(checkoutClosed ? null : shopperCardCharge(), !checkoutClosed);
   const shippingLine = teakShippingIncludedLine({
     checkoutOpen: !checkoutClosed,
@@ -148,7 +166,7 @@ export function AndersonProduct({
           ))}
         </ul>
         {sku.safety ? <p className="ap-safety-line">{sku.safety}</p> : null}
-        <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} shippingCents={sku.shippingCents} />
+        <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} shippingCents={sku.shippingCents} sku={sku.sku} />
         <dl className="ap-receipt">
           <div>
             <dt>Recall check</dt>
@@ -168,6 +186,7 @@ export function AndersonProduct({
           canOrder={orderable}
           paymentNote={paymentNote}
           shippingLine={shippingLine}
+          holidayNote={holidayShipNote()}
           payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
         />
       </div>

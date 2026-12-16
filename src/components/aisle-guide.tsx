@@ -4,9 +4,12 @@ import Link from "next/link";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
-import { checkoutGate } from "@/lib/checkout-gate";
+import { ShelfGuideRows } from "@/components/shelf-fill-cards";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
+import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { showShopPrices } from "@/lib/shop-prices";
+import { isPricedTeakSku } from "@/lib/sku-price";
+import { holidayShipNote, TEAK_DELIVERY_LINE } from "@/lib/teak-copy";
 import {
   AMAZON_BUTTON,
   AMAZON_PAGE_NOTICE,
@@ -149,6 +152,8 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
         <Link href={andersonProductPath(sku.sku)}>{sku.name}</Link>
       </h3>
       {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
+      {isPricedTeakSku(sku.sku) ? <p className="ap-facts">{TEAK_DELIVERY_LINE}</p> : null}
+      {holidayShipNote() ? <p className="ap-facts">{holidayShipNote()}</p> : null}
       <p className="ap-facts">
         {sku.dimensions} · {sku.weightLb} lb
       </p>
@@ -178,7 +183,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
           </dd>
         </div>
       </dl>
-      {sku.shippingCents != null && !checkoutGate.refused() ? (
+      {sku.shippingCents != null && !shopperSkuCheckoutRefused({ productId: sku.sku }) ? (
         <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
           Add to cart
         </Link>
@@ -244,6 +249,7 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
           <img src="/aisle-pages/aisle-flow.svg" alt="" width={560} height={320} />
         </div>
       </section>
+      <ShelfGuideRows slug={slug} />
       <div className="ap-section-head">
         <h2>{heading}</h2>
         <p>{AMAZON_PAGE_NOTICE}</p>

@@ -109,6 +109,17 @@ IMAGE_TAG="$sha" docker compose -p xvaisle up -d
 
 if wait_healthy "$sha"; then
   write_state "$sha" "$old"
+  # Keep the compose pin and the recorded digest on the image that is now live.
+  pin_env="$(dirname "$0")/../.env"
+  if [ -f "$pin_env" ]; then
+    if grep -q '^IMAGE_TAG=' "$pin_env"; then
+      sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$sha/" "$pin_env"
+    else
+      printf '\nIMAGE_TAG=%s\n' "$sha" >> "$pin_env"
+    fi
+  fi
+  digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "ghcr.io/ortix008/xv-aisle-store:$sha" 2>/dev/null || true)
+  printf 'digest=%s\n' "$digest" >> "$state"
   if [ "${XV_PULL_ACTION:-deploy}" = "rollback" ]; then
     echo "rolled back $sha"
   else

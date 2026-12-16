@@ -173,17 +173,6 @@ export const KITCHEN_GUIDE_PICKS: readonly GuidePick[] = [
     returns: AMAZON_RETURNS,
     query: "Pyrex glass food storage",
   }),
-  pick({
-    id: "B08R6KMBQT",
-    name: "Compact 4-quart air fryer",
-    verdict: "Buy",
-    why: "Fits small counters and quick weeknight meals. Skip it if you already have an air fryer or countertop oven.",
-    partner: "Amazon",
-    href: `https://www.amazon.com/dp/B08R6KMBQT/?tag=${AMAZON_TAG}`,
-    soldBy: "Sold and shipped by Amazon.com",
-    returns: AMAZON_RETURNS,
-    query: "Instant Pot Vortex air fryer",
-  }),
 ];
 
 const zazzleHref = (id: string) => ZAZZLE_GIFT_PICKS.find((item) => item.id === id)?.href ?? "";

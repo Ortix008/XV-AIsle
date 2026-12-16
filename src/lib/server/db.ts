@@ -275,6 +275,7 @@ export function getDb() {
   addColumn(next, "listings", "import_images", "TEXT");
   scrubAssembledInUsa(next);
   ensureStockSchema(next);
+  addColumn(next, "listings", "price_live", "INTEGER NOT NULL DEFAULT 0");
   ensureAndersonListings(next);
   db = next;
   return next;

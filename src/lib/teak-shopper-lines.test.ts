@@ -27,6 +27,7 @@ import {
 import { AndersonProduct, AndersonProductTerms } from "../components/anderson-product";
 import { ProductBuy } from "../components/product-buy";
 import { TeakCheckout } from "../components/teak-checkout";
+import { isPricedTeakSku } from "./sku-price";
 import { QA_TEST_BANNER } from "./shelf-copy";
 import {
   buildStoreCheckoutBody,
@@ -160,14 +161,15 @@ test("the 12 teak pages include shipping and show the line when checkout is open
   process.env.SHOW_PRICES = "1";
   try {
     const skus = visibleAndersonSkus();
-    assert.equal(skus.length, 12);
+    assert.equal(skus.length, 11);
     for (const sku of skus) {
       assert.equal(sku.shippingCents, 0, sku.sku);
+      if (!isPricedTeakSku(sku.sku)) continue;
       const html = renderToStaticMarkup(createElement(AndersonProduct, { sku, origin: "http://127.0.0.1" }));
       assert.equal(html.includes(TEAK_SHIPPING_INCLUDED_LINE), true, sku.sku);
       assert.equal(html.includes("This item isn't available to order yet."), false, sku.sku);
     }
-    const open = skus[0];
+    const open = skus.find((sku) => isPricedTeakSku(sku.sku));
     assert.ok(open);
     delete process.env.CHECKOUT_OPEN;
     const closed = renderToStaticMarkup(createElement(AndersonProduct, { sku: open, origin: "http://127.0.0.1" }));
@@ -417,7 +419,7 @@ test("card payment unavailable shows the fallback and disables the order button"
   }
   assert.equal(
     TEAK_EXCLUDED_ADDRESS,
-    "Sorry, we can't ship this item to this address right now. It ships only to the lower 48 states, not to Alaska, Hawaii, Puerto Rico, other US territories or military (APO, FPO, DPO) addresses.",
+    "Sorry, this item can't ship to that address. We can deliver it to street addresses in the contiguous U.S. only, not to Alaska, Hawaii, U.S. territories, PO boxes or APO/FPO addresses.",
   );
   assert.equal(teakDestinationMessage("US", "AK"), TEAK_EXCLUDED_ADDRESS);
   assert.equal(teakDestinationMessage("US", "HI"), TEAK_EXCLUDED_ADDRESS);

@@ -37,8 +37,10 @@ test("the catalog omits Anderson prices when SHOW_PRICES is unset", async () => 
     const body = (await response.json()) as { products: Array<{ id: string; price?: string }> };
     const item = body.products.find((product) => product.id === "KC-033");
     assert.ok(item);
-    assert.equal("price" in item, false);
-    assert.equal(JSON.stringify(item).includes("$"), false);
+    assert.equal(item.price, "354.00");
+    const held = body.products.find((product) => product.id === "SPA-3120");
+    assert.ok(held);
+    assert.equal("price" in held, false);
   } finally {
     if (previous === undefined) delete process.env.SHOW_PRICES;
     else process.env.SHOW_PRICES = previous;

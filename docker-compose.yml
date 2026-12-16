@@ -4,7 +4,7 @@
 # 0 * * * * cd /opt/xvaisle && npx tsx scripts/notify-unshipped-orders.ts
 services:
   store:
-    image: ghcr.io/ortix008/xv-aisle-store:${IMAGE_TAG:-main}
+    image: ghcr.io/ortix008/xv-aisle-store:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: missing
     build: .
     restart: unless-stopped

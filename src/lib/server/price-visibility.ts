@@ -1,5 +1,7 @@
 import { andersonBySku } from "../anderson-teak";
 import { shopperPriceView, showShopPrices } from "../shop-prices";
+import { pricedTeakCents } from "../sku-price";
+import { isAndersonTeakSku } from "../teak-shopper-lines";
 
 /** Anderson items with no shipping amount are not orderable. Everyone else is. */
 export function itemOrderable(productId: string) {
@@ -8,8 +10,15 @@ export function itemOrderable(productId: string) {
   return sku.shippingCents != null;
 }
 
-/** Locked, or SHOW_PRICES off, means the shopper does not see a price. */
+/**
+ * The eight priced teak SKUs show a price when they can ship, even if SHOW_PRICES is unset.
+ * Every other Anderson SKU stays unpriced. Other listings still follow SHOW_PRICES.
+ */
 export function shopperMaySeePrice(productId: string, pricesOn = showShopPrices()) {
+  if (isAndersonTeakSku(productId)) {
+    if (pricedTeakCents(productId) == null) return false;
+    return itemOrderable(productId);
+  }
   return pricesOn && itemOrderable(productId);
 }
 

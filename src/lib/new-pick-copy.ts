@@ -5,10 +5,6 @@
 
 export const NEW_PICK_COPY = {
   amazon: {
-    B08R6KMBQT: {
-      name: "Instant Pot Vortex Plus Mini Air Fryer, 4 Qt",
-      why: "A compact 4-quart, 6-in-1 air fryer for small batches and weeknight sides.",
-    },
     B0CFPJYX7P: {
       name: "Kindle Paperwhite 16GB (2024)",
       why: "A 7-inch e-reader that puts a whole stack of books in one bag, a gift for anyone who reads.",

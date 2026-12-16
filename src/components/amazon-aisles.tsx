@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ShelfNonAmazon } from "@/components/shelf-fill-cards";
 import { Button } from "@/components/ui/button";
 import { runWithTraffic, type Traffic } from "@/lib/agent-traffic";
 import { AFFILIATE_DISCLOSURE_SHORT } from "@/config/affiliates";
@@ -218,6 +219,7 @@ export function AisleDetail({
         ) : null}
       </header>
       {belowHero}
+      <ShelfNonAmazon slug={aisle.slug} />
       {aisle.items.length > 0 ? (
         <>
           <p className="affiliate-disclosure">{AMAZON_ASSOCIATE_DISCLOSURE}</p>
