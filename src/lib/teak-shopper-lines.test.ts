@@ -46,6 +46,7 @@ import {
   TEAK_US_ONLY_ERROR,
   teakDestinationDeskNote,
   teakDestinationMessage,
+  teakStreetLineRefused,
   teakDestinationRefused,
   teakPaymentNote,
   teakShippingIncludedLine,
@@ -481,6 +482,19 @@ test("state names, trailing codes, and excluded ZIP prefixes are refused, and co
     assert.equal(teakDestinationMessage("US", region, "10001"), null, region);
   }
   assert.equal(teakDestinationMessage("US", "FL", "09901"), TEAK_EXCLUDED_ADDRESS, "099");
+});
+
+test("PO box and military street lines are refused, ordinary street words are not", () => {
+  const refused = ["POB 12", "P.O.B. 12", "Post Office Box 12", "P O Box 12", "Box 123", "po box 4", "APO AE 09012"];
+  const allowed = ["Boxwood Ln", "Xbox Way", "1 Ocean Dr"];
+  for (const line of refused) {
+    assert.equal(teakStreetLineRefused(line), true, line);
+    assert.equal(teakDestinationMessage("US", "FL", "33101", line), TEAK_EXCLUDED_ADDRESS, line);
+  }
+  for (const line of allowed) {
+    assert.equal(teakStreetLineRefused(line), false, line);
+    assert.equal(teakDestinationMessage("US", "FL", "33101", line), null, line);
+  }
 });
 
 test("country names with dots and spaces still count as the US, and other countries stay refused", () => {

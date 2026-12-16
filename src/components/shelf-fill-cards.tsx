@@ -5,7 +5,7 @@ import {
   amazonPickUrl,
   pickLinkLabel,
 } from "@/lib/amazon-aisles";
-import { PRICE_COMING_SOON, shelfDisplayOrder, shelfNonAmazon, type ShelfFillRow } from "@/lib/shelf-fill";
+import { PRICE_COMING_SOON, shopperShelfNonAmazon, shopperShelfRows, type ShelfFillRow } from "@/lib/shelf-fill";
 
 function ShelfCard({ row }: { row: ShelfFillRow }) {
   if (row.type === "amazon" && row.asin) {
@@ -55,10 +55,10 @@ function ShelfList({ rows }: { rows: readonly ShelfFillRow[] }) {
 
 /** Non-Amazon shelf rows. Amazon rows stay in the aisle's paid-link grid. */
 export function ShelfNonAmazon({ slug }: { slug: string }) {
-  return <ShelfList rows={shelfNonAmazon(slug)} />;
+  return <ShelfList rows={shopperShelfNonAmazon(slug)} />;
 }
 
 /** Dan's rows for a guide page: own, dropship, and POD first, then Amazon. */
 export function ShelfGuideRows({ slug }: { slug: string }) {
-  return <ShelfList rows={shelfDisplayOrder(slug)} />;
+  return <ShelfList rows={shopperShelfRows(slug)} />;
 }

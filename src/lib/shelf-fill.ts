@@ -6,6 +6,9 @@ export const PRICE_COMING_SOON = "Price coming soon";
 
 export const PULLED_ASIN = "B08R6KMBQT";
 
+/** POD and dropship rows stay in the data file. Shoppers see them only when this is on. */
+export const SHOW_SUPPLIER_ROWS = false;
+
 export type ShelfFillType = "amazon" | "pod" | "dropship";
 
 export type ShelfFillRow = {
@@ -46,6 +49,18 @@ export function shelfNonAmazon(slug: string) {
 
 export function shelfAmazonRows(slug: string) {
   return shelfRowsForAisle(slug).filter((row) => row.type === "amazon");
+}
+
+/** Amazon rows always. Supplier rows only when SHOW_SUPPLIER_ROWS is on. */
+export function shopperShelfRows(slug: string) {
+  const ordered = shelfDisplayOrder(slug);
+  if (SHOW_SUPPLIER_ROWS) return ordered;
+  return ordered.filter((row) => row.type === "amazon");
+}
+
+export function shopperShelfNonAmazon(slug: string) {
+  if (!SHOW_SUPPLIER_ROWS) return [];
+  return shelfNonAmazon(slug);
 }
 
 export function nonAmazonBeforeAmazon(slug: string) {

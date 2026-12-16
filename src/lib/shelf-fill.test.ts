@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AisleDetail } from "../components/amazon-aisles";
+import { AisleGuide } from "../components/aisle-guide";
 import { ANDERSON_SKUS, visibleAndersonSkus } from "./anderson-teak";
-import { AMAZON_AISLES, AMAZON_PAID_LINK_LABEL } from "./amazon-aisles";
+import { AMAZON_AISLES, AMAZON_PAID_LINK_LABEL, liveAisles, llmsTxt } from "./amazon-aisles";
 import { parseListingRoute } from "./order-flags";
-import { PRICE_COMING_SOON, SHELF_FILL_ROWS, nonAmazonBeforeAmazon, shelfDisplayOrder } from "./shelf-fill";
+import { SHELF_FILL_ROWS, nonAmazonBeforeAmazon, shelfDisplayOrder } from "./shelf-fill";
 import { shopperSkuCheckoutRefused } from "./teak-buy";
 import { skuCheckoutRefused, skuShowsPrice } from "./sku-price";
 import { HOLIDAY_SHIP_NOTE, TEAK_DELIVERY_LINE, TEAK_SHIP_REFUSAL_MSG, holidayShipNote } from "./teak-copy";
@@ -55,16 +57,38 @@ describe("shelf fill rows", () => {
     assert.equal(nocry >= 0 && nocry < firstAmazon, true);
   });
 
-  it("renders POD as Price coming soon and Amazon with the paid-link label", () => {
-    const aisle = AMAZON_AISLES.find((row) => row.slug === "on-the-go");
-    assert.ok(aisle);
-    const html = renderToStaticMarkup(createElement(AisleDetail, { aisle }));
-    assert.equal(html.includes(PRICE_COMING_SOON), true);
-    assert.equal(html.includes(AMAZON_PAID_LINK_LABEL), true);
-    const gridAt = html.indexOf("affiliate-grid");
-    const shelfAt = html.indexOf("shelf-buy-grid");
-    assert.equal(shelfAt >= 0 && shelfAt < gridAt, true);
-    assert.equal(html.includes(PULLED), false);
+  it("keeps supplier domains off shopper pages", () => {
+    const domains = ["print" + "ify.com", "print" + "ful.com", "faire.com"] as const;
+    const pages = [
+      ...AMAZON_AISLES.map((aisle) => renderToStaticMarkup(createElement(AisleDetail, { aisle }))),
+      renderToStaticMarkup(createElement(AisleGuide, { slug: "holiday" })),
+      renderToStaticMarkup(createElement(AisleGuide, { slug: "kitchen" })),
+      llmsTxt(),
+    ].join("\n");
+    for (const domain of domains) assert.equal(pages.toLowerCase().includes(domain), false, domain);
+    assert.equal(pages.includes(AMAZON_PAID_LINK_LABEL), true);
+    assert.equal(pages.includes(PULLED), false);
+    assert.equal(liveAisles().every((aisle) => aisle.items.length > 0), true);
+    assert.equal(SHELF_FILL_ROWS.some((row) => row.type !== "amazon"), true);
+  });
+});
+
+describe("rollback sha", () => {
+  it("requires a 40-character lowercase sha", () => {
+    const script = "scripts/rollback-pull.sh";
+    const usage = "an explicit full sha is required";
+    for (const arg of ["", "main", "ABC", "a".repeat(39), "A".repeat(40), "g".repeat(40)]) {
+      let message = "";
+      try {
+        execFileSync("sh", [script, arg], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      } catch (error) {
+        const failed = error as { status?: number; stderr?: string };
+        assert.equal(failed.status, 2, arg);
+        message = failed.stderr ?? "";
+      }
+      assert.equal(message.includes(usage), true, arg);
+      assert.equal(message.includes("no previous sha"), false, arg);
+    }
   });
 });
 

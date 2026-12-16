@@ -158,7 +158,7 @@ export function teakZipExcluded(value: string) {
 }
 
 const PO_OR_MILITARY_LINE =
-  /\b(?:p\.?\s*o\.?\s*box|post\s+office\s+box|po\s+box|apo|fpo|dpo)\b/i;
+  /(?:\b(?:p\s*\.?\s*o\s*\.?\s*(?:box|b)|post\s+office\s+box|apo|fpo|dpo)\b|^\s*box\s+\d+\b)/i;
 
 /** True when a street line is a PO box or an APO/FPO/DPO address. */
 export function teakStreetLineRefused(line: string) {

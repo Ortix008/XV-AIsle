@@ -47,6 +47,39 @@ test("the catalog omits Anderson prices when SHOW_PRICES is unset", async () => 
   }
 });
 
+test("priced teak can be added with prices hidden, and other SKUs stay closed", async () => {
+  const previousCheckout = process.env.CHECKOUT_OPEN;
+  const previousStripe = process.env.STRIPE_SECRET_KEY;
+  process.env.CHECKOUT_OPEN = "1";
+  process.env.STRIPE_SECRET_KEY = "sk_test_cart_gate";
+  try {
+    const { POST } = await import("../app/api/store/cart/route");
+    const cases = [
+      ["KC-033", 200],
+      ["not-a-page", 503],
+      ["SPA-5050", 503],
+      ["SPA-6161", 503],
+      ["SPA-3120", 503],
+      ["WDH-047", 503],
+    ] as const;
+    for (const [productId, status] of cases) {
+      const response = await POST(
+        new Request("http://localhost/api/store/cart", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ productId, qty: 1 }),
+        }),
+      );
+      assert.equal(response.status, status, productId);
+    }
+  } finally {
+    if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
+    else process.env.CHECKOUT_OPEN = previousCheckout;
+    if (previousStripe === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousStripe;
+  }
+});
+
 test("the cart route answers with the closed checkout line before inventory", async () => {
   const { POST } = await import("../app/api/store/cart/route");
   const response = await POST(
