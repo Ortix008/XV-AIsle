@@ -13,6 +13,7 @@ import {
   AMAZON_PICK_BUTTON_LABEL,
   AISLE_TILE_SIZES,
   aisleCardArt,
+  aisleCardIndexJsonLd,
   aisleIndexJsonLd,
   aisleProductJsonLd,
   amazonPickUrl,
@@ -129,66 +130,75 @@ function AiShoppersNote() {
   return <p className="affiliate-note">{AI_SHOPPERS_NOTE}</p>;
 }
 
+export type AisleCard = {
+  href: string;
+  name: string;
+  intro: string;
+  art?: AisleArt;
+};
+
+/** The aisle tiles shared by /aisles and the shop shelves. */
+export function AisleCardGrid({ cards }: { cards: readonly AisleCard[] }) {
+  const firstArt = cards.findIndex((card) => card.art);
+  return (
+    <ul className="affiliate-index">
+      {cards.map((card, index) => {
+        const eager = index === firstArt;
+        return (
+          <li key={card.href}>
+            <Link href={card.href} className="affiliate-tile">
+              {card.art ? (
+                <span className="affiliate-tile-art">
+                  <Still art={card.art} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
+                </span>
+              ) : null}
+              <span className="affiliate-tile-copy">
+                <h2 className="affiliate-card-name">{card.name}</h2>
+                {card.intro ? <p className="affiliate-blurb affiliate-tile-intro">{card.intro}</p> : null}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function AisleIndex({
   aisles,
   includeTickets = false,
   extras = [],
+  cards,
 }: {
-  aisles: readonly AmazonAisle[];
+  aisles?: readonly AmazonAisle[];
   includeTickets?: boolean;
-  extras?: readonly { href: string; name: string; intro: string; art?: AisleArt }[];
+  extras?: readonly AisleCard[];
+  /** When set, this is the whole index. /shop and /aisles pass the same list. */
+  cards?: readonly AisleCard[];
 }) {
+  const listed = aisles ?? [];
   const live = [
-    ...liveAisles(aisles),
-    ...(includeTickets ? aisles.filter((aisle) => aisle.slug === "tickets-and-events" && aisle.items.length === 0) : []),
+    ...liveAisles(listed),
+    ...(includeTickets ? listed.filter((aisle) => aisle.slug === "tickets-and-events" && aisle.items.length === 0) : []),
   ];
+  const tiles: AisleCard[] = cards
+    ? [...cards]
+    : [
+        ...extras,
+        ...live.map((aisle) => ({
+          href: `/aisles/${aisle.slug}`,
+          name: aisle.name,
+          intro: aisle.intro,
+          art: aisle.art ?? aisleCardArt(aisle.slug),
+        })),
+      ];
   return (
     <article className="affiliate-shell">
       <h1 className="page-title">{AISLE_INDEX_COPY.heading}</h1>
       {AISLE_INDEX_COPY.intro ? <p className="affiliate-intro">{AISLE_INDEX_COPY.intro}</p> : null}
       <AiShoppersNote />
-      <ul className="affiliate-index">
-        {extras.map((extra, index) => (
-          <li key={extra.href}>
-            <Link href={extra.href} className="affiliate-tile">
-              {extra.art ? (
-                <span className="affiliate-tile-art">
-                  <Still
-                    art={extra.art}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : undefined}
-                  />
-                </span>
-              ) : null}
-              <span className="affiliate-tile-copy">
-                <h2 className="affiliate-card-name">{extra.name}</h2>
-                {extra.intro ? <p className="affiliate-blurb affiliate-tile-intro">{extra.intro}</p> : null}
-              </span>
-            </Link>
-          </li>
-        ))}
-        {live.map((aisle, index) => {
-          const art = aisle.art ?? aisleCardArt(aisle.slug);
-          const position = extras.length + index;
-          const eager = position === 0;
-          return (
-            <li key={aisle.slug}>
-              <Link href={`/aisles/${aisle.slug}`} className="affiliate-tile">
-                {art ? (
-                  <span className="affiliate-tile-art">
-                    <Still art={art} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
-                  </span>
-                ) : null}
-                <span className="affiliate-tile-copy">
-                  <h2 className="affiliate-card-name">{aisle.name}</h2>
-                  {aisle.intro ? <p className="affiliate-blurb affiliate-tile-intro">{aisle.intro}</p> : null}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <JsonLd data={aisleIndexJsonLd(aisles)} />
+      <AisleCardGrid cards={tiles} />
+      <JsonLd data={cards ? aisleCardIndexJsonLd(cards) : aisleIndexJsonLd(listed)} />
     </article>
   );
 }

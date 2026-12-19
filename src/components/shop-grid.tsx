@@ -78,6 +78,8 @@ export function ShopGrid({
   band = false,
   initialListings,
   stalls,
+  shelves = null,
+  browseHref,
   showPrices,
   photosOnly = false,
   afterHero = null,
@@ -97,6 +99,9 @@ export function ShopGrid({
   /** Server-rendered cards. When set, the grid does not swap out of a loading panel. */
   initialListings?: ShopCard[];
   stalls?: readonly NightWorld[];
+  /** Replaces the stall tabs. The shop index passes the same cards as /aisles. */
+  shelves?: ReactNode;
+  browseHref?: string;
   showPrices?: boolean;
   /** Home and other shopper grids use the same photo rule as the shop. */
   photosOnly?: boolean;
@@ -177,10 +182,16 @@ export function ShopGrid({
               <p className="mt-3 max-w-xl text-pretty text-base text-muted-foreground">
                 {world ? world.story : lede}
               </p>
+              {browseHref ? (
+                <Link href={browseHref} className="pill pill-primary mt-5">
+                  Browse the aisles
+                </Link>
+              ) : null}
             </div>
           </header>
           {afterHero}
-          {otherStalls.length > 0 ? (
+          {shelves}
+          {(shelves || otherStalls.length === 0) ? null : (
           <ul className="stall-tabs">
             {otherStalls.map((stall, index) => {
               return (
@@ -213,7 +224,7 @@ export function ShopGrid({
               );
             })}
           </ul>
-          ) : null}
+          )}
         </>
       ) : null}
       {catalog ? null : world ? (
