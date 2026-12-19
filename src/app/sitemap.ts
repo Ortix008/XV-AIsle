@@ -7,17 +7,16 @@ import { listPublished } from "@/lib/server/store";
 import { liveAislePaths } from "@/lib/amazon-aisles";
 import { andersonSitemapPaths } from "@/lib/anderson-teak";
 import { HOW_WE_JUDGE_PATH } from "@/lib/aisle-pages";
-import { homeGiftsListed } from "@/lib/home-aisles";
 import { publicGridListings } from "@/lib/server/shop-catalog";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
-import { sitemapPagePaths } from "@/lib/sitemap-paths";
+import { sitemapEntry, sitemapPagePaths } from "@/lib/sitemap-paths";
 import { andersonShopHiddenFromIndex } from "@/lib/server/anderson-window";
 import { isTestSkuId } from "@/lib/test-sku";
 
 export const dynamic = "force-dynamic";
 
-export { SITEMAP_PATHS, sitemapIncludesShop, sitemapPagePaths } from "@/lib/sitemap-paths";
+export { SITEMAP_EXCLUDED, SITEMAP_LASTMOD, SITEMAP_PATHS, sitemapEntry, sitemapIncludesShop, sitemapPagePaths } from "@/lib/sitemap-paths";
 
 /** Public product URLs. Token pages, the QA fixture, and Coming soon rows stay out. */
 export function sitemapListsProduct(listing: {
@@ -50,10 +49,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...liveAislePaths().map((path) => `${origin}${path}`),
     `${origin}${HOW_WE_JUDGE_PATH}`,
     ...andersonSitemapPaths().map((path) => `${origin}${path}`),
-    ...(homeGiftsListed(listings) ? [`${origin}/shop?aisle=home-and-gifts`] : []),
   ];
   const products = listPublished()
     .filter(sitemapListsProduct)
     .map((listing) => `${origin}/shop/${listing.productId}`);
-  return [...pages, ...products].map((url) => ({ url }));
+  return [...pages, ...products].map((url) => sitemapEntry(url));
 }

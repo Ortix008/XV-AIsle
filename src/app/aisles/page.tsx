@@ -4,14 +4,16 @@ import { PreloadImage } from "@/components/preload-image";
 import { ShopFrame } from "@/components/shop-frame";
 import { experiencesSpotHasLinks } from "@/config/affiliates";
 import { AISLE_INDEX_COPY, AISLE_TILE_SIZES, AMAZON_AISLES, aisleCardArt } from "@/lib/amazon-aisles";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 import { homeGiftsListed } from "@/lib/home-aisles";
 import { nightWorldBySlug } from "@/lib/night-worlds";
 import { publicGridListings } from "@/lib/server/shop-catalog";
 
-export const metadata: Metadata = {
-  title: AISLE_INDEX_COPY.title,
-  description: AISLE_INDEX_COPY.description,
-};
+export const metadata: Metadata = describedMetadata(
+  AISLE_INDEX_COPY.description,
+  AISLE_INDEX_COPY.title,
+  canonicalUrl("/aisles"),
+);
 
 export default function AislesPage() {
   const gifts = homeGiftsListed(publicGridListings()) ? nightWorldBySlug("home-and-gifts") : undefined;

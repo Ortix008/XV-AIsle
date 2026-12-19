@@ -18,6 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
     title: `${item.name} · XV-AIsle`,
     description: item.hook,
     alternates: { canonical: andersonProductPath(item.sku) },
+    openGraph: { description: item.hook },
+    twitter: { description: item.hook },
   };
 }
 
