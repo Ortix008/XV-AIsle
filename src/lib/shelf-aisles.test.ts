@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AndersonProduct } from "../components/anderson-product";
 import { AndersonShelf } from "../components/aisle-guide";
 import { AisleDetail } from "../components/amazon-aisles";
 import AislePage from "../app/aisles/[slug]/page";
@@ -211,6 +212,41 @@ describe("Anderson Teak placement", () => {
     assert.ok(gifts.indexOf("gifts-teak") >= 0);
     assert.ok(gifts.indexOf("gifts-teak") < gifts.indexOf("See price on Amazon"));
     assert.equal(kitchen.includes("kitchen-teak"), true);
+  });
+
+  it("keeps the shop index to aisle tiles and leaves the teak SKUs on their pages", async () => {
+    const listing = {
+      productId: "TVL-059",
+      title: 'Altus 59" TV Stand',
+      image: "/anderson/TVL-059-800.webp",
+    };
+    const shop = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [listing] }));
+    assert.equal(hrefs(shop).length, 14);
+    assert.deepEqual(hrefs(shop), shelfAisleCards().map((card) => card.href));
+    assert.equal(shop.includes("product-card"), false);
+    assert.equal(shop.includes("shop-fill"), false);
+    assert.equal(shop.includes('Altus 59" TV Stand'), false);
+    assert.equal(shop.includes("Nothing's on the shelves yet"), false);
+    assert.equal(shop.includes("This aisle is quiet for now"), false);
+    assert.equal(shop.includes("Our current picks live in the aisles."), false);
+
+    const gifts = renderToStaticMarkup(createElement(ShopScreen, { slug: "home-and-gifts", listings: [] }));
+    const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
+    const shelf = renderToStaticMarkup(createElement(AndersonShelf));
+    for (const sku of visibleAndersonSkus()) {
+      assert.equal(shelf.includes(`/aisles/anderson-teak/${sku.sku}`) || shelf.includes(sku.name), true, sku.sku);
+      const product = renderToStaticMarkup(
+        createElement(AndersonProduct, { sku, origin: "https://xvaisle.com", showPrices: false }),
+      );
+      assert.equal(product.includes(sku.sku), true, sku.sku);
+    }
+    for (const sku of giftsAndersonSkus()) {
+      assert.equal(gifts.includes(`/aisles/anderson-teak/${sku.sku}`), true, sku.sku);
+    }
+    for (const sku of kitchenAndersonSkus()) {
+      assert.equal(kitchen.includes(`/aisles/anderson-teak/${sku.sku}`), true, sku.sku);
+    }
+    assert.equal(existsSync("src/app/shop/[productId]/page.tsx"), true);
   });
 });
 

@@ -11,7 +11,7 @@ export const SITEMAP_PATHS = [
 ];
 
 /** W3C date for every sitemap URL. One content date, not a per-request clock. */
-export const SITEMAP_LASTMOD = "2026-12-15";
+export const SITEMAP_LASTMOD = "2026-12-20";
 
 export const SITEMAP_EXCLUDED = ["/sign-in", "/sign-up", "/shop?aisle=home-and-gifts"] as const;
 

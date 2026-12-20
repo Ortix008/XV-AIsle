@@ -85,6 +85,7 @@ export function ShopGrid({
   showPrices,
   photosOnly = false,
   afterHero = null,
+  hideProductCards = false,
 }: {
   kicker: string;
   title: string;
@@ -108,6 +109,8 @@ export function ShopGrid({
   /** Home and other shopper grids use the same photo rule as the shop. */
   photosOnly?: boolean;
   afterHero?: ReactNode;
+  /** The shop index shows aisle tiles only. Aisle views still render product cards. */
+  hideProductCards?: boolean;
 }) {
   const pricesOn = showPrices ?? showShopPrices();
   const hidePlainPhotos = catalog || photosOnly;
@@ -116,7 +119,7 @@ export function ShopGrid({
   const listings = initialListings ?? fetched;
 
   useEffect(() => {
-    if (initialListings) return;
+    if (hideProductCards || initialListings) return;
     let ignore = false;
     fetch(`/api/store/listings${query}`)
       .then((response) => response.json())
@@ -129,7 +132,7 @@ export function ShopGrid({
     return () => {
       ignore = true;
     };
-  }, [query, initialListings]);
+  }, [query, initialListings, hideProductCards]);
 
   useEffect(() => {
     const band = bandRef.current;
@@ -256,13 +259,13 @@ export function ShopGrid({
           ) : null}
         </Reveal>
       )}
-      {visible === null ? (
+      {!hideProductCards && visible === null ? (
         <div className="empty-panel">
           <p className="eyebrow">Store</p>
           <p className="mt-3 text-2xl">Opening the store…</p>
         </div>
       ) : null}
-      {visible?.length === 0 && !catalog ? (
+      {!hideProductCards && visible?.length === 0 && !catalog ? (
         <div className="empty-panel">
           <p className="eyebrow">Empty</p>
           <p className="mt-3 text-2xl">{empty}</p>
@@ -281,7 +284,7 @@ export function ShopGrid({
             </div>
           </div>
       ) : null}
-      {visible && visible.length > 0 ? (
+      {!hideProductCards && visible && visible.length > 0 ? (
       <ul className={catalog ? "shop-fill" : "grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"}>
         {visible.map((listing, index) => {
           return (

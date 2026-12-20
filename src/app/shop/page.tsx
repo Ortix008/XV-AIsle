@@ -59,6 +59,7 @@ export function ShopScreen({
   const gridListings =
     canonical === "home-and-gifts" ? shown.filter((item) => !giftsTeak.has(item.productId)) : shown;
   const showAmazonPicks = canonical === "home-and-gifts";
+  const shopIndex = !canonical;
   return (
     <ShopFrame showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0}>
       <ShopBandPreload />
@@ -75,10 +76,11 @@ export function ShopScreen({
         world={world}
         catalog
         stalls={stalls}
-        shelves={canonical ? null : <AisleCardGrid cards={shelfAisleCards()} />}
-        browseHref={canonical ? undefined : "/aisles"}
+        shelves={shopIndex ? <AisleCardGrid cards={shelfAisleCards()} /> : null}
+        browseHref={shopIndex ? "/aisles" : undefined}
         showPrices={showPrices}
-        initialListings={gridListings}
+        initialListings={shopIndex ? [] : gridListings}
+        hideProductCards={shopIndex}
         afterHero={
           showAmazonPicks ? (
             <>
