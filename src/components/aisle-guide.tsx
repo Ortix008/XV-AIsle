@@ -285,7 +285,7 @@ export function AndersonShelf() {
   return (
     <article className="ap-page ap-shell">
       <section className="ap-band" aria-labelledby="anderson-shelf">
-        <h2 id="anderson-shelf">{ANDERSON_BAND_HEADING}</h2>
+        <h1 id="anderson-shelf">{ANDERSON_BAND_HEADING}</h1>
         <p className="ap-band-intro">{ANDERSON_BAND_INTRO}</p>
         {groups.map((aisle) => {
           const rows = skus.filter((sku) => sku.aisle === aisle);

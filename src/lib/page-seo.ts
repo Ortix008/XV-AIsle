@@ -3,6 +3,7 @@ import { AMAZON_SITE_ORIGIN } from "@/lib/amazon-aisles";
 import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, type GuidePick } from "@/lib/aisle-pages";
 import { andersonProductPath, kitchenAndersonSkus } from "@/lib/anderson-teak";
 import { publicSiteUrl } from "@/lib/config/env";
+import { shareCardMetadata } from "@/lib/share-card";
 
 export const HOME_TITLE = "Everyday Home Goods and Teak Furniture · XV-AIsle";
 export const HOME_DESCRIPTION =
@@ -77,18 +78,21 @@ export function canonicalUrl(path: string) {
   return `${publicSiteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-/** Meta, Open Graph and Twitter descriptions stay on one line. */
+/** Meta, Open Graph and Twitter descriptions stay on one line. Share images stay on the card. */
 export function describedMetadata(description: string, title?: string, canonical?: string): Metadata {
+  const share = shareCardMetadata();
   return {
     ...(title ? { title } : {}),
     description,
     ...(canonical ? { alternates: { canonical } } : {}),
     openGraph: {
+      ...share.openGraph,
       description,
       ...(title ? { title } : {}),
       ...(canonical ? { url: canonical } : {}),
     },
     twitter: {
+      ...share.twitter,
       description,
       ...(title ? { title } : {}),
     },

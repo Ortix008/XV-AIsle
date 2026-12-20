@@ -20,7 +20,12 @@ describe("Anderson offers stay behind SHOW_PRICES", () => {
       availability: string;
       url: string;
       seller: { name: string };
-      shippingDetails: { shippingRate: { value: string; currency: string }; shippingDestination: { addressCountry: string; addressRegion: string[] } };
+      itemCondition: string;
+      shippingDetails: {
+        shippingRate: { value: string; currency: string };
+        shippingDestination: { addressCountry: string; addressRegion: string[] };
+        deliveryTime: { handlingTime: { maxValue: number }; transitTime: { minValue: number; maxValue: number } };
+      };
       hasMerchantReturnPolicy: { merchantReturnDays: number; returnFees: string; returnMethod: string; returnPolicyCategory: string };
     };
     assert.equal(offers.priceCurrency, "USD");
@@ -36,7 +41,11 @@ describe("Anderson offers stay behind SHOW_PRICES", () => {
     assert.equal(offers.shippingDetails.shippingDestination.addressRegion.includes("PR"), false);
     assert.equal(offers.shippingDetails.shippingDestination.addressRegion.length, LOWER_48_REGIONS.length);
     assert.equal(offers.hasMerchantReturnPolicy.merchantReturnDays, 14);
-    assert.equal(offers.hasMerchantReturnPolicy.returnFees, "https://schema.org/ReturnShippingFees");
+    assert.equal(offers.itemCondition, "https://schema.org/NewCondition");
+    assert.equal(offers.shippingDetails.deliveryTime.handlingTime.maxValue, sku.leadBusinessDays);
+    assert.equal(offers.shippingDetails.deliveryTime.transitTime.minValue, 3);
+    assert.equal(offers.shippingDetails.deliveryTime.transitTime.maxValue, 5);
+    assert.equal(offers.hasMerchantReturnPolicy.returnFees, "https://schema.org/ReturnFeesCustomerResponsibility");
     assert.equal(offers.hasMerchantReturnPolicy.returnMethod, "https://schema.org/ReturnByMail");
     assert.match(offers.hasMerchantReturnPolicy.returnPolicyCategory, /MerchantReturnFiniteReturnWindow$/);
     const banned = ["fr", "ee"].join("");
@@ -51,6 +60,9 @@ describe("per-page descriptions and canonicals", () => {
     assert.equal(home.openGraph && "description" in home.openGraph ? home.openGraph.description : "", HOME_DESCRIPTION);
     assert.equal(home.twitter && "description" in home.twitter ? home.twitter.description : "", HOME_DESCRIPTION);
     assert.equal(home.title, "Everyday Home Goods and Teak Furniture · XV-AIsle");
+    const homeImages = home.openGraph && "images" in home.openGraph ? home.openGraph.images : undefined;
+    assert.ok(homeImages);
+    assert.equal(home.twitter && "card" in home.twitter ? home.twitter.card : "", "summary_large_image");
     const holiday = aisleSeo("holiday");
     assert.ok(holiday);
     const meta = describedMetadata(holiday.description, holiday.title, canonicalUrl("/aisles/holiday"));
@@ -119,5 +131,50 @@ describe("IndexNow key route", () => {
     assert.equal(indexNowKeyBody("abc12345", undefined), "");
     assert.equal(indexNowKeyBody("abcdefgh", "abcdefgh"), "abcdefgh");
     assert.equal(indexNowKeyBody("wrongkey", "abcdefgh"), "");
+  });
+
+  it("serves the key file from the path when the env key is set", async () => {
+    const previous = process.env.INDEXNOW_KEY;
+    const { GET } = await import("../app/api/indexnow-key/route");
+    try {
+      delete process.env.INDEXNOW_KEY;
+      const missing = GET(new Request("http://127.0.0.1/abcdefgh.txt"));
+      assert.equal(missing.status, 404);
+      process.env.INDEXNOW_KEY = "abcdefgh";
+      const served = GET(new Request("http://127.0.0.1/abcdefgh.txt"));
+      assert.equal(served.status, 200);
+      assert.equal(await served.text(), "abcdefgh");
+      const wrong = GET(new Request("http://127.0.0.1/otherkey1.txt"));
+      assert.equal(wrong.status, 404);
+    } finally {
+      if (previous === undefined) delete process.env.INDEXNOW_KEY;
+      else process.env.INDEXNOW_KEY = previous;
+    }
+  });
+});
+
+describe("per-SKU offer visibility", () => {
+  it("emits offers for a live teak price and omits them when the SKU price is not live", async () => {
+    const previous = process.env.SHOW_PRICES;
+    delete process.env.SHOW_PRICES;
+    const { andersonOfferJsonLd, visibleAndersonSkus } = await import("./anderson-teak");
+    const { shopperMaySeePrice } = await import("./server/price-visibility");
+    try {
+      const live = visibleAndersonSkus().find((item) => item.sku === "KC-033");
+      const hidden = visibleAndersonSkus().find((item) => item.sku === "SPA-5050");
+      assert.ok(live && hidden);
+      assert.equal(shopperMaySeePrice(live.sku), true);
+      assert.equal(shopperMaySeePrice(hidden.sku), false);
+      const liveLd = andersonOfferJsonLd(live, "https://xvaisle.com", shopperMaySeePrice(live.sku), false);
+      const hiddenLd = andersonOfferJsonLd(hidden, "https://xvaisle.com", shopperMaySeePrice(hidden.sku), false);
+      assert.equal((liveLd.offers as { price: string }).price, (live.mapCents / 100).toFixed(2));
+      assert.equal("offers" in hiddenLd, false);
+      process.env.SHOW_PRICES = "1";
+      assert.equal(shopperMaySeePrice(live.sku, true), true);
+      assert.equal(shopperMaySeePrice(hidden.sku, true), false);
+    } finally {
+      if (previous === undefined) delete process.env.SHOW_PRICES;
+      else process.env.SHOW_PRICES = previous;
+    }
   });
 });

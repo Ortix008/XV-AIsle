@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AndersonProduct } from "@/components/anderson-product";
 import { ShopFrame } from "@/components/shop-frame";
 import { andersonBySku, andersonProductPath, visibleAndersonSkus } from "@/lib/anderson-teak";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 import { appOrigin } from "@/lib/server/stripe";
 
 export function generateStaticParams() {
@@ -14,13 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
   const { sku } = await params;
   const item = andersonBySku(sku);
   if (!item) return {};
-  return {
-    title: `${item.name} · XV-AIsle`,
-    description: item.hook,
-    alternates: { canonical: andersonProductPath(item.sku) },
-    openGraph: { description: item.hook },
-    twitter: { description: item.hook },
-  };
+  return describedMetadata(item.hook, `${item.name} · XV-AIsle`, canonicalUrl(andersonProductPath(item.sku)));
 }
 
 export default async function AndersonProductPage({ params }: { params: Promise<{ sku: string }> }) {

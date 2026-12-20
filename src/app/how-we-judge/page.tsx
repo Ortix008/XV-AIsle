@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { ShopFrame } from "@/components/shop-frame";
 import { HOW_WE_JUDGE, HOW_WE_JUDGE_PATH, OWN_PRICE_LINE } from "@/lib/aisle-pages";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 import { supportAddress } from "@/lib/signup-copy";
 
-export const metadata: Metadata = {
-  title: HOW_WE_JUDGE.title,
-  alternates: { canonical: HOW_WE_JUDGE_PATH },
-};
+export const metadata: Metadata = describedMetadata(
+  HOW_WE_JUDGE.lead,
+  HOW_WE_JUDGE.title,
+  canonicalUrl(HOW_WE_JUDGE_PATH),
+);
 
 export default function HowWeJudgePage() {
   const copy = HOW_WE_JUDGE;

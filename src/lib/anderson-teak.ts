@@ -458,6 +458,7 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
     priceCurrency: "USD",
     price: (sku.mapCents / 100).toFixed(2),
     availability: buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
     seller: { "@type": "Organization", name: "XV-AIsle" },
     shippingDetails: {
       "@type": "OfferShippingDetails",
@@ -467,6 +468,21 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
         addressCountry: "US",
         addressRegion: [...LOWER_48_REGIONS],
       },
+      deliveryTime: {
+        "@type": "ShippingDeliveryTime",
+        handlingTime: {
+          "@type": "QuantitativeValue",
+          minValue: sku.leadBusinessDays ?? 2,
+          maxValue: sku.leadBusinessDays ?? 2,
+          unitCode: "DAY",
+        },
+        transitTime: {
+          "@type": "QuantitativeValue",
+          minValue: 3,
+          maxValue: 5,
+          unitCode: "DAY",
+        },
+      },
     },
     hasMerchantReturnPolicy: {
       "@type": "MerchantReturnPolicy",
@@ -474,7 +490,7 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: 14,
       returnMethod: "https://schema.org/ReturnByMail",
-      returnFees: "https://schema.org/ReturnShippingFees",
+      returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
     },
   };
   return product;
