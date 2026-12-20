@@ -30,6 +30,7 @@ export const GUIDE_FALLBACK =
 export const GUIDE_CHECKED = "Dec 1, 2026, 7:28 AM ET";
 export const GUIDE_RECALL = "No recall found in that search on Dec 1, 2026.";
 export const GUIDE_RETURNS_TAIL = "The selling store handles returns.";
+export const AMAZON_RETURNS_LINE = "Amazon handles returns.";
 export const GUIDE_UNKNOWN = "Unknown";
 export const AMAZON_BUTTON = "View on Amazon (paid link)";
 export const ZAZZLE_BUTTON = "View on Zazzle (paid link)";
@@ -44,7 +45,7 @@ export const ADD_TO_CART_LABEL = "Add to cart";
 export const OWN_PRICE_LINE = "We only show prices on items we sell ourselves.";
 
 const AMAZON_RETURNS =
-  "Amazon's holiday return window runs through Jan 31, 2027 (checked Dec 1, 2026). Amazon handles returns.";
+  `Amazon's holiday return window runs through Jan 31, 2027 (checked Dec 1, 2026). ${AMAZON_RETURNS_LINE}`;
 const ZAZZLE_RETURNS =
   "Zazzle handles returns for print or shipping errors only; custom typos or change of mind aren't covered under standard returns (checked Dec 1, 2026).";
 
@@ -176,6 +177,28 @@ export const KITCHEN_GUIDE_PICKS: readonly GuidePick[] = [
 ];
 
 const zazzleHref = (id: string) => ZAZZLE_GIFT_PICKS.find((item) => item.id === id)?.href ?? "";
+
+/** Buy cards only, affiliate (Amazon) before partner (Zazzle). Notes for Wait and Skip stay in the data. */
+export function visibleGuidePicks(picks: readonly GuidePick[]) {
+  const buy = picks.filter((pick) => pick.verdict === "Buy");
+  return [
+    ...buy.filter((pick) => pick.partner === "Amazon"),
+    ...buy.filter((pick) => pick.partner !== "Amazon"),
+  ];
+}
+
+/** One returns line. Keep the stated returns text, and never append the other handler line. */
+export function guideReturnsLine(pick: Pick<GuidePick, "soldBy" | "returns">) {
+  const amazon = /sold and shipped by amazon\.com/i.test(pick.soldBy);
+  const handler = amazon ? AMAZON_RETURNS_LINE : GUIDE_RETURNS_TAIL;
+  const other = amazon ? GUIDE_RETURNS_TAIL : AMAZON_RETURNS_LINE;
+  const stated = (pick.returns ?? "").replace(/\s+/g, " ").trim();
+  if (!stated) return handler;
+  if (stated.includes(handler) && stated.includes(other)) {
+    return stated.replace(other, "").replace(/\s+/g, " ").trim();
+  }
+  return stated;
+}
 
 export const HOLIDAY_GUIDE_PICKS: readonly GuidePick[] = [
   pick({

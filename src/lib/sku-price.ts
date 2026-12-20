@@ -1,4 +1,7 @@
+import { isPricedTeakSku, type PRICED_TEAK_SKUS } from "./priced-teak-ids";
 import { showShopPrices } from "./shop-prices";
+
+export { isPricedTeakSku };
 
 /**
  * Approved Anderson prices, in cents. These eight are the only SKUs whose
@@ -13,19 +16,13 @@ export const PRICED_TEAK_CENTS = {
   "DS-3026": 25000,
   "TBF-5080R": 25000,
   "PL-001": 32000,
-} as const;
+} as const satisfies Record<(typeof PRICED_TEAK_SKUS)[number], number>;
 
 export type PricedTeakSku = keyof typeof PRICED_TEAK_CENTS;
 
-const PRICED_TEAK_IDS = new Set<string>(Object.keys(PRICED_TEAK_CENTS));
-
 export function pricedTeakCents(productId: string | null | undefined) {
-  if (!productId || !PRICED_TEAK_IDS.has(productId)) return null;
+  if (!isPricedTeakSku(productId)) return null;
   return PRICED_TEAK_CENTS[productId as PricedTeakSku];
-}
-
-export function isPricedTeakSku(productId: string | null | undefined) {
-  return pricedTeakCents(productId) != null;
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { NightMotif } from "@/components/night-motif";
 import { ShelfCards } from "@/components/shelf-fill-cards";
 import { shopperShelfCards } from "@/lib/shelf-fill";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   AMAZON_PICK_BUTTON_LABEL,
   AISLE_TILE_SIZES,
   aisleCardArt,
+  aisleCardIndexJsonLd,
   aisleIndexJsonLd,
   aisleProductJsonLd,
   amazonPickUrl,
@@ -23,6 +25,7 @@ import {
   type AmazonAisle,
   type AmazonPick,
 } from "@/lib/amazon-aisles";
+import { nightWorldSlugs, type NightWorldSlug } from "@/lib/night-worlds";
 
 function JsonLd({ data }: { data: unknown }) {
   return (
@@ -129,66 +132,92 @@ function AiShoppersNote() {
   return <p className="affiliate-note">{AI_SHOPPERS_NOTE}</p>;
 }
 
+export type AisleCard = {
+  href: string;
+  name: string;
+  intro: string;
+  art?: AisleArt;
+};
+
+function aisleMotif(href: string): NightWorldSlug | null {
+  const slug = href.includes("aisle=") ? href.slice(href.indexOf("aisle=") + 6) : href.replace("/aisles/", "");
+  return (nightWorldSlugs as readonly string[]).includes(slug) ? (slug as NightWorldSlug) : null;
+}
+
+/** The aisle tiles shared by /aisles and the shop shelves. */
+export function AisleCardGrid({ cards }: { cards: readonly AisleCard[] }) {
+  const firstArt = cards.findIndex((card) => card.art);
+  return (
+    <ul className="affiliate-index">
+      {cards.map((card, index) => {
+        const eager = index === firstArt;
+        const motif = aisleMotif(card.href);
+        return (
+          <li key={card.href}>
+            <Link href={card.href} className="affiliate-tile">
+              {card.art ? (
+                <span className="affiliate-tile-art">
+                  <Still art={card.art} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
+                  <span className="affiliate-tile-badge" aria-hidden="true">
+                    {motif ? (
+                      <NightMotif slug={motif} />
+                    ) : (
+                      <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                        <path d="M5 8.5h14v9.2a1.3 1.3 0 0 1-1.3 1.3H6.3A1.3 1.3 0 0 1 5 17.7V8.5z" />
+                        <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+                      </svg>
+                    )}
+                  </span>
+                </span>
+              ) : null}
+              <span className="affiliate-tile-copy">
+                <h2 className="affiliate-card-name">{card.name}</h2>
+                {card.intro ? <p className="affiliate-blurb affiliate-tile-intro">{card.intro}</p> : null}
+                <span className="affiliate-tile-cue">Browse aisle →</span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function AisleIndex({
   aisles,
   includeTickets = false,
   extras = [],
+  cards,
 }: {
-  aisles: readonly AmazonAisle[];
+  aisles?: readonly AmazonAisle[];
   includeTickets?: boolean;
-  extras?: readonly { href: string; name: string; intro: string; art?: AisleArt }[];
+  extras?: readonly AisleCard[];
+  /** When set, this is the whole index. /shop and /aisles pass the same list. */
+  cards?: readonly AisleCard[];
 }) {
+  const listed = aisles ?? [];
   const live = [
-    ...liveAisles(aisles),
-    ...(includeTickets ? aisles.filter((aisle) => aisle.slug === "tickets-and-events" && aisle.items.length === 0) : []),
+    ...liveAisles(listed),
+    ...(includeTickets ? listed.filter((aisle) => aisle.slug === "tickets-and-events" && aisle.items.length === 0) : []),
   ];
+  const tiles: AisleCard[] = cards
+    ? [...cards]
+    : [
+        ...extras,
+        ...live.map((aisle) => ({
+          href: `/aisles/${aisle.slug}`,
+          name: aisle.name,
+          intro: aisle.intro,
+          art: aisle.art ?? aisleCardArt(aisle.slug),
+        })),
+      ];
   return (
     <article className="affiliate-shell">
       <h1 className="page-title">{AISLE_INDEX_COPY.heading}</h1>
       {AISLE_INDEX_COPY.intro ? <p className="affiliate-intro">{AISLE_INDEX_COPY.intro}</p> : null}
       <AiShoppersNote />
-      <ul className="affiliate-index">
-        {extras.map((extra, index) => (
-          <li key={extra.href}>
-            <Link href={extra.href} className="affiliate-tile">
-              {extra.art ? (
-                <span className="affiliate-tile-art">
-                  <Still
-                    art={extra.art}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : undefined}
-                  />
-                </span>
-              ) : null}
-              <span className="affiliate-tile-copy">
-                <h2 className="affiliate-card-name">{extra.name}</h2>
-                {extra.intro ? <p className="affiliate-blurb affiliate-tile-intro">{extra.intro}</p> : null}
-              </span>
-            </Link>
-          </li>
-        ))}
-        {live.map((aisle, index) => {
-          const art = aisle.art ?? aisleCardArt(aisle.slug);
-          const position = extras.length + index;
-          const eager = position === 0;
-          return (
-            <li key={aisle.slug}>
-              <Link href={`/aisles/${aisle.slug}`} className="affiliate-tile">
-                {art ? (
-                  <span className="affiliate-tile-art">
-                    <Still art={art} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
-                  </span>
-                ) : null}
-                <span className="affiliate-tile-copy">
-                  <h2 className="affiliate-card-name">{aisle.name}</h2>
-                  {aisle.intro ? <p className="affiliate-blurb affiliate-tile-intro">{aisle.intro}</p> : null}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <JsonLd data={aisleIndexJsonLd(aisles)} />
+      <AisleCardGrid cards={tiles} />
+      <JsonLd data={cards ? aisleCardIndexJsonLd(cards) : aisleIndexJsonLd(listed)} />
     </article>
   );
 }

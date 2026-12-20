@@ -283,9 +283,11 @@ async function main() {
   const shopGridSource = readFileSync(join(process.cwd(), "src/components/shop-grid.tsx"), "utf8");
   assert(shopGridSource.includes("Our current picks live in the aisles."), "the empty-aisle panel copy stays in the source");
   assert(shopGridSource.includes("New finds landing soon"), "the empty-aisle heading stays in the source");
-  for (const phrase of ["Our current picks live in the aisles.", "New finds landing soon", "This aisle is quiet for now", "Browse the aisles"]) {
+  for (const phrase of ["Our current picks live in the aisles.", "New finds landing soon", "This aisle is quiet for now"]) {
     assert(!emptyShop.includes(phrase) && !giftsPageHtml.includes(phrase), `the empty-aisle panel is hidden (${phrase})`);
   }
+  assert(emptyShop.includes("Browse the aisles") && emptyShop.includes('href="/aisles"'), "the shop index button opens the aisle index");
+  assert(!giftsPageHtml.includes("Browse the aisles"), "Home & Gifts does not repeat the aisle-index button");
   assert(
     !/href="\/shop\?aisle=home-and-gifts"[^>]*stall-tab|stall-tab[^>]*href="\/shop\?aisle=home-and-gifts"/.test(giftsPageHtml),
     "Home & Gifts does not show a tile linking to itself",

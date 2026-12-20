@@ -11,6 +11,7 @@ import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { nightWorlds, nightWorldVars, type NightWorld } from "@/lib/night-worlds";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { productIsPackshot } from "@/lib/shop-packshot";
@@ -47,6 +48,7 @@ function eyebrow(listing: ShopCard) {
 
 export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCard; showPrices?: boolean }) {
   const label = eyebrow(listing);
+  const pricesOn = showPrices || isPricedTeakSku(listing.productId);
   return (
     <div className="shop-card-text">
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}
@@ -54,7 +56,7 @@ export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCar
       <p className="shop-card-price" aria-hidden={listing.priceUnavailable ? true : undefined}>
         {listing.priceUnavailable
           ? PRICE_NOT_AVAILABLE
-          : shopCardShowsPrice(listing.priceCents, showPrices)
+          : shopCardShowsPrice(listing.priceCents, pricesOn)
             ? money((listing.priceCents ?? 0) / 100)
             : SHOP_CARD_STATUS}
       </p>
@@ -78,6 +80,8 @@ export function ShopGrid({
   band = false,
   initialListings,
   stalls,
+  shelves = null,
+  browseHref,
   showPrices,
   photosOnly = false,
   afterHero = null,
@@ -97,6 +101,9 @@ export function ShopGrid({
   /** Server-rendered cards. When set, the grid does not swap out of a loading panel. */
   initialListings?: ShopCard[];
   stalls?: readonly NightWorld[];
+  /** Replaces the stall tabs. The shop index passes the same cards as /aisles. */
+  shelves?: ReactNode;
+  browseHref?: string;
   showPrices?: boolean;
   /** Home and other shopper grids use the same photo rule as the shop. */
   photosOnly?: boolean;
@@ -174,13 +181,19 @@ export function ShopGrid({
             <div className="shop-band-copy">
               <p className="eyebrow">Store</p>
               <Heading className="page-title">{title}</Heading>
-              <p className="mt-3 max-w-xl text-pretty text-base text-muted-foreground">
+              <p className="shop-band-lede mt-3 max-w-xl text-pretty text-base text-muted-foreground">
                 {world ? world.story : lede}
               </p>
+              {browseHref ? (
+                <Link href={browseHref} className="pill pill-primary mt-5">
+                  Browse the aisles
+                </Link>
+              ) : null}
             </div>
           </header>
           {afterHero}
-          {otherStalls.length > 0 ? (
+          {shelves}
+          {(shelves || otherStalls.length === 0) ? null : (
           <ul className="stall-tabs">
             {otherStalls.map((stall, index) => {
               return (
@@ -213,7 +226,7 @@ export function ShopGrid({
               );
             })}
           </ul>
-          ) : null}
+          )}
         </>
       ) : null}
       {catalog ? null : world ? (

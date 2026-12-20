@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HomeGiftSpots } from "@/components/affiliate-spot";
-import { AmazonPickGrid } from "@/components/amazon-aisles";
+import { AisleCardGrid, AmazonPickGrid } from "@/components/amazon-aisles";
 import { ShopBandPreload } from "@/components/shop-band-art";
 import { ShopFrame } from "@/components/shop-frame";
 import { ShopGrid, type ShopCard } from "@/components/shop-grid";
@@ -11,6 +11,7 @@ import { canonicalStallSlug, LEGACY_RIG_SLUG, nightWorldBySlug } from "@/lib/nig
 import { showShopPrices } from "@/lib/shop-prices";
 import { shopCardsWithPhotos } from "@/lib/shop-photo";
 import { homeGiftsListed, shopStallTabs } from "@/lib/home-aisles";
+import { shelfAisleCards } from "@/lib/shelf-aisles";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
 import type { Traffic } from "@/lib/agent-traffic";
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 const SHOP_LEDE =
-  "Every item is reviewed before it's listed. Shipping details are added to each product once its supplier confirms them.";
+  "Handpicked home pieces and everyday goods. Shipping is included in the price.";
 
 function firstParam(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
@@ -67,6 +68,8 @@ export function ShopScreen({
         world={world}
         catalog
         stalls={stalls}
+        shelves={canonical ? null : <AisleCardGrid cards={shelfAisleCards()} />}
+        browseHref={canonical ? undefined : "/aisles"}
         showPrices={showPrices}
         initialListings={shown}
         afterHero={
