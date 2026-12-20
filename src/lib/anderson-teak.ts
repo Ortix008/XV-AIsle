@@ -5,6 +5,9 @@
  */
 
 import { SHIPPING_INCLUDED_SKUS } from "./anderson-shipping";
+import { andersonMerchantOffer } from "./teak-offer";
+
+export { andersonMerchantOffer, LOWER_48_REGIONS } from "./teak-offer";
 
 export const ANDERSON_SELLER_LINE = "Sold by XV-AIsle · Ships from Anderson Teak";
 
@@ -444,13 +447,6 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
     brand: { "@type": "Brand", name: sku.manufacturedWood ? "Anderson" : "Anderson Teak" },
   };
   if (!pricesOn) return product;
-  product.offers = {
-    "@type": "Offer",
-    url: `${origin}${andersonProductPath(sku.sku)}`,
-    priceCurrency: "USD",
-    price: (sku.mapCents / 100).toFixed(2),
-    availability: buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    seller: { "@type": "Organization", name: "XV-AIsle" },
-  };
+  product.offers = andersonMerchantOffer(sku, `${origin}${andersonProductPath(sku.sku)}`, sku.mapCents, buyable);
   return product;
 }

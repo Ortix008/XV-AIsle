@@ -3,12 +3,14 @@ import { AisleIndex } from "@/components/amazon-aisles";
 import { PreloadImage } from "@/components/preload-image";
 import { ShopFrame } from "@/components/shop-frame";
 import { AISLE_INDEX_COPY, AISLE_TILE_SIZES } from "@/lib/amazon-aisles";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 import { shelfAisleCards } from "@/lib/shelf-aisles";
 
-export const metadata: Metadata = {
-  title: AISLE_INDEX_COPY.title,
-  description: AISLE_INDEX_COPY.description,
-};
+export const metadata: Metadata = describedMetadata(
+  AISLE_INDEX_COPY.description,
+  AISLE_INDEX_COPY.title,
+  canonicalUrl("/aisles"),
+);
 
 export default function AislesPage() {
   const cards = shelfAisleCards();

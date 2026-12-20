@@ -54,6 +54,7 @@ import {
   visibleAndersonSkus,
   type AndersonSku,
 } from "@/lib/anderson-teak";
+import { collectionPageJsonLd, HOLIDAY_H1, KITCHEN_H1 } from "@/lib/page-seo";
 
 function VerdictBadge({ verdict }: { verdict: Verdict }) {
   const src = verdict === "Buy" ? "badge-buy" : verdict === "Wait" ? "badge-wait" : "badge-skip";
@@ -218,15 +219,19 @@ export function AisleGuide({ slug }: { slug: "kitchen" | "holiday" }) {
   const picks = visibleGuidePicks(source);
   const heading = slug === "kitchen" ? KITCHEN_PICKS_HEADING : HOLIDAY_PICKS_HEADING;
   const ownTeak = slug === "kitchen" ? <TeakBand skus={kitchenAndersonSkus()} headingId="kitchen-teak" /> : null;
+  const pageTitle = slug === "kitchen" ? KITCHEN_H1 : HOLIDAY_H1;
+  const jsonLd = JSON.stringify(collectionPageJsonLd(slug)).replace(/</g, "\\u003c");
   return (
     <article className="ap-page ap-shell">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <section className="ap-intro">
         <div className="ap-intro-copy">
           <p className="ap-eyebrow">
             <span className="ap-dot" aria-hidden="true" />
             {AISLE_PAGES_EYEBROW}
           </p>
-          <h1>{AISLE_PAGES_HEADING}</h1>
+          <h1>{pageTitle}</h1>
+          <p className="ap-lead">{AISLE_PAGES_HEADING}</p>
           <p className="ap-lead">{AISLE_PAGES_INTRO}</p>
           <p className="ap-notice" role="note">
             <img src="/aisle-pages/icon-assistant.svg" alt="" width={20} height={20} />
@@ -280,7 +285,7 @@ export function AndersonShelf() {
   return (
     <article className="ap-page ap-shell">
       <section className="ap-band" aria-labelledby="anderson-shelf">
-        <h2 id="anderson-shelf">{ANDERSON_BAND_HEADING}</h2>
+        <h1 id="anderson-shelf">{ANDERSON_BAND_HEADING}</h1>
         <p className="ap-band-intro">{ANDERSON_BAND_INTRO}</p>
         {groups.map((aisle) => {
           const rows = skus.filter((sku) => sku.aisle === aisle);

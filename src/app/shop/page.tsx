@@ -15,16 +15,18 @@ import { shelfAisleCards } from "@/lib/shelf-aisles";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
 import type { Traffic } from "@/lib/agent-traffic";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 import { publicGridListings } from "@/lib/server/shop-catalog";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: { absolute: "Shop | XV-AIsle" },
-};
-
 const SHOP_LEDE =
   "Handpicked home pieces and everyday goods. Shipping is included in the price.";
+
+export const metadata: Metadata = {
+  ...describedMetadata(SHOP_LEDE, undefined, canonicalUrl("/shop")),
+  title: { absolute: "Shop | XV-AIsle" },
+};
 
 function firstParam(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";

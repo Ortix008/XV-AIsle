@@ -4087,6 +4087,18 @@ html.brand-font .hero-aisle h1 {
   line-height: 40px;
   text-wrap: balance;
 }
+.ap-intro h1:has(+ .ap-lead) {
+  margin-bottom: 0;
+}
+.ap-intro h1 + .ap-lead {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  color: var(--ap-ink);
+  font-weight: 600;
+}
+.ap-intro .ap-lead {
+  text-wrap: pretty;
+}
 .ap-lead {
   margin: 0 0 24px;
   font-size: 17px;
@@ -4171,6 +4183,7 @@ html.brand-font .hero-aisle h1 {
   gap: 8px;
 }
 .ap-section-head h2,
+.ap-band h1,
 .ap-band h2,
 .ap-judge-page h2 {
   margin: 0;

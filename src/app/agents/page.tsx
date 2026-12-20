@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopFrame } from "@/components/shop-frame";
+import { canonicalUrl } from "@/lib/page-seo";
 
 export const metadata: Metadata = {
   title: { absolute: "For AI shopping assistants · XV-AIsle" },
   description: "How AI shopping assistants can browse XV-AIsle, follow our partner links and help a shopper choose.",
+  alternates: { canonical: canonicalUrl("/agents") },
 };
 
 export default function AgentsPage() {

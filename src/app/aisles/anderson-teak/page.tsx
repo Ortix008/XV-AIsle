@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { AndersonShelf } from "@/components/aisle-guide";
 import { ShopFrame } from "@/components/shop-frame";
-import { ANDERSON_BAND_INTRO } from "@/lib/anderson-teak";
+import { aisleSeo, canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = {
-  title: "Sold by XV-AIsle · XV-AIsle",
-  description: ANDERSON_BAND_INTRO,
-};
+const teak = aisleSeo("anderson-teak");
+
+export const metadata: Metadata = describedMetadata(
+  teak?.description ?? "",
+  teak?.title,
+  canonicalUrl("/aisles/anderson-teak"),
+);
 
 export default function AndersonTeakShelfPage() {
   return (
