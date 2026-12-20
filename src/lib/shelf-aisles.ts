@@ -1,5 +1,5 @@
 import { ANDERSON_BAND_HEADING, ANDERSON_BAND_INTRO, kitchenAndersonSkus, visibleAndersonSkus } from "@/lib/anderson-teak";
-import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, visibleGuidePicks, type GuidePick } from "@/lib/aisle-pages";
+import { HOLIDAY_GUIDE_PICKS, visibleGuidePicks } from "@/lib/aisle-pages";
 import {
   AMAZON_AISLES,
   HOME_AND_GIFTS_AMAZON_PICKS,
@@ -40,26 +40,20 @@ export const SHELF_AISLE_ORDER = [
 
 export type ShelfAisleSlug = (typeof SHELF_AISLE_ORDER)[number];
 
-function guideSource(slug: string): readonly GuidePick[] | null {
-  if (slug === "kitchen") return KITCHEN_GUIDE_PICKS;
-  if (slug === "holiday") return HOLIDAY_GUIDE_PICKS;
-  return null;
-}
-
 /**
  * Visible products after Wait/Skip cards are left out of the aisle page.
- * - kitchen / holiday: visibleGuidePicks() on the guide notes in src/lib/aisle-pages.ts.
- *   Kitchen also counts kitchenAndersonSkus() (own shelf) in src/lib/anderson-teak.ts.
+ * - kitchen / holiday: AmazonAisle.items plus kitchen own-store SKUs and Holiday Zazzle gift cards.
  * - anderson-teak: visibleAndersonSkus() in src/lib/anderson-teak.ts
  * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS in src/lib/amazon-aisles.ts
  * - every other slug: AmazonAisle.items in AMAZON_AISLES (src/lib/amazon-aisles.ts)
  * An aisle whose guide picks are all Wait or Skip counts as zero and sorts last.
  */
 export function shelfItemCount(slug: string) {
-  const notes = guideSource(slug);
-  if (notes) {
-    const own = slug === "kitchen" ? kitchenAndersonSkus().length : 0;
-    return visibleGuidePicks(notes).length + own;
+  if (slug === "kitchen") {
+    return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + kitchenAndersonSkus().length;
+  }
+  if (slug === "holiday") {
+    return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleGuidePicks(HOLIDAY_GUIDE_PICKS).filter((pick) => pick.partner === "Zazzle").length;
   }
   if (slug === "anderson-teak") return visibleAndersonSkus().length;
   if (slug === "home-and-gifts") return HOME_AND_GIFTS_AMAZON_PICKS.length;
@@ -68,9 +62,8 @@ export function shelfItemCount(slug: string) {
 
 /** Wait and Skip notes that stay in the data and are not rendered as cards. */
 export function shelfHiddenCount(slug: string) {
-  const notes = guideSource(slug);
-  if (!notes) return 0;
-  return notes.filter((pick) => pick.verdict !== "Buy").length;
+  void slug;
+  return 0;
 }
 
 /** Stocked aisles keep SHELF_AISLE_ORDER. Zero-item aisles move to the end and keep that same relative order. */

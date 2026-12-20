@@ -19,12 +19,12 @@ const AISLE_SEO: Record<string, { title: string; description: string }> = {
       "Anderson Teak tables and kitchen carts sold by XV-AIsle, picked for the patio, the kitchen and the people you gather with.",
   },
   holiday: {
-    title: "Holiday Dinnerware and Gift Wrap Storage · XV-AIsle",
-    description: "Handpicked dinnerware for a full table, plus organizers for gift wrap and ornaments.",
+    title: "Holiday Dinnerware and Custom Gifts · XV-AIsle",
+    description: "Handpicked dinnerware for a full table, plus custom gifts for the people you gather with.",
   },
   kitchen: {
-    title: "Cast Iron, Prep Tools and Kitchen Storage · XV-AIsle",
-    description: "Handpicked cast iron, prep tools and storage for the meals your family makes every day.",
+    title: "Cast Iron and Teak Kitchen Picks · XV-AIsle",
+    description: "Handpicked cast iron for everyday meals, plus teak pieces sold by XV-AIsle.",
   },
   car: {
     title: "Car Accessories for the Road Ahead · XV-AIsle",

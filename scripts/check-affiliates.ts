@@ -120,7 +120,8 @@ async function main() {
     "the short disclosure sits next to each experiences link",
   );
   const liveGifts = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "gifts" }));
-  assert(renderedHrefs(liveGifts).includes(approvedHrefs.zazzle), "Zazzle renders the approved URL exactly");
+  assert(!renderedHrefs(liveGifts).includes(approvedHrefs.zazzle), "Zazzle does not render the generic shop URL");
+  assert(affiliates.ZAZZLE_GIFT_PICKS.every((pick) => renderedHrefs(liveGifts).includes(pick.href)), "Zazzle renders the three gift card URLs");
   assert(liveGifts.includes('rel="sponsored nofollow noopener"'), "the Zazzle link is sponsored");
   assert(
     liveGifts.includes(`>${affiliates.AFFILIATE_DISCLOSURE_SHORT}<`) &&
@@ -332,7 +333,7 @@ async function main() {
   const errorLine = "This page didn't load. Refresh to try again, or go back to the homepage.";
   assert(errorPage.includes(errorLine) && globalError.includes(errorLine), "the error boundary uses the approved line");
 
-  assert(amazonAisles.HOME_AND_GIFTS_AMAZON_PICKS.length === 6, "Home & Gifts lists six Amazon picks");
+  assert(amazonAisles.HOME_AND_GIFTS_AMAZON_PICKS.length === 2, "Home & Gifts lists two Amazon picks");
   assert(amazonAisles.homeGiftsAmazonPicksVisible(), "the Home & Gifts Amazon list is visible");
   assert(affiliates.VIATOR_TOUR_PICKS.length === 3, "Viator lists three tour cards");
   assert(affiliates.ZAZZLE_GIFT_PICKS.length === 3, "Zazzle lists three product cards");
@@ -354,7 +355,7 @@ async function main() {
   );
   assert(!/best|discount|deal|\$|★|stars?|ratings?/i.test(liveViator), "Viator cards show no stars, ratings, prices or deal claims");
   const liveZazzle = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "gifts" }));
-  assert(liveZazzle.includes(affiliates.AFFILIATE_COPY.zazzleLink), "the Zazzle shop link stays on the Gift ideas spot");
+  assert(!liveZazzle.includes(affiliates.AFFILIATE_COPY.zazzleLink), "the generic Zazzle shop card stays off the Gift ideas spot");
   assert(affiliates.AFFILIATE_PLACEMENTS.find((row) => row.spot === "gifts")?.route === "/aisles/holiday", "the Gift ideas spot is mounted on the Holiday aisle");
   const zazzleLiveHrefs = renderedHrefs(liveZazzle);
   for (const pick of affiliates.ZAZZLE_GIFT_PICKS) {

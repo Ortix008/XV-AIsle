@@ -4,8 +4,13 @@ import { PolicyArticle } from "@/components/policy-article";
 import { POLICY_LAST_UPDATED } from "@/lib/policy-dates";
 import { LATE_OR_CANCELLED_REFUND_LINE } from "@/lib/returns-policy";
 import { viewerIsOperator } from "@/lib/server/require-operator";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "Shipping · XV-AIsle" };
+export const metadata: Metadata = describedMetadata(
+  "US shipping windows, tracking, and what to do if an order runs late.",
+  "Shipping · XV-AIsle",
+  canonicalUrl("/shop/shipping"),
+);
 
 export default async function ShippingPage() {
   return (

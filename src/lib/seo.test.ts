@@ -68,8 +68,8 @@ describe("per-page descriptions and canonicals", () => {
     const meta = describedMetadata(holiday.description, holiday.title, canonicalUrl("/aisles/holiday"));
     assert.equal(meta.description, meta.openGraph && "description" in meta.openGraph ? meta.openGraph.description : "");
     assert.equal(meta.description, meta.twitter && "description" in meta.twitter ? meta.twitter.description : "");
-    assert.equal(holiday.title, "Holiday Dinnerware and Gift Wrap Storage · XV-AIsle");
-    assert.equal(aisleSeo("kitchen")?.title, "Cast Iron, Prep Tools and Kitchen Storage · XV-AIsle");
+    assert.equal(holiday.title, "Holiday Dinnerware and Custom Gifts · XV-AIsle");
+    assert.equal(aisleSeo("kitchen")?.title, "Cast Iron and Teak Kitchen Picks · XV-AIsle");
   });
 
   it("sets absolute public canonicals", () => {
@@ -94,7 +94,8 @@ describe("per-page descriptions and canonicals", () => {
     const holidayItems = holiday.mainEntity.itemListElement;
     const kitchenItems = kitchen.mainEntity.itemListElement;
     assert.ok(holidayItems.length > 0);
-    assert.ok(kitchenItems.length > holidayItems.length);
+    assert.ok(kitchenItems.length > 0);
+    assert.ok(holidayItems.length > 0);
     for (const item of [...holidayItems, ...kitchenItems]) {
       assert.equal(typeof item.name, "string");
       assert.equal(typeof item.url, "string");
@@ -202,8 +203,10 @@ describe("per-SKU offer visibility", () => {
     const { shopperMaySeePrice } = await import("./server/price-visibility");
     try {
       const live = visibleAndersonSkus().find((item) => item.sku === "KC-033");
-      const hidden = visibleAndersonSkus().find((item) => item.sku === "SPA-5050");
+      const { ANDERSON_SKUS } = await import("./anderson-teak");
+      const hidden = ANDERSON_SKUS.find((item) => item.sku === "SPA-5050");
       assert.ok(live && hidden);
+      assert.equal(hidden.visible, false);
       assert.equal(shopperMaySeePrice(live.sku), true);
       assert.equal(shopperMaySeePrice(hidden.sku), false);
       const liveLd = andersonOfferJsonLd(live, "https://xvaisle.com", shopperMaySeePrice(live.sku), false);

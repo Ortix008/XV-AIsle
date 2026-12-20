@@ -163,7 +163,7 @@ test("the 12 teak pages include shipping and show the line when checkout is open
   process.env.SHOW_PRICES = "1";
   try {
     const skus = visibleAndersonSkus();
-    assert.equal(skus.length, 11);
+    assert.equal(skus.length, 8);
     for (const sku of skus) {
       assert.equal(sku.shippingCents, 0, sku.sku);
       if (!isPricedTeakSku(sku.sku)) continue;

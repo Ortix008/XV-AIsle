@@ -38,6 +38,11 @@ describe("share card on every SEO route", () => {
     const shopReturns = await import("../app/shop/returns/page");
     const judge = await import("../app/how-we-judge/page");
     const agents = await import("../app/agents/page");
+    const shipping = await import("../app/shop/shipping/page");
+    const contact = await import("../app/shop/contact/page");
+    const privacy = await import("../app/shop/privacy/page");
+    const terms = await import("../app/shop/terms/page");
+    const accessibility = await import("../app/accessibility/page");
 
     const rows: [string, Metadata][] = [
       ["/", home.generateMetadata()],
@@ -65,6 +70,20 @@ describe("share card on every SEO route", () => {
     assert.equal(returns.metadata.description, "Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.");
     assert.equal(shopReturns.metadata.alternates && "canonical" in shopReturns.metadata.alternates ? shopReturns.metadata.alternates.canonical : "", "https://xvaisle.com/shop/returns");
     assert.equal(agents.metadata.alternates && "canonical" in agents.metadata.alternates ? agents.metadata.alternates.canonical : "", "https://xvaisle.com/agents");
+    const restored: [string, typeof shipping.metadata, string][] = [
+      ["/shop/shipping", shipping.metadata, "https://xvaisle.com/shop/shipping"],
+      ["/shop/contact", contact.metadata, "https://xvaisle.com/shop/contact"],
+      ["/shop/privacy", privacy.metadata, "https://xvaisle.com/shop/privacy"],
+      ["/shop/terms", terms.metadata, "https://xvaisle.com/shop/terms"],
+      ["/accessibility", accessibility.metadata, "https://xvaisle.com/accessibility"],
+    ];
+    for (const [label, meta, canonical] of restored) {
+      assert.equal(typeof meta.description, "string", `${label} description`);
+      assert.ok((meta.description ?? "").length > 0, `${label} description`);
+      assert.equal(meta.openGraph && "description" in meta.openGraph ? meta.openGraph.description : "", meta.description, `${label} og:description`);
+      assert.equal(meta.openGraph && "url" in meta.openGraph ? meta.openGraph.url : "", canonical, `${label} og:url`);
+      assert.equal(meta.alternates && "canonical" in meta.alternates ? meta.alternates.canonical : "", canonical, `${label} canonical`);
+    }
     const skuMeta = await skuPage.generateMetadata({ params: Promise.resolve({ sku: "KC-033" }) });
     assert.equal(skuMeta.openGraph && "url" in skuMeta.openGraph ? skuMeta.openGraph.url : "", "https://xvaisle.com/aisles/anderson-teak/KC-033");
     assert.equal(returns.metadata.openGraph && "url" in returns.metadata.openGraph ? returns.metadata.openGraph.url : "", "https://xvaisle.com/aisles/anderson-teak/returns");

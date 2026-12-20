@@ -82,9 +82,9 @@ describe("Prop 65 warning text", () => {
 describe("Prop 65 on the 12 teak SKUs", () => {
   it("shows the warning on every shop page and aisle product page", () => {
     const skus = teakProp65Skus();
-    assert.equal(skus.length, 11);
+    assert.equal(skus.length, 8);
     assert.equal(skus.includes("DS-3026"), true);
-    assert.equal(skus.includes("SPA-3120"), true);
+    assert.equal(skus.includes("SPA-3120"), false);
     assert.equal(showsTeakProp65("KC-053"), false);
     assert.equal(showsTeakProp65("pan-1"), false);
     const page = readFileSync(new URL("../app/shop/[productId]/page.tsx", import.meta.url), "utf8");

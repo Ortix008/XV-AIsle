@@ -888,10 +888,12 @@
   width: 100%;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid var(--shop-plate-line);
-  border-radius: 12px;
-  background: var(--shop-plate);
-  padding: var(--shop-plate-inset);
+  border: 0;
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(60% 60% at 50% 42%, rgba(46, 229, 157, 0.12), transparent 70%),
+    var(--aisle-well);
+  padding: 12px;
 }
 
 .product-plate {
@@ -899,6 +901,14 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
+  background: #ffffff;
+  border-radius: var(--r-md);
+  aspect-ratio: 1 / 1;
+  padding: 12px;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.45),
+    0 0 14px rgba(46, 229, 157, 0.16),
+    0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
 .product-plate img {

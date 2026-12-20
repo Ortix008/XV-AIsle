@@ -27,7 +27,7 @@ describe("Prime Video block", () => {
     const tickets = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "tickets-and-events" }) }));
     assert.equal(holiday.includes(BOUNTY_URL), true);
     assert.equal(tickets.includes(BOUNTY_URL), true);
-    assert.ok(holiday.indexOf("ap-grid") < holiday.indexOf(BOUNTY_URL));
+    assert.ok(holiday.indexOf("affiliate-grid") < holiday.indexOf(BOUNTY_URL));
     assert.ok(tickets.indexOf("partner-spot-experiences") < tickets.indexOf(BOUNTY_URL));
   });
 });

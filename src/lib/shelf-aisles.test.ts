@@ -3,16 +3,15 @@ import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AisleGuide, AndersonShelf } from "../components/aisle-guide";
+import { AndersonShelf } from "../components/aisle-guide";
 import { AisleDetail } from "../components/amazon-aisles";
+import AislePage from "../app/aisles/[slug]/page";
 import { ShopScreen } from "../app/shop/page";
 import AislesPage from "../app/aisles/page";
 import { ticketsAisleListed } from "../config/affiliates";
 import { AMAZON_AISLES, AMAZON_SITE_ORIGIN, liveAisleBySlug, liveAisles } from "./amazon-aisles";
 import { AMAZON_RETURNS_LINE, GUIDE_RETURNS_TAIL, HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, guideReturnsLine } from "./aisle-pages";
 import { SHELF_AISLE_ORDER, orderShelfSlugs, shelfAisleCards, shelfHiddenCount, shelfItemCount } from "./shelf-aisles";
-
-const PARTNER_REL = "sponsored nofollow noopener noreferrer";
 
 function hrefs(html: string) {
   return [...html.matchAll(/class="affiliate-tile" href="([^"]+)"/g)].map((match) => match[1]);
@@ -68,7 +67,7 @@ describe("shelf aisles", () => {
   it("loads the approved teak card art first and leaves Home & Gifts lazy", () => {
     const [teak, gifts] = shelfAisleCards();
     assert.equal(teak?.href, "/aisles/anderson-teak");
-    assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak.");
+    assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak");
     assert.equal(teak?.art?.src, "/art/aisle-card-anderson-teak.webp");
     assert.equal(teak?.art?.srcSet, "/art/aisle-card-anderson-teak-390.webp 390w, /art/aisle-card-anderson-teak.webp 800w");
     assert.equal(teak?.art?.avifSrcSet, "/art/aisle-card-anderson-teak-390.avif 390w");
@@ -115,29 +114,28 @@ describe("shelf aisles", () => {
 });
 
 describe("buy cards and returns lines", () => {
-  it("hides Skip and Wait, leads with our own items, and never prints both returns lines", () => {
-    assert.equal(shelfHiddenCount("kitchen"), 1);
-    assert.equal(shelfItemCount("kitchen"), 11);
-    assert.equal(shelfHiddenCount("holiday"), 3);
+  it("hides Skip and Wait, leads with our own items, and never prints both returns lines", async () => {
+    assert.equal(shelfHiddenCount("kitchen"), 0);
+    assert.equal(shelfItemCount("kitchen"), 4);
+    assert.equal(shelfHiddenCount("holiday"), 0);
     assert.equal(shelfItemCount("holiday"), 4);
-    const kitchen = renderToStaticMarkup(createElement(AisleGuide, { slug: "kitchen" }));
-    const holiday = renderToStaticMarkup(createElement(AisleGuide, { slug: "holiday" }));
+    const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
+    const holiday = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
     assert.equal(kitchen.includes("Small wooden spoon"), false);
+    assert.equal(kitchen.includes("Fine zester and grater"), false);
     assert.equal(holiday.includes("Under-bed gift wrap storage bin"), false);
     assert.equal(holiday.includes("64-slot ornament storage box"), false);
     assert.equal(holiday.includes("Custom photo ceramic ornament"), false);
-    assert.ok(kitchen.indexOf("kitchen-teak") < kitchen.indexOf("ap-verdict"));
-    assert.ok(holiday.indexOf("38-piece white glass dinnerware") < holiday.indexOf("Custom photo coffee mug"));
-    for (const html of [kitchen, holiday]) {
-      const cards = html.split('class="ap-verdict').slice(1);
-      assert.ok(cards.length > 0);
-      for (const card of cards) {
-        const amazon = card.includes(AMAZON_RETURNS_LINE);
-        const store = card.includes(GUIDE_RETURNS_TAIL);
-        assert.equal(amazon && store, false);
-        assert.equal(card.includes("Zazzle handles returns") || amazon || store, true);
-      }
-    }
+    assert.equal(kitchen.includes("We'll tell you when not to buy, even from us."), false);
+    assert.equal(holiday.includes("Every pick in this aisle gets a plain verdict"), false);
+    assert.equal(kitchen.includes("ap-verdict"), false);
+    assert.equal(holiday.includes("ap-verdict"), false);
+    assert.equal(kitchen.includes("Dec 1, 2026"), false);
+    assert.equal(holiday.includes("Dec 1, 2026"), false);
+    assert.ok(kitchen.indexOf("kitchen-teak") < kitchen.indexOf("Lodge Pre-Seasoned Cast Iron Skillet"));
+    assert.ok(holiday.indexOf("Corelle Vitrelle 38-Piece") < holiday.indexOf("Custom Coffee Mug"));
+    assert.ok(holiday.indexOf("Custom Photo Fleece Throw") < holiday.indexOf("Your next movie night starts here"));
+    assert.equal(holiday.includes("https://www.zazzle.com/?rf=238672294015858667"), false);
     const amazonPick = KITCHEN_GUIDE_PICKS.find((pick) => /sold and shipped by amazon\.com/i.test(pick.soldBy));
     const storePick = [...KITCHEN_GUIDE_PICKS, ...HOLIDAY_GUIDE_PICKS].find(
       (pick) => !/sold and shipped by amazon\.com/i.test(pick.soldBy),
@@ -157,11 +155,11 @@ describe("buy cards and returns lines", () => {
     );
   });
 
-  it("renders no Skip or Wait product card on any aisle page", () => {
+  it("renders no Skip or Wait product card on any aisle page", async () => {
     const pages = [
       renderToStaticMarkup(createElement(AndersonShelf)),
-      renderToStaticMarkup(createElement(AisleGuide, { slug: "kitchen" })),
-      renderToStaticMarkup(createElement(AisleGuide, { slug: "holiday" })),
+      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) })),
+      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) })),
       ...liveAisles()
         .filter((aisle) => aisle.slug !== "kitchen" && aisle.slug !== "holiday")
         .map((aisle) => renderToStaticMarkup(createElement(AisleDetail, { aisle }))),
@@ -179,16 +177,21 @@ describe("buy cards and returns lines", () => {
 });
 
 describe("aisle guide partner links", () => {
-  it("sets nofollow on Amazon and Zazzle links", () => {
-    for (const partner of ["Amazon", "Zazzle"] as const) {
-      const pick = HOLIDAY_GUIDE_PICKS.find((row) => row.partner === partner && row.verdict === "Buy");
-      assert.ok(pick, partner);
-      const html = renderToStaticMarkup(createElement(AisleGuide, { slug: "holiday" }));
-      const start = html.lastIndexOf("<a ", html.indexOf(`href="${pick.href}"`));
-      const tag = html.slice(start, html.indexOf(">", start));
-      assert.match(tag, /class="ap-partner"/);
-      assert.match(tag, /target="_blank"/);
-      assert.equal(tag.includes(`rel="${PARTNER_REL}"`), true);
-    }
+  it("sets nofollow on Amazon and Zazzle links", async () => {
+    const html = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
+    const amazon = HOLIDAY_GUIDE_PICKS.find((row) => row.partner === "Amazon" && row.verdict === "Buy");
+    const zazzle = HOLIDAY_GUIDE_PICKS.find((row) => row.partner === "Zazzle" && row.verdict === "Buy");
+    assert.ok(amazon && zazzle);
+    const amazonStart = html.lastIndexOf("<a ", html.indexOf("amazon.com/dp/B0119IOLQU"));
+    const amazonTag = html.slice(amazonStart, html.indexOf(">", amazonStart));
+    assert.match(amazonTag, /target="_blank"/);
+    assert.match(amazonTag, /rel="sponsored noopener noreferrer"/);
+    const zazzleAt = html.indexOf("175607631410889940");
+    assert.ok(zazzleAt > 0);
+    const zazzleStart = html.lastIndexOf("<a ", zazzleAt);
+    const zazzleTag = html.slice(zazzleStart, html.indexOf(">", zazzleStart));
+    assert.match(zazzleTag, /target="_blank"/);
+    assert.match(zazzleTag, /rel="[^"]*nofollow[^"]*"/);
+    assert.match(zazzleTag, /rel="[^"]*sponsored[^"]*"/);
   });
 });

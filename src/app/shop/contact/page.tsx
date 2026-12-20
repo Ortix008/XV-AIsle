@@ -5,8 +5,13 @@ import { ShopBandArt, ShopBandPreload } from "@/components/shop-band-art";
 import { ShopFrame } from "@/components/shop-frame";
 import { RESELLER_DAMAGE_NOTE } from "@/lib/reseller-copy";
 import { supportEmailForDisplay } from "@/lib/server/settings";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "Contact · XV-AIsle" };
+export const metadata: Metadata = describedMetadata(
+  "Have a question about an order, a return or anything else? Reach out and a real person will get back to you.",
+  "Contact · XV-AIsle",
+  canonicalUrl("/shop/contact"),
+);
 
 export default function ContactPage() {
   const supportEmail = supportEmailForDisplay();

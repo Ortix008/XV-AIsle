@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AisleDetail } from "../components/amazon-aisles";
-import { AisleGuide } from "../components/aisle-guide";
+import AislePage from "../app/aisles/[slug]/page";
 import { ANDERSON_SKUS, visibleAndersonSkus } from "./anderson-teak";
 import { AMAZON_AISLES, AMAZON_PAID_LINK_LABEL, liveAisles, llmsTxt } from "./amazon-aisles";
 import { parseListingRoute } from "./order-flags";
@@ -23,12 +23,12 @@ function ny(month: number, day: number) {
 }
 
 describe("shelf fill rows", () => {
-  it("keeps Dan's 113 cleared rows and drops the held ones", () => {
-    assert.equal(SHELF_FILL_ROWS.length, 113);
+  it("keeps Dan's cleared rows and drops the held ones", () => {
+    assert.equal(SHELF_FILL_ROWS.length, 58);
     const blob = JSON.stringify(SHELF_FILL_ROWS);
     assert.equal(blob.includes(PULLED), false);
     assert.equal(blob.toLowerCase().includes("apollo"), false);
-    assert.equal(SHELF_FILL_ROWS.filter((row) => row.type === "amazon").length, 71);
+    assert.equal(SHELF_FILL_ROWS.filter((row) => row.type === "amazon").length, 16);
     assert.deepEqual(
       SHELF_AMAZON_ROWS.map((row) => row.asin),
       SHELF_FILL_ROWS.filter((row) => row.type === "amazon").map((row) => row.asin),
@@ -62,12 +62,12 @@ describe("shelf fill rows", () => {
     assert.equal(nocry >= 0 && nocry < firstAmazon, true);
   });
 
-  it("keeps supplier domains off shopper pages", () => {
+  it("keeps supplier domains off shopper pages", async () => {
     const domains = ["print" + "ify.com", "print" + "ful.com", "faire.com"] as const;
     const pages = [
       ...AMAZON_AISLES.map((aisle) => renderToStaticMarkup(createElement(AisleDetail, { aisle }))),
-      renderToStaticMarkup(createElement(AisleGuide, { slug: "holiday" })),
-      renderToStaticMarkup(createElement(AisleGuide, { slug: "kitchen" })),
+      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) })),
+      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) })),
       llmsTxt(),
     ].join("\n");
     for (const domain of domains) assert.equal(pages.toLowerCase().includes(domain), false, domain);

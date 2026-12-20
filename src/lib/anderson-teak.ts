@@ -1,7 +1,7 @@
 /**
  * Anderson Teak shelf. Shopper-facing facts only (MAP, dims, weight, lead time, UPC).
  * Cost and wholesale figures are never stored here.
- * KC-053 and BCA-055 stay in the list with visible:false so hiding a SKU is a one-line change.
+ * KC-053, BCA-055, WDH-047 and the unpriced SPA shower mats stay in the list with visible:false so hiding a SKU is a one-line change.
  */
 
 import { SHIPPING_INCLUDED_SKUS } from "./anderson-shipping";
@@ -199,7 +199,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
   },
   {
     sku: "SPA-5050",
-    visible: true,
+    visible: false,
     upc: "082045295573",
     name: "Teak Shower Mat, Roll It and Go",
     aisle: "Home & Gifts",
@@ -219,7 +219,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
   },
   {
     sku: "SPA-6161",
-    visible: true,
+    visible: false,
     upc: "082045295580",
     name: "Square Teak Shower Mat",
     aisle: "Home & Gifts",
@@ -238,7 +238,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
   },
   {
     sku: "SPA-3120",
-    visible: true,
+    visible: false,
     upc: "0082045295986",
     name: "Rectangular Teak Shower Mat, Roll It and Go",
     aisle: "Home & Gifts",

@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { ShopFrame } from "@/components/shop-frame";
 import { POLICY_LAST_UPDATED } from "@/lib/policy-dates";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "Privacy · XV-AIsle" };
+export const metadata: Metadata = describedMetadata(
+  "Here's what XV-AIsle keeps when you browse, sign in or write to us, and what we don't.",
+  "Privacy · XV-AIsle",
+  canonicalUrl("/shop/privacy"),
+);
 
 export default function ShopPrivacyPage() {
   return (
