@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HomeGiftSpots } from "@/components/affiliate-spot";
+import { TeakBand } from "@/components/aisle-guide";
 import { AisleCardGrid, AmazonPickGrid } from "@/components/amazon-aisles";
 import { ShopBandPreload } from "@/components/shop-band-art";
 import { ShopFrame } from "@/components/shop-frame";
@@ -12,6 +13,7 @@ import { showShopPrices } from "@/lib/shop-prices";
 import { shopCardsWithPhotos } from "@/lib/shop-photo";
 import { homeGiftsListed, shopStallTabs } from "@/lib/home-aisles";
 import { shelfAisleCards } from "@/lib/shelf-aisles";
+import { giftsAndersonSkus } from "@/lib/anderson-teak";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
 import type { Traffic } from "@/lib/agent-traffic";
@@ -52,7 +54,10 @@ export function ShopScreen({
   const world = canonical ? nightWorldBySlug(canonical) : null;
   const photos = shopCardsWithPhotos(listings);
   const stalls = shopStallTabs(photos, giftOffers);
+  const giftsTeak = new Set(giftsAndersonSkus().map((sku) => sku.sku));
   const shown = world ? photos.filter((item) => listingInStall(item, world.slug)) : photos;
+  const gridListings =
+    canonical === "home-and-gifts" ? shown.filter((item) => !giftsTeak.has(item.productId)) : shown;
   const showAmazonPicks = canonical === "home-and-gifts";
   return (
     <ShopFrame showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0}>
@@ -73,10 +78,11 @@ export function ShopScreen({
         shelves={canonical ? null : <AisleCardGrid cards={shelfAisleCards()} />}
         browseHref={canonical ? undefined : "/aisles"}
         showPrices={showPrices}
-        initialListings={shown}
+        initialListings={gridListings}
         afterHero={
           showAmazonPicks ? (
             <>
+              <TeakBand skus={giftsAndersonSkus()} headingId="gifts-teak" />
               <AmazonPickGrid items={amazonPicks} />
               <HomeGiftSpots offers={giftOffers} traffic={traffic} />
             </>

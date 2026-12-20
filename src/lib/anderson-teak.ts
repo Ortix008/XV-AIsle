@@ -419,6 +419,12 @@ export function kitchenAndersonSkus() {
   return visibleAndersonSkus().filter((item) => item.sku === "KC-033" || item.sku === "LS-024");
 }
 
+/** Visible Anderson Teak SKUs that are not kitchen carts or islands. */
+export function giftsAndersonSkus() {
+  const kitchen = new Set(kitchenAndersonSkus().map((item) => item.sku));
+  return visibleAndersonSkus().filter((item) => !kitchen.has(item.sku));
+}
+
 export function andersonProductPath(sku: string) {
   return `/aisles/anderson-teak/${sku}`;
 }
