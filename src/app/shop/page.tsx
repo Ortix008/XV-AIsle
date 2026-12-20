@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 const SHOP_LEDE =
-  "Every item is reviewed before it's listed. Shipping details are added to each product once its supplier confirms them.";
+  "Handpicked home pieces and everyday goods. Shipping is included in the price.";
 
 function firstParam(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";

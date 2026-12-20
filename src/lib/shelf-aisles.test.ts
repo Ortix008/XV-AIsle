@@ -3,12 +3,13 @@ import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AisleGuide } from "../components/aisle-guide";
+import { AisleGuide, AndersonShelf } from "../components/aisle-guide";
+import { AisleDetail } from "../components/amazon-aisles";
 import { ShopScreen } from "../app/shop/page";
 import AislesPage from "../app/aisles/page";
 import { ticketsAisleListed } from "../config/affiliates";
-import { AMAZON_AISLES, AMAZON_SITE_ORIGIN, liveAisleBySlug } from "./amazon-aisles";
-import { AMAZON_RETURNS_LINE, GUIDE_RETURNS_TAIL, HOLIDAY_GUIDE_PICKS, guideReturnsLine } from "./aisle-pages";
+import { AMAZON_AISLES, AMAZON_SITE_ORIGIN, liveAisleBySlug, liveAisles } from "./amazon-aisles";
+import { AMAZON_RETURNS_LINE, GUIDE_RETURNS_TAIL, HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, guideReturnsLine } from "./aisle-pages";
 import { SHELF_AISLE_ORDER, orderShelfSlugs, shelfAisleCards, shelfHiddenCount, shelfItemCount } from "./shelf-aisles";
 
 const PARTNER_REL = "sponsored nofollow noopener noreferrer";
@@ -52,6 +53,8 @@ describe("shelf aisles", () => {
     assert.deepEqual(hrefs(aisles), expected);
     assert.match(shop, /class="pill pill-primary mt-5" href="\/aisles"/);
     assert.match(shop, />Browse the aisles</);
+    assert.match(shop, /Handpicked home pieces and everyday goods\. Shipping is included in the price\./);
+    assert.doesNotMatch(shop, /Every item is reviewed before it's listed\. Shipping details are added/);
     const cards = shelfAisleCards();
     const ld = JSON.parse(aisles.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "null");
     assert.equal(ld["@type"], "ItemList");
@@ -132,11 +135,46 @@ describe("buy cards and returns lines", () => {
         const amazon = card.includes(AMAZON_RETURNS_LINE);
         const store = card.includes(GUIDE_RETURNS_TAIL);
         assert.equal(amazon && store, false);
-        assert.equal(amazon || store, true);
+        assert.equal(card.includes("Zazzle handles returns") || amazon || store, true);
       }
     }
-    assert.equal(guideReturnsLine({ soldBy: "Sold and shipped by Amazon.com" }), AMAZON_RETURNS_LINE);
-    assert.equal(guideReturnsLine({ soldBy: "Ships from Amazon, sold by Fullstar Houseware" }), GUIDE_RETURNS_TAIL);
+    const amazonPick = KITCHEN_GUIDE_PICKS.find((pick) => /sold and shipped by amazon\.com/i.test(pick.soldBy));
+    const storePick = [...KITCHEN_GUIDE_PICKS, ...HOLIDAY_GUIDE_PICKS].find(
+      (pick) => !/sold and shipped by amazon\.com/i.test(pick.soldBy),
+    );
+    assert.ok(amazonPick);
+    assert.ok(storePick);
+    assert.equal(guideReturnsLine(amazonPick), amazonPick.returns);
+    assert.equal(guideReturnsLine(amazonPick).includes(AMAZON_RETURNS_LINE), true);
+    assert.equal(guideReturnsLine(amazonPick).includes(GUIDE_RETURNS_TAIL), false);
+    assert.equal(guideReturnsLine(storePick).includes(AMAZON_RETURNS_LINE) && guideReturnsLine(storePick).includes(GUIDE_RETURNS_TAIL), false);
+    assert.equal(
+      guideReturnsLine({
+        soldBy: "Sold and shipped by Amazon.com",
+        returns: `${amazonPick.returns} ${GUIDE_RETURNS_TAIL}`,
+      }).includes(GUIDE_RETURNS_TAIL),
+      false,
+    );
+  });
+
+  it("renders no Skip or Wait product card on any aisle page", () => {
+    const pages = [
+      renderToStaticMarkup(createElement(AndersonShelf)),
+      renderToStaticMarkup(createElement(AisleGuide, { slug: "kitchen" })),
+      renderToStaticMarkup(createElement(AisleGuide, { slug: "holiday" })),
+      ...liveAisles()
+        .filter((aisle) => aisle.slug !== "kitchen" && aisle.slug !== "holiday")
+        .map((aisle) => renderToStaticMarkup(createElement(AisleDetail, { aisle }))),
+    ];
+    const tickets = AMAZON_AISLES.find((aisle) => aisle.slug === "tickets-and-events");
+    if (tickets && ticketsAisleListed(tickets.items.length)) {
+      pages.push(renderToStaticMarkup(createElement(AisleDetail, { aisle: { ...tickets, art: undefined } })));
+    }
+    assert.ok(pages.length > 2);
+    for (const html of pages) {
+      assert.equal(html.includes("ap-verdict-skip"), false);
+      assert.equal(html.includes("ap-verdict-wait"), false);
+    }
   });
 });
 

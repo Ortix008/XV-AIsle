@@ -32,7 +32,8 @@ export function ProductFrame({
           <Image
             src={photo}
             alt={alt}
-            fill
+            width={800}
+            height={800}
             priority={priority}
             {...(priority || !loading ? {} : { loading })}
             {...(fetchPriority ? { fetchPriority } : {})}

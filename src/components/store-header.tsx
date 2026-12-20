@@ -138,7 +138,7 @@ export function StoreHeader() {
           <div className="header-tools flex shrink-0 items-center text-sm text-muted-foreground">
             <Link
               href="/account"
-              className="link-slide hidden min-h-[var(--tap)] min-w-[var(--tap)] items-center hover:text-foreground min-[900px]:inline-flex"
+              className="header-account link-slide hidden min-h-[var(--tap)] min-w-[var(--tap)] items-center hover:text-foreground min-[900px]:inline-flex"
               aria-current={pathname === "/account" ? "page" : undefined}
             >
               Account
@@ -150,12 +150,12 @@ export function StoreHeader() {
             <button
               ref={buttonRef}
               type="button"
-              className="inline-flex min-h-[var(--tap)] min-w-[var(--tap)] items-center justify-center rounded-full border border-primary/40 px-3.5 py-1.5 text-foreground shadow-[0_0_18px_rgba(61,220,132,0.18)] min-[900px]:hidden"
+              className="header-menu inline-flex min-h-[var(--tap)] min-w-[var(--tap)] items-center justify-center rounded-full border border-primary/40 px-3.5 py-1.5 text-foreground shadow-[0_0_18px_rgba(61,220,132,0.18)] min-[900px]:hidden"
               aria-expanded={open}
               aria-controls="shop-menu"
               onClick={() => setOpen((value) => !value)}
             >
-              Menu
+              {open ? "Close" : "Menu"}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { NightMotif } from "@/components/night-motif";
 import { ShelfCards } from "@/components/shelf-fill-cards";
 import { shopperShelfCards } from "@/lib/shelf-fill";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import {
   type AmazonAisle,
   type AmazonPick,
 } from "@/lib/amazon-aisles";
+import { nightWorldSlugs, type NightWorldSlug } from "@/lib/night-worlds";
 
 function JsonLd({ data }: { data: unknown }) {
   return (
@@ -137,6 +139,11 @@ export type AisleCard = {
   art?: AisleArt;
 };
 
+function aisleMotif(href: string): NightWorldSlug | null {
+  const slug = href.includes("aisle=") ? href.slice(href.indexOf("aisle=") + 6) : href.replace("/aisles/", "");
+  return (nightWorldSlugs as readonly string[]).includes(slug) ? (slug as NightWorldSlug) : null;
+}
+
 /** The aisle tiles shared by /aisles and the shop shelves. */
 export function AisleCardGrid({ cards }: { cards: readonly AisleCard[] }) {
   const firstArt = cards.findIndex((card) => card.art);
@@ -144,17 +151,29 @@ export function AisleCardGrid({ cards }: { cards: readonly AisleCard[] }) {
     <ul className="affiliate-index">
       {cards.map((card, index) => {
         const eager = index === firstArt;
+        const motif = aisleMotif(card.href);
         return (
           <li key={card.href}>
             <Link href={card.href} className="affiliate-tile">
               {card.art ? (
                 <span className="affiliate-tile-art">
                   <Still art={card.art} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
+                  <span className="affiliate-tile-badge" aria-hidden="true">
+                    {motif ? (
+                      <NightMotif slug={motif} />
+                    ) : (
+                      <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                        <path d="M5 8.5h14v9.2a1.3 1.3 0 0 1-1.3 1.3H6.3A1.3 1.3 0 0 1 5 17.7V8.5z" />
+                        <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+                      </svg>
+                    )}
+                  </span>
                 </span>
               ) : null}
               <span className="affiliate-tile-copy">
                 <h2 className="affiliate-card-name">{card.name}</h2>
                 {card.intro ? <p className="affiliate-blurb affiliate-tile-intro">{card.intro}</p> : null}
+                <span className="affiliate-tile-cue">Browse aisle →</span>
               </span>
             </Link>
           </li>

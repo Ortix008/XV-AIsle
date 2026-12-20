@@ -187,9 +187,17 @@ export function visibleGuidePicks(picks: readonly GuidePick[]) {
   ];
 }
 
-/** One returns line. Amazon.com as the seller uses the Amazon line. Every other seller uses the store line. */
-export function guideReturnsLine(pick: Pick<GuidePick, "soldBy">) {
-  return /sold and shipped by amazon\.com/i.test(pick.soldBy) ? AMAZON_RETURNS_LINE : GUIDE_RETURNS_TAIL;
+/** One returns line. Keep the stated returns text, and never append the other handler line. */
+export function guideReturnsLine(pick: Pick<GuidePick, "soldBy" | "returns">) {
+  const amazon = /sold and shipped by amazon\.com/i.test(pick.soldBy);
+  const handler = amazon ? AMAZON_RETURNS_LINE : GUIDE_RETURNS_TAIL;
+  const other = amazon ? GUIDE_RETURNS_TAIL : AMAZON_RETURNS_LINE;
+  const stated = (pick.returns ?? "").replace(/\s+/g, " ").trim();
+  if (!stated) return handler;
+  if (stated.includes(handler) && stated.includes(other)) {
+    return stated.replace(other, "").replace(/\s+/g, " ").trim();
+  }
+  return stated;
 }
 
 export const HOLIDAY_GUIDE_PICKS: readonly GuidePick[] = [

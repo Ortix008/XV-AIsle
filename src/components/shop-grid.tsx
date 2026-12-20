@@ -11,7 +11,7 @@ import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { nightWorlds, nightWorldVars, type NightWorld } from "@/lib/night-worlds";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
-import { shopperMaySeePrice } from "@/lib/server/price-visibility";
+import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { productIsPackshot } from "@/lib/shop-packshot";
@@ -48,7 +48,7 @@ function eyebrow(listing: ShopCard) {
 
 export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCard; showPrices?: boolean }) {
   const label = eyebrow(listing);
-  const pricesOn = shopperMaySeePrice(listing.productId, showPrices);
+  const pricesOn = showPrices || isPricedTeakSku(listing.productId);
   return (
     <div className="shop-card-text">
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}
@@ -181,7 +181,7 @@ export function ShopGrid({
             <div className="shop-band-copy">
               <p className="eyebrow">Store</p>
               <Heading className="page-title">{title}</Heading>
-              <p className="mt-3 max-w-xl text-pretty text-base text-muted-foreground">
+              <p className="shop-band-lede mt-3 max-w-xl text-pretty text-base text-muted-foreground">
                 {world ? world.story : lede}
               </p>
               {browseHref ? (
