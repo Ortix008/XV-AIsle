@@ -32,11 +32,15 @@ describe("Anderson SKU visibility", () => {
     assert.equal(visible.includes("KC-053"), false);
     assert.equal(visible.includes("BCA-055"), false);
     assert.equal(visible.includes("WDH-047"), false);
-    assert.equal(visible.length, 11);
+    assert.equal(visible.includes("SPA-5050"), false);
+    assert.equal(visible.includes("SPA-6161"), false);
+    assert.equal(visible.includes("SPA-3120"), false);
+    assert.equal(visible.length, 8);
     assert.deepEqual(
       ANDERSON_SKUS.filter((sku) => !sku.visible).map((sku) => sku.sku),
-      ["KC-053", "BCA-055", "WDH-047"],
+      ["KC-053", "BCA-055", "SPA-5050", "SPA-6161", "SPA-3120", "WDH-047"],
     );
+    assert.equal(ANDERSON_SKUS.some((sku) => sku.sku === "SPA-5050"), true);
   });
 });
 
@@ -108,7 +112,7 @@ describe("delivery leads", () => {
 
   it("matches the approved lead for every visible SKU", () => {
     const visible = visibleAndersonSkus();
-    assert.equal(visible.length, 11);
+    assert.equal(visible.length, 8);
     for (const sku of visible) {
       assert.equal(sku.leadBusinessDays, leads[sku.sku], sku.sku);
     }
@@ -243,8 +247,9 @@ describe("SHOW_PRICES", () => {
     const previous = process.env.SHOW_PRICES;
     delete process.env.SHOW_PRICES;
     try {
-      const held = visibleAndersonSkus().find((item) => item.sku === "SPA-3120");
+      const held = ANDERSON_SKUS.find((item) => item.sku === "SPA-3120");
       assert.ok(held);
+      assert.equal(held.visible, false);
       const html = renderToStaticMarkup(createElement(AndersonProduct, { sku: held, origin: "http://127.0.0.1" }));
       assert.equal(/\$\d/.test(html), false);
       const priced = visibleAndersonSkus().find((item) => item.sku === "KC-033");

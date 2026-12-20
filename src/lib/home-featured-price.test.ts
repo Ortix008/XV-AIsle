@@ -29,9 +29,8 @@ describe("homepage featured prices", () => {
       const live = listings.find((item) => pricedTeakCents(item.productId) != null);
       const held = listings.find((item) => item.productId === "SPA-3120");
       assert.ok(live, "a priced teak SKU is on the shop grid");
-      assert.ok(held, "a price_live 0 Anderson SKU is on the shop grid");
+      assert.equal(held, undefined, "unpriced teak shower mats stay off the shop grid");
       assert.equal(live.priceCents, pricedTeakCents(live.productId));
-      assert.equal("priceCents" in held && held.priceCents != null, false);
 
       const html = renderToStaticMarkup(
         createElement(ShopGrid, {
@@ -74,7 +73,7 @@ describe("homepage featured prices", () => {
           empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
           limit: 4,
           showPrices: showShopPrices(),
-          initialListings: [held],
+          initialListings: [{ productId: "SPA-3120", title: "Rectangular Teak Shower Mat, Roll It and Go", image: "/anderson/SPA-3120-800.webp" }],
         }),
       );
       assert.equal(heldCard.includes(SHOP_CARD_STATUS), true);

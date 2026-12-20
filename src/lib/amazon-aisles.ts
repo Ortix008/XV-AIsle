@@ -97,7 +97,7 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
     slug: "kitchen",
     name: "Kitchen",
     heading: "Kitchen tools for everyday meals.",
-    intro: "Cast iron, handy prep tools and storage for the meals your family makes every day.",
+    intro: "Cast iron for the meals your family makes every day, plus teak pieces sold by XV-AIsle.",
     items: [
       pick(
         "B00006JSUA",
@@ -109,70 +109,19 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
         "Lodge Essential Enamel Cast Iron Dutch Oven, 6 Quart (Island Spice Red)",
         "A 6-quart enameled cast iron Dutch oven in Island Spice Red, made for slow Sunday stews.",
       ),
-      pick(
-        "B00004S7V8",
-        "Microplane Classic Zester Grater, Black",
-        "A classic zester and grater, a little tool for anyone who loves the kitchen.",
-      ),
-      pick(
-        "B0764HS4SL",
-        "Fullstar Pro Original Vegetable Chopper & Spiralizer (4-in-1, White)",
-        "A 4-in-1 vegetable chopper and spiralizer, a handy helper when dinner prep piles up.",
-      ),
-      pick(
-        "B00PG6M5BK",
-        "Home Basics 4-Piece Ceramic Canister Set with Wooden Spoons, Black",
-        "Four black ceramic canisters with wooden spoons, a handy set for a new kitchen.",
-      ),
-      pick(
-        "B0CBS8WNY5",
-        "OTOTO Funny Spoon Holder (Wavy)",
-        "A wavy spoon holder with a sense of humor, for the spot right next to your stove.",
-      ),
-      pick(
-        "B00004OCIU",
-        "OXO Good Grips Y-Peeler, Black",
-        "A Y-peeler from OXO Good Grips, a little everyday tool for every kitchen.",
-      ),
-      pick(
-        "B008H2JLTE",
-        "OXO Good Grips Small Wooden Spoon",
-        "A small wooden spoon for stirring and tasting, handy at every meal.",
-      ),
-      pick(
-        "B088GX8V21",
-        "Umite Chef 15-piece utensil set",
-        "A 15-piece utensil set with silicone heads and stainless-steel handles, a full kit for a new kitchen.",
-      ),
-      pick(
-        "B0157G34AY",
-        "Pyrex Simply Store 9-Pack Mixed Glass Food Storage Set",
-        "A 9-pack of glass food storage, ready for the leftovers after a big family dinner.",
-      ),
     ],
   },
   {
     slug: "home-and-cozy",
     name: "Home & Cozy",
     heading: "Make home a little cozier.",
-    intro: "Soft throws and pillow covers for movie nights and lazy Sundays.",
+    intro: "A cream fleece throw and queen sheets for movie nights and colder evenings.",
     items: [
       pick(
         "B08BC2MSKW",
         'Bedsure GentleSoft Fleece Throw Blanket, Cream, 50x60"',
         "A cream fleece throw, 50 by 60 inches, for movie nights on the couch with family.",
       ),
-      pick(
-        "B0BPLFGJ3B",
-        'Bedsure Checkered Fleece Throw, Sage Green, 50x60"',
-        "A sage green checkered fleece throw, 50 by 60 inches, a fresh color for the season.",
-      ),
-      pick(
-        "B0CY3HKGHH",
-        "Foindtower Chenille Throw Pillow Covers, Burnt Orange, 22x22 (Pack of 2)",
-        "Two burnt orange chenille pillow covers, 22 by 22 inches, for a cozy sofa refresh.",
-      ),
-      addedPick("B003PWNH4Q"),
       addedPick("B00EVY54IE"),
     ],
   },
@@ -198,27 +147,12 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
     slug: "holiday",
     name: "Holiday",
     heading: "Ready for the holidays.",
-    intro: "Dinnerware for a full table, plus organizers for gift wrap and ornaments.",
+    intro: "Dinnerware for a full table, plus custom gifts for the people you gather with.",
     items: [
       pick(
         "B0119IOLQU",
         "Corelle Vitrelle 38-Piece Service for 12, Winter Frost White",
         "A 38-piece white dinnerware set that serves 12, ready for a full holiday table.",
-      ),
-      pick(
-        "B07QSXHZPF",
-        'ZOBER Gift Wrapping Paper Organizer Storage, 40" (Red)',
-        "A 40-inch gift wrap organizer in red, with pockets for bows, tags and ribbon.",
-      ),
-      pick(
-        "B07HJTKJBF",
-        'Freegrace Hanging Gift Wrap Organizer, 41" (White)',
-        "A hanging gift wrap organizer that keeps rolls and ribbon in one tidy spot.",
-      ),
-      pick(
-        "B00O3GZHZ0",
-        'Elf Stor Christmas Ornament Storage Box, Red, 12x12x12" (64 compartments)',
-        "A red ornament box with 64 slots, so each one has its own spot until next year.",
       ),
     ],
   },
@@ -237,11 +171,6 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
         "B07BVZ4TN7",
         "WHOOSH! Screen Shine Duo, 3.4 + 0.3 fl oz",
         "Desk and pocket bottles of screen cleaner spray, with two microfiber cloths.",
-      ),
-      pick(
-        "B01HPI5AM2",
-        "Lamicall Cell Phone Stand, Desk Dock, Black",
-        "An aluminum desk stand that holds phones from 4 to 8 inches, for a nightstand or desk.",
       ),
       pick(
         "B095RSLNMY",
@@ -284,11 +213,6 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
         "B073WJMKHN",
         "YETI Rambler 20 oz Tumbler with MagSlider Lid, Black",
         "A 20 oz stainless steel YETI Rambler with a MagSlider lid that fits a standard cup holder.",
-      ),
-      pick(
-        "B01AVDVHTI",
-        "Fit Simplify Resistance Loop Exercise Bands, Set of 5",
-        "Five color-coded loop bands with a carry bag, ready for home workouts or travel.",
       ),
       pick(
         "B0040EKZDY",
@@ -361,11 +285,6 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
         "A dashboard and windshield phone mount with one-touch locking and a telescoping arm.",
       ),
       pick(
-        "B01I90VP0G",
-        "EcoNour Foldable Windshield Sun Shade",
-        "A foldable front windshield sun shade, offered in several sizes for different cars.",
-      ),
-      pick(
         "B07KY1XKRQ",
         "WeatherTech CupFone, Universal Cup Holder Phone Mount, Black",
         "A phone mount that sits in your cup holder, with interchangeable bases.",
@@ -392,16 +311,6 @@ const AMAZON_AISLE_ROWS: readonly AmazonAisle[] = [
         "B001GAOTSW",
         "PILOT G2 Premium Gel Pens, Fine 0.7mm, Black, 12-Pack",
         "A 12-pack of black PILOT G2 refillable gel pens with a fine 0.7 mm point.",
-      ),
-      pick(
-        "B00006IFHD",
-        "Sharpie Permanent Markers, Fine Tip, Black, 12 Count",
-        "A dozen fine tip black Sharpie markers for labels, boxes and everyday notes.",
-      ),
-      pick(
-        "B00CMKA9HK",
-        "Post-it Super Sticky Notes, 3 x 3 in, 24 Pads (Energy Boost / Neon Fizz)",
-        "Twenty-four pads of 3 by 3 inch Super Sticky notes in bright colors.",
       ),
     ],
   },
@@ -462,7 +371,7 @@ export const AISLE_CARD_ALT = {
     "Wooden chessboard with pieces, dice, a cup of paintbrushes, small unlabeled paint pots, and a partly built wooden model kit with loose parts on a dark wood table",
   "home-and-gifts":
     "Two wrapped gifts with emerald satin ribbon, a lit amber candle, a stoneware bud vase with eucalyptus and a folded knit throw on a dark wood table under an emerald glow",
-  "anderson-teak": "Anderson Teak Amalfi side table in warm natural teak.",
+  "anderson-teak": "Anderson Teak Amalfi side table in warm natural teak",
   "tickets-and-events":
     "Canvas day pack, an unfolded trail map with an open brass compass, and a pair of binoculars on a dark wood table under an emerald glow",
 } as const;
@@ -510,12 +419,8 @@ export const AMAZON_AISLES: readonly AmazonAisle[] = AMAZON_AISLE_ROWS.map((aisl
  * the other aisles. An empty list renders nothing.
  */
 export const HOME_AND_GIFTS_AMAZON_PICKS: readonly AmazonPick[] = [
-  addedPick("B0BPLVSB26"),
-  addedPick("B0CSNWJKW6"),
   addedPick("B0C4Z7RTLP"),
   addedPick("B0BDDHGC2F"),
-  addedPick("B0CC8DS2S5"),
-  addedPick("B0CD59K7PX"),
 ];
 
 export function homeGiftsAmazonPicksVisible(

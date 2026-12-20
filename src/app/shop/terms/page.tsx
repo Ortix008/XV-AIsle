@@ -4,8 +4,13 @@ import { PolicyArticle } from "@/components/policy-article";
 import { POLICY_LAST_UPDATED } from "@/lib/policy-dates";
 import { RETURN_WINDOW_DAYS } from "@/lib/policies";
 import { viewerIsOperator } from "@/lib/server/require-operator";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "Terms · XV-AIsle" };
+export const metadata: Metadata = describedMetadata(
+  "Each pick links to the store where you buy it. These terms cover purchases on xvaisle.com.",
+  "Terms · XV-AIsle",
+  canonicalUrl("/shop/terms"),
+);
 
 export default async function TermsPage() {
   const operator = await viewerIsOperator();

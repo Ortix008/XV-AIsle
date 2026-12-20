@@ -188,13 +188,13 @@ function assertJsonLd(data: unknown, expectedCount: number, label: string) {
 
 const live = liveAisles();
 const asins = live.flatMap((aisle) => aisle.items.map((item) => item.asin));
-assert(asins.length === 122, "the live aisles hold 122 picks");
-assert(new Set(asins).size === 122, "every ASIN is in exactly one aisle");
+assert(asins.length === 48, "the live aisles hold 48 picks");
+assert(new Set(asins).size === 48, "every ASIN is in exactly one aisle");
 assert(
   Object.keys(EXPECTED_BLURBS).length === 57,
   "the approved blurb list covers the live aisles and Home & Gifts",
 );
-assert(HOME_AND_GIFTS_AMAZON_PICKS.length === 6, "Home & Gifts lists six Amazon picks");
+assert(HOME_AND_GIFTS_AMAZON_PICKS.length === 2, "Home & Gifts lists two Amazon picks");
 for (const item of HOME_AND_GIFTS_AMAZON_PICKS) {
   assert(item.blurb === EXPECTED_BLURBS[item.asin], `${item.asin} blurb matches the approved copy`);
   assert(!asins.includes(item.asin), `${item.asin} is not already on another aisle`);
@@ -585,7 +585,7 @@ assert(publishedLlms.includes(`> ${LLMS_SUMMARY}`), "llms.txt quotes the approve
 assert(!publishedLlms.includes("$"), "llms.txt has no prices");
 
 const rows = qaPickRows();
-assert(rows.length === 122, "the QA table has 122 rows");
+assert(rows.length === 48, "the QA table has 48 rows");
 assert(
   rows.every((row) => {
     const slash = row.asin in NEW_PICK_COPY.amazon ? "/" : "";
@@ -593,7 +593,7 @@ assert(
   }),
   "QA urls",
 );
-const kept = ["B0BPLFGJ3B", "B07QSXHZPF", "B00O3GZHZ0"];
+const kept = ["B08BC2MSKW", "B0119IOLQU", "B000UD4LIY"];
 for (const asin of kept) {
   const row = rows.find((entry) => entry.asin === asin);
   assert(row?.url === `https://www.amazon.com/dp/${asin}?tag=xvaisle-20`, `${asin} keeps tag=xvaisle-20`);

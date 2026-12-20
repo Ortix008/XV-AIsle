@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { ShopFrame } from "@/components/shop-frame";
 import { POLICY_LAST_UPDATED } from "@/lib/policy-dates";
+import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "Accessibility · XV-AIsle" };
+export const metadata: Metadata = describedMetadata(
+  "We want everyone to be able to shop XV-AIsle, including people who use a screen reader, a keyboard or zoom.",
+  "Accessibility · XV-AIsle",
+  canonicalUrl("/accessibility"),
+);
 
 export default function AccessibilityPage() {
   return (

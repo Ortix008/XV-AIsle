@@ -77,8 +77,8 @@ export function ShopScreen({
         afterHero={
           showAmazonPicks ? (
             <>
-              <HomeGiftSpots offers={giftOffers} traffic={traffic} />
               <AmazonPickGrid items={amazonPicks} />
+              <HomeGiftSpots offers={giftOffers} traffic={traffic} />
             </>
           ) : null
         }
