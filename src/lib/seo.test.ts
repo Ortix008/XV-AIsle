@@ -153,6 +153,43 @@ describe("IndexNow key route", () => {
   });
 });
 
+describe("shop teak offers", () => {
+  it("includes the merchant fields on a live shop SKU and omits offers when the price is hidden", async () => {
+    const { productShopperJsonLd } = await import("./shop-prices");
+    const { visibleAndersonSkus } = await import("./anderson-teak");
+    const sku = visibleAndersonSkus().find((item) => item.sku === "KC-033");
+    assert.ok(sku);
+    const shown = productShopperJsonLd(
+      { name: sku.name, url: "https://xvaisle.com/shop/KC-033", priceCents: sku.mapCents },
+      true,
+      false,
+      sku,
+    );
+    const offers = shown.offers as {
+      url: string;
+      price: string;
+      itemCondition: string;
+      shippingDetails: { deliveryTime: { handlingTime: { maxValue: number }; transitTime: { minValue: number; maxValue: number } } };
+      hasMerchantReturnPolicy: { merchantReturnDays: number; returnFees: string };
+    };
+    assert.equal(offers.url, "https://xvaisle.com/shop/KC-033");
+    assert.equal(offers.price, (sku.mapCents / 100).toFixed(2));
+    assert.equal(offers.itemCondition, "https://schema.org/NewCondition");
+    assert.equal(offers.shippingDetails.deliveryTime.handlingTime.maxValue, sku.leadBusinessDays);
+    assert.equal(offers.shippingDetails.deliveryTime.transitTime.minValue, 3);
+    assert.equal(offers.shippingDetails.deliveryTime.transitTime.maxValue, 5);
+    assert.equal(offers.hasMerchantReturnPolicy.merchantReturnDays, 14);
+    assert.equal(offers.hasMerchantReturnPolicy.returnFees, "https://schema.org/ReturnFeesCustomerResponsibility");
+    const hidden = productShopperJsonLd(
+      { name: sku.name, url: "https://xvaisle.com/shop/KC-033", priceCents: sku.mapCents },
+      false,
+      false,
+      sku,
+    );
+    assert.equal("offers" in hidden, false);
+  });
+});
+
 describe("per-SKU offer visibility", () => {
   it("emits offers for a live teak price and omits them when the SKU price is not live", async () => {
     const previous = process.env.SHOW_PRICES;

@@ -1,3 +1,5 @@
+import { andersonMerchantOffer, type AndersonSku } from "./anderson-teak";
+
 /** Card line while a shopper cannot buy. The product page keeps its own "Coming soon" label. */
 export const SHOP_CARD_STATUS = "Coming soon.";
 
@@ -27,6 +29,7 @@ export function productShopperJsonLd(
   input: { name: string; url: string; priceCents: number },
   pricesOn: boolean,
   buyable = false,
+  teak?: Pick<AndersonSku, "leadBusinessDays"> | null,
 ) {
   const product: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -35,6 +38,10 @@ export function productShopperJsonLd(
     url: input.url,
   };
   if (!pricesOn) return product;
+  if (teak) {
+    product.offers = andersonMerchantOffer(teak, input.url, input.priceCents, buyable);
+    return product;
+  }
   product.offers = {
     "@type": "Offer",
     priceCurrency: "USD",

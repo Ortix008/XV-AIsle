@@ -163,6 +163,7 @@ export default async function ProductPage({
               { name: listing.title, url: productUrl, priceCents: listing.priceCents },
               pricesOn,
               buyable,
+              teakSku,
             ),
           ).replace(/</g, "\\u003c"),
         }}

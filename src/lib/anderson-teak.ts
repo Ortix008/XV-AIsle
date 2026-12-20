@@ -451,12 +451,22 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
     brand: { "@type": "Brand", name: sku.manufacturedWood ? "Anderson" : "Anderson Teak" },
   };
   if (!pricesOn) return product;
-  const pageUrl = `${origin}${andersonProductPath(sku.sku)}`;
-  product.offers = {
+  product.offers = andersonMerchantOffer(sku, `${origin}${andersonProductPath(sku.sku)}`, sku.mapCents, buyable);
+  return product;
+}
+
+/** Offer fields shared by the aisle product page and the shop product page. */
+export function andersonMerchantOffer(
+  sku: Pick<AndersonSku, "leadBusinessDays">,
+  pageUrl: string,
+  priceCents: number,
+  buyable: boolean,
+) {
+  return {
     "@type": "Offer",
     url: pageUrl,
     priceCurrency: "USD",
-    price: (sku.mapCents / 100).toFixed(2),
+    price: (priceCents / 100).toFixed(2),
     availability: buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     itemCondition: "https://schema.org/NewCondition",
     seller: { "@type": "Organization", name: "XV-AIsle" },
@@ -493,5 +503,4 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
       returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
     },
   };
-  return product;
 }
