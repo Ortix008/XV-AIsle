@@ -8,7 +8,7 @@ import { PartnerAside } from "@/components/partner-aside";
 import { PrimeVideoCard } from "@/components/prime-video-card";
 import { ShopFrame } from "@/components/shop-frame";
 import { kitchenAndersonSkus } from "@/lib/anderson-teak";
-import { ticketsAisleListed } from "@/config/affiliates";
+import { CJ_PARTNER_STRIP_NOTE, ticketsAisleListed } from "@/config/affiliates";
 import { requestTraffic } from "@/lib/agent-request";
 import { AMAZON_AISLES, liveAisleBySlug, liveAisles } from "@/lib/amazon-aisles";
 import { aisleSeo, canonicalUrl, describedMetadata } from "@/lib/page-seo";
@@ -94,7 +94,7 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
         traffic={traffic}
         afterListings={
           cjAisle ? (
-            <PartnerAside>
+            <PartnerAside note={CJ_PARTNER_STRIP_NOTE}>
               <CjPartnerCard aisle={cjAisle} />
             </PartnerAside>
           ) : null

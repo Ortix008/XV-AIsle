@@ -125,6 +125,7 @@ describe("sitemap exclusions and lastmod", () => {
 
   it("stamps every URL with a W3C date", () => {
     const entry = sitemapEntry("https://xvaisle.com/");
+    assert.equal(SITEMAP_LASTMOD, "2026-12-20");
     assert.equal(entry.lastModified, SITEMAP_LASTMOD);
     assert.match(entry.lastModified, /^\d{4}-\d{2}-\d{2}$/);
   });

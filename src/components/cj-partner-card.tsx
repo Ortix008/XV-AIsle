@@ -1,5 +1,5 @@
 import { AffiliateLink } from "@/components/affiliate-link";
-import { AFFILIATE_DISCLOSURE_SHORT, CJ_AISLE_CARDS } from "@/config/affiliates";
+import { CJ_AISLE_CARDS } from "@/config/affiliates";
 
 type CjAisle = keyof typeof CJ_AISLE_CARDS;
 
@@ -12,8 +12,8 @@ export function CjPartnerCard({ aisle }: { aisle: CjAisle }) {
         href={card.href}
         label={card.button}
         network="cj"
-        name={card.partner}
-        disclosure={AFFILIATE_DISCLOSURE_SHORT}
+        name={card.tag}
+        disclosure={card.disclosure}
         heading={card.heading}
         blurb={card.line}
       />

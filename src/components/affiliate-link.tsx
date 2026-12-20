@@ -9,7 +9,21 @@ import {
 import { AMAZON_PAID_LINK_LABEL } from "@/lib/amazon-aisles";
 
 function labelWithIcon(label: string) {
-  const words = label.trim().split(/\s+/);
+  const trimmed = label.trim();
+  const paidTail = "(paid link)";
+  if (trimmed.endsWith(paidTail)) {
+    const lead = trimmed.slice(0, -paidTail.length).trim();
+    return (
+      <>
+        {lead ? <>{lead} </> : null}
+        <span className="partner-card-cta-keep">
+          {paidTail}
+          <ExternalLink className="partner-card-icon" aria-hidden />
+        </span>
+      </>
+    );
+  }
+  const words = trimmed.split(/\s+/);
   const last = words.pop() ?? "";
   const lead = words.join(" ");
   return (
@@ -59,7 +73,9 @@ export function AffiliateLink({
         >
           <span className="partner-card-cta-label">{labelWithIcon(label)}</span>
         </a>
-        <span className="affiliate-paid">{AMAZON_PAID_LINK_LABEL}</span>
+        {label.includes(AMAZON_PAID_LINK_LABEL) ? null : (
+          <span className="affiliate-paid">{AMAZON_PAID_LINK_LABEL}</span>
+        )}
       </div>
       <p className="partner-card-disclosure">{affiliateDisclosure(disclosure)}</p>
     </article>

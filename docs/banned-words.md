@@ -7,6 +7,7 @@
 - 30 days / 30-day (returns window is 14)
 - "ships from the US" (only when confirmed for that product)
 - "packed with care", "best", "fastest" (unbacked quality/speed claims)
+- Approved exception: the exact partner brand phrase "Best Vet Care" is allowed. "Best" in that name is the partner's brand, not a quality claim by XV-AIsle.
 - "Join free", "no fee", commission, "Earn 5%", reseller price (resellers = coming soon)
 - kids, funds, donations
 - "night market" (dropped "night")

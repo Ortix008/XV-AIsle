@@ -167,7 +167,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '33.5"W x 17.7"D x 34.4"H',
     leadBusinessDays: 2,
     manufacturedWood: true,
-    image: photo("KC-033", 800, 667, "Aston kitchen cart, front view."),
+    image: photo("KC-033", 800, 667, "Aston kitchen cart, front view"),
     hook: "Extra counter space that rolls where you need it.",
     benefits: [
       "A pull-out extension table with a lock nearly doubles the top.",
@@ -188,7 +188,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '24"W x 24"D x 1.5"H',
     leadBusinessDays: 5,
     manufacturedWood: false,
-    image: photo("LS-024", 800, 800, "Teak lazy susan, 24 inch, front view."),
+    image: photo("LS-024", 800, 800, "Teak lazy susan, 24 inch, front view"),
     hook: "Pass every dish around the table with one easy spin.",
     benefits: [
       "Made from solid teak with a smooth, sanded natural finish.",
@@ -208,7 +208,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '20"W x 20"D x 1"H',
     leadBusinessDays: 3,
     manufacturedWood: false,
-    image: photo("SPA-5050", 800, 800, "Teak shower mat, roll it and go, front view."),
+    image: photo("SPA-5050", 800, 800, "Teak shower mat, roll it and go, front view"),
     hook: "A teak mat you can roll up and take anywhere.",
     benefits: [
       "Teak sealed with a water-based coat to help with moisture.",
@@ -228,7 +228,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '24"W x 24"D x 1.25"H',
     leadBusinessDays: 3,
     manufacturedWood: false,
-    image: photo("SPA-6161", 800, 800, "Square teak shower mat, front view."),
+    image: photo("SPA-6161", 800, 800, "Square teak shower mat, front view"),
     hook: "A warm teak floor for your shower or spa.",
     benefits: [
       "Teak sealed with a water-based coat to help with moisture.",
@@ -247,7 +247,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '31"W x 20"D x 1"H',
     leadBusinessDays: 5,
     manufacturedWood: false,
-    image: photo("SPA-3120", 800, 800, "Rectangular teak shower mat, roll it and go, front view."),
+    image: photo("SPA-3120", 800, 800, "Rectangular teak shower mat, roll it and go, front view"),
     hook: "More room to step out, still easy to roll up.",
     benefits: [
       "Teak sealed with a water-based coat to help with moisture.",
@@ -266,7 +266,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '43"W x 20"D x 17"H',
     leadBusinessDays: 2,
     manufacturedWood: true,
-    image: photo("CT-4320", 800, 800, "Bodrum coffee table, front view."),
+    image: photo("CT-4320", 800, 800, "Bodrum coffee table, front view"),
     hook: "A coffee table with room to tuck things away.",
     benefits: [
       "Two slide-out drawers with rattan-look fronts and gold-plated handles.",
@@ -286,7 +286,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '59"W x 16.5"D x 17.7"H',
     leadBusinessDays: 2,
     manufacturedWood: true,
-    image: photo("TVL-059", 800, 800, "Altus 59 inch TV stand, front view."),
+    image: photo("TVL-059", 800, 800, "Altus 59 inch TV stand, front view"),
     hook: "A tidy home for your TV, games, and cables.",
     benefits: [
       TVL_FIT_LINE,
@@ -309,7 +309,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '47"W x 21.6"D x 29.6"H',
     leadBusinessDays: 2,
     manufacturedWood: true,
-    image: photo("WDH-047", 800, 800, "Haslev 47 inch writing desk, front view."),
+    image: photo("WDH-047", 800, 800, "Haslev 47 inch writing desk, front view"),
     hook: "A compact desk that fits a bedroom or living room nook.",
     benefits: [
       "Laminate top resists water, scratches, and dents.",
@@ -330,7 +330,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '20"W x 20"D x 16"H',
     leadBusinessDays: 5,
     manufacturedWood: false,
-    image: photo("TB-020MS", 800, 800, "Bahama teak mini side table, 20 inch, front view."),
+    image: photo("TB-020MS", 800, 800, "Bahama teak mini side table, 20 inch, front view"),
     hook: "A little teak table for your drink, book, or snack.",
     benefits: [
       "Wide teak slats with a smooth, sanded natural finish.",
@@ -349,7 +349,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '18"W x 22"D x 16.5"H',
     leadBusinessDays: 5,
     manufacturedWood: false,
-    image: photo("DS-3026", 800, 800, "Amalfi teak side table, front view."),
+    image: photo("DS-3026", 800, 800, "Amalfi teak side table, front view"),
     hook: "An easy-care teak side table made for outdoor living.",
     benefits: [
       "Solid kiln-dried teak sealed with a water-based coat.",
@@ -370,7 +370,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '20"W x 20"D x 20"H',
     leadBusinessDays: 5,
     manufacturedWood: false,
-    image: photo("TBF-5080R", 800, 1203, "Montage teak folding table, 20 inch round, front view."),
+    image: photo("TBF-5080R", 800, 1203, "Montage teak folding table, 20 inch round, front view"),
     hook: "A fold-and-carry teak table for wherever you sit.",
     benefits: [
       "Folds flat to carry or store.",
@@ -390,7 +390,7 @@ const ANDERSON_SKU_ROWS: readonly Omit<AndersonSku, "shippingCents">[] = [
     dimensions: '18"W x 18"D x 19"H',
     leadBusinessDays: 5,
     manufacturedWood: false,
-    image: photo("PL-001", 800, 800, "Teak planter box, 18 inch, front view."),
+    image: photo("PL-001", 800, 800, "Teak planter box, 18 inch, front view"),
     hook: "A solid teak home for small and medium plants.",
     benefits: [
       "Made to stay outside. Teak weathers to a soft grey over time.",
@@ -417,6 +417,12 @@ export function andersonBySku(sku: string) {
 
 export function kitchenAndersonSkus() {
   return visibleAndersonSkus().filter((item) => item.sku === "KC-033" || item.sku === "LS-024");
+}
+
+/** Visible Anderson Teak SKUs that are not kitchen carts or islands. */
+export function giftsAndersonSkus() {
+  const kitchen = new Set(kitchenAndersonSkus().map((item) => item.sku));
+  return visibleAndersonSkus().filter((item) => !kitchen.has(item.sku));
 }
 
 export function andersonProductPath(sku: string) {

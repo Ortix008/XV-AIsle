@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AndersonProduct } from "../components/anderson-product";
 import { AndersonShelf } from "../components/aisle-guide";
 import { AisleDetail } from "../components/amazon-aisles";
 import AislePage from "../app/aisles/[slug]/page";
@@ -11,6 +12,7 @@ import AislesPage from "../app/aisles/page";
 import { ticketsAisleListed } from "../config/affiliates";
 import { AMAZON_AISLES, AMAZON_SITE_ORIGIN, liveAisleBySlug, liveAisles } from "./amazon-aisles";
 import { AMAZON_RETURNS_LINE, GUIDE_RETURNS_TAIL, HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, guideReturnsLine } from "./aisle-pages";
+import { andersonSitemapPaths, giftsAndersonSkus, kitchenAndersonSkus, visibleAndersonSkus } from "./anderson-teak";
 import { SHELF_AISLE_ORDER, orderShelfSlugs, shelfAisleCards, shelfHiddenCount, shelfItemCount } from "./shelf-aisles";
 
 function hrefs(html: string) {
@@ -37,7 +39,7 @@ describe("shelf aisles", () => {
       orderShelfSlugs().map((slug) => (slug === "home-and-gifts" ? "/shop?aisle=home-and-gifts" : `/aisles/${slug}`)),
     );
     const names = Object.fromEntries(AMAZON_AISLES.map((aisle) => [aisle.slug, aisle.name]));
-    const rest = SHELF_AISLE_ORDER.slice(7).map((slug) => names[slug] ?? "");
+    const rest = SHELF_AISLE_ORDER.slice(6).map((slug) => names[slug] ?? "");
     assert.deepEqual(rest, [...rest].sort((a, b) => a.localeCompare(b)));
     for (const aisle of AMAZON_AISLES) {
       assert.ok(SHELF_AISLE_ORDER.includes(aisle.slug as (typeof SHELF_AISLE_ORDER)[number]), aisle.slug);
@@ -64,42 +66,42 @@ describe("shelf aisles", () => {
     );
   });
 
-  it("loads the approved teak card art first and leaves Home & Gifts lazy", () => {
-    const [teak, gifts] = shelfAisleCards();
-    assert.equal(teak?.href, "/aisles/anderson-teak");
-    assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak");
-    assert.equal(teak?.art?.src, "/art/aisle-card-anderson-teak.webp");
-    assert.equal(teak?.art?.srcSet, "/art/aisle-card-anderson-teak-390.webp 390w, /art/aisle-card-anderson-teak.webp 800w");
-    assert.equal(teak?.art?.avifSrcSet, "/art/aisle-card-anderson-teak-390.avif 390w");
-    for (const file of [
-      "public/art/aisle-card-anderson-teak.webp",
-      "public/art/aisle-card-anderson-teak-390.webp",
-      "public/art/aisle-card-anderson-teak-390.avif",
-    ]) {
-      assert.equal(existsSync(file), true, file);
+  it("leads with Home & Gifts and keeps every aisle tile on emerald editorial art", () => {
+    const cards = shelfAisleCards();
+    assert.equal(SHELF_AISLE_ORDER.includes("anderson-teak" as (typeof SHELF_AISLE_ORDER)[number]), false);
+    assert.equal(cards.some((card) => card.href === "/aisles/anderson-teak"), false);
+    assert.equal(cards.some((card) => card.name === "Sold by XV-AIsle"), false);
+    assert.equal(cards[0]?.href, "/shop?aisle=home-and-gifts");
+    assert.equal(cards[0]?.name, "Home & Gifts");
+    assert.equal(cards[1]?.href, "/aisles/kitchen");
+    assert.equal(cards[2]?.href, "/aisles/holiday");
+    for (const card of cards) {
+      assert.ok(card.art?.src, card.href);
+      assert.equal(card.art?.src.includes("/art/aisle-card-anderson-teak"), false, card.href);
+      assert.match(card.art?.src ?? "", /^\/art\/aisle-card-[a-z0-9-]+\.webp/);
     }
     const html = renderToStaticMarkup(createElement(AislesPage));
+    const shop = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [] }));
+    for (const page of [html, shop]) {
+      assert.equal(page.includes("/art/aisle-card-anderson-teak"), false);
+      assert.equal(page.includes('href="/aisles/anderson-teak"'), false);
+      assert.equal(page.includes("Sold by XV-AIsle"), false);
+    }
     const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
-    const teakImg = imgs.find((tag) => tag.includes("/art/aisle-card-anderson-teak.webp"));
     const giftsImg = imgs.find((tag) => tag.includes("aisle-card-home-and-gifts"));
-    assert.ok(teakImg);
-    assert.match(teakImg, /loading="eager"/);
-    assert.match(teakImg, /fetchpriority="high"/i);
-    assert.equal(gifts?.href, "/shop?aisle=home-and-gifts");
+    const kitchenImg = imgs.find((tag) => tag.includes("aisle-card-kitchen"));
     assert.ok(giftsImg);
-    assert.match(giftsImg, /loading="lazy"/);
-    assert.doesNotMatch(giftsImg, /fetchpriority/i);
+    assert.match(giftsImg, /loading="eager"/);
+    assert.match(giftsImg, /fetchpriority="high"/i);
+    assert.ok(kitchenImg);
+    assert.match(kitchenImg, /loading="lazy"/);
+    assert.doesNotMatch(kitchenImg, /fetchpriority/i);
   });
 
   it("points every card at a page that is not a 404", () => {
     for (const card of shelfAisleCards()) {
       if (card.href === "/shop?aisle=home-and-gifts") {
         assert.equal(existsSync("src/app/shop/page.tsx"), true);
-        continue;
-      }
-      if (card.href === "/aisles/anderson-teak") {
-        assert.equal(existsSync("src/app/aisles/anderson-teak/page.tsx"), true);
-        assert.ok(shelfItemCount("anderson-teak") > 0);
         continue;
       }
       const slug = card.href.replace("/aisles/", "");
@@ -119,6 +121,8 @@ describe("buy cards and returns lines", () => {
     assert.equal(shelfItemCount("kitchen"), 4);
     assert.equal(shelfHiddenCount("holiday"), 0);
     assert.equal(shelfItemCount("holiday"), 4);
+    assert.equal(shelfItemCount("home-and-gifts"), 8);
+    assert.equal(shelfItemCount("anderson-teak"), 8);
     const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
     const holiday = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
     assert.equal(kitchen.includes("Small wooden spoon"), false);
@@ -173,6 +177,76 @@ describe("buy cards and returns lines", () => {
       assert.equal(html.includes("ap-verdict-skip"), false);
       assert.equal(html.includes("ap-verdict-wait"), false);
     }
+  });
+});
+
+describe("Anderson Teak placement", () => {
+  it("keeps the teak routes live and features each visible SKU once", async () => {
+    assert.equal(existsSync("src/app/aisles/anderson-teak/page.tsx"), true);
+    assert.equal(existsSync("src/app/aisles/anderson-teak/[sku]/page.tsx"), true);
+    assert.equal(existsSync("src/app/aisles/anderson-teak/returns/page.tsx"), true);
+    assert.deepEqual(andersonSitemapPaths().slice(0, 2), ["/aisles/anderson-teak", "/aisles/anderson-teak/returns"]);
+    for (const sku of visibleAndersonSkus()) {
+      assert.equal(andersonSitemapPaths().includes(`/aisles/anderson-teak/${sku.sku}`), true, sku.sku);
+    }
+    const kitchenSkus = kitchenAndersonSkus().map((sku) => sku.sku);
+    const giftsSkus = giftsAndersonSkus().map((sku) => sku.sku);
+    assert.deepEqual(kitchenSkus, ["KC-033", "LS-024"]);
+    assert.deepEqual(giftsSkus, ["CT-4320", "TVL-059", "TB-020MS", "DS-3026", "TBF-5080R", "PL-001"]);
+    assert.deepEqual(
+      [...kitchenSkus, ...giftsSkus].sort(),
+      visibleAndersonSkus().map((sku) => sku.sku).sort(),
+    );
+    assert.equal(new Set([...kitchenSkus, ...giftsSkus]).size, 8);
+
+    const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
+    const gifts = renderToStaticMarkup(createElement(ShopScreen, { slug: "home-and-gifts", listings: [] }));
+    for (const sku of kitchenSkus) {
+      assert.equal(kitchen.includes(`/aisles/anderson-teak/${sku}`), true, sku);
+      assert.equal(gifts.includes(`/aisles/anderson-teak/${sku}`), false, sku);
+    }
+    for (const sku of giftsSkus) {
+      assert.equal(gifts.includes(`/aisles/anderson-teak/${sku}`), true, sku);
+      assert.equal(kitchen.includes(`/aisles/anderson-teak/${sku}`), false, sku);
+    }
+    assert.ok(gifts.indexOf("gifts-teak") >= 0);
+    assert.ok(gifts.indexOf("gifts-teak") < gifts.indexOf("See price on Amazon"));
+    assert.equal(kitchen.includes("kitchen-teak"), true);
+  });
+
+  it("keeps the shop index to aisle tiles and leaves the teak SKUs on their pages", async () => {
+    const listing = {
+      productId: "TVL-059",
+      title: 'Altus 59" TV Stand',
+      image: "/anderson/TVL-059-800.webp",
+    };
+    const shop = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [listing] }));
+    assert.equal(hrefs(shop).length, 14);
+    assert.deepEqual(hrefs(shop), shelfAisleCards().map((card) => card.href));
+    assert.equal(shop.includes("product-card"), false);
+    assert.equal(shop.includes("shop-fill"), false);
+    assert.equal(shop.includes('Altus 59" TV Stand'), false);
+    assert.equal(shop.includes("Nothing's on the shelves yet"), false);
+    assert.equal(shop.includes("This aisle is quiet for now"), false);
+    assert.equal(shop.includes("Our current picks live in the aisles."), false);
+
+    const gifts = renderToStaticMarkup(createElement(ShopScreen, { slug: "home-and-gifts", listings: [] }));
+    const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
+    const shelf = renderToStaticMarkup(createElement(AndersonShelf));
+    for (const sku of visibleAndersonSkus()) {
+      assert.equal(shelf.includes(`/aisles/anderson-teak/${sku.sku}`) || shelf.includes(sku.name), true, sku.sku);
+      const product = renderToStaticMarkup(
+        createElement(AndersonProduct, { sku, origin: "https://xvaisle.com", showPrices: false }),
+      );
+      assert.equal(product.includes(sku.sku), true, sku.sku);
+    }
+    for (const sku of giftsAndersonSkus()) {
+      assert.equal(gifts.includes(`/aisles/anderson-teak/${sku.sku}`), true, sku.sku);
+    }
+    for (const sku of kitchenAndersonSkus()) {
+      assert.equal(kitchen.includes(`/aisles/anderson-teak/${sku.sku}`), true, sku.sku);
+    }
+    assert.equal(existsSync("src/app/shop/[productId]/page.tsx"), true);
   });
 });
 

@@ -669,6 +669,20 @@ async function main() {
     for (const phrase of ["Our mission", "What we stand for", "visible pricing"]) {
       assert(!html.includes(phrase), `${slug} omits ${phrase}`);
     }
+    if (slug === "car") {
+      assert(html.includes("https://www.tkqlhce.com/click-101925111-15767014"), "Car renders the Mavis tracking URL");
+      assert(html.includes("View Mavis (paid link)"), "Car uses the approved Mavis button");
+      assert(html.includes("These partner links are paid links. We may earn a commission when you buy through them."), "Car shows the partner strip note");
+      assert(html.indexOf("affiliate-grid") < html.indexOf("https://www.tkqlhce.com/click-101925111-15767014"), "Car keeps the Mavis card below the products");
+    }
+    if (slug === "pets") {
+      assert(html.includes("https://www.kqzyfj.com/click-101925111-15734938"), "Pets renders the Best Vet Care tracking URL");
+      assert(html.includes("View Best Vet Care (paid link)"), "Pets uses the approved Best Vet Care button");
+      assert(html.includes("These partner links are paid links. We may earn a commission when you buy through them."), "Pets shows the partner strip note");
+      assert(html.indexOf("affiliate-grid") < html.indexOf("https://www.kqzyfj.com/click-101925111-15734938"), "Pets keeps the Best Vet Care card below the products");
+      const withoutBrand = html.replaceAll("Best Vet Care", "");
+      assert(!/\bbest\b/i.test(withoutBrand), "Pets allows Best only in the partner name Best Vet Care");
+    }
   }
   const ticketsPage = await aislePage.default({ params: Promise.resolve({ slug: "tickets-and-events" }) });
   const ticketsHtml = renderToStaticMarkup(ticketsPage);

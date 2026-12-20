@@ -1,4 +1,4 @@
-import { ANDERSON_BAND_HEADING, ANDERSON_BAND_INTRO, kitchenAndersonSkus, visibleAndersonSkus } from "@/lib/anderson-teak";
+import { giftsAndersonSkus, kitchenAndersonSkus, visibleAndersonSkus } from "@/lib/anderson-teak";
 import { HOLIDAY_GUIDE_PICKS, visibleGuidePicks } from "@/lib/aisle-pages";
 import {
   AMAZON_AISLES,
@@ -17,11 +17,12 @@ export type ShelfAisleCard = {
 
 /**
  * Base order for /shop and /aisles. Change this list to change both pages.
- * Pinned seven, then the other existing aisles A–Z by their published names.
+ * Pinned six, then the other existing aisles A–Z by their published names.
  * Empty aisles are not removed here; shelfAisleCards() moves them to the end.
+ * Anderson Teak stays live at /aisles/anderson-teak and is featured on Kitchen
+ * and Home & Gifts, not as its own aisle-grid tile.
  */
 export const SHELF_AISLE_ORDER = [
-  "anderson-teak",
   "home-and-gifts",
   "kitchen",
   "holiday",
@@ -44,7 +45,7 @@ export type ShelfAisleSlug = (typeof SHELF_AISLE_ORDER)[number];
  * Visible products after Wait/Skip cards are left out of the aisle page.
  * - kitchen / holiday: AmazonAisle.items plus kitchen own-store SKUs and Holiday Zazzle gift cards.
  * - anderson-teak: visibleAndersonSkus() in src/lib/anderson-teak.ts
- * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS in src/lib/amazon-aisles.ts
+ * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS plus the non-kitchen Anderson Teak SKUs
  * - every other slug: AmazonAisle.items in AMAZON_AISLES (src/lib/amazon-aisles.ts)
  * An aisle whose guide picks are all Wait or Skip counts as zero and sorts last.
  */
@@ -56,7 +57,7 @@ export function shelfItemCount(slug: string) {
     return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleGuidePicks(HOLIDAY_GUIDE_PICKS).filter((pick) => pick.partner === "Zazzle").length;
   }
   if (slug === "anderson-teak") return visibleAndersonSkus().length;
-  if (slug === "home-and-gifts") return HOME_AND_GIFTS_AMAZON_PICKS.length;
+  if (slug === "home-and-gifts") return HOME_AND_GIFTS_AMAZON_PICKS.length + giftsAndersonSkus().length;
   return AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0;
 }
 
@@ -78,14 +79,6 @@ export function orderShelfSlugs(order: readonly string[] = SHELF_AISLE_ORDER, it
 }
 
 function cardFor(slug: string): ShelfAisleCard {
-  if (slug === "anderson-teak") {
-    return {
-      href: "/aisles/anderson-teak",
-      name: ANDERSON_BAND_HEADING,
-      intro: ANDERSON_BAND_INTRO,
-      art: aisleCardArt("anderson-teak"),
-    };
-  }
   if (slug === "home-and-gifts") {
     const gifts = nightWorldBySlug("home-and-gifts");
     return {

@@ -4418,6 +4418,26 @@ html.brand-font .hero-aisle h1 {
   border-radius: 12px;
 }
 .ap-product, .ap-judge-page { display: grid; gap: 24px; }
+.ap-judge-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 32px 20px 64px;
+}
+.ap-judge-page h1 {
+  margin: 0;
+  color: var(--ap-ink);
+  font-family: var(--font-heading);
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.15;
+  font-weight: 700;
+}
+@media (min-width: 768px) {
+  .ap-judge-page {
+    padding: 48px 24px 80px;
+  }
+}
 .ap-product-page {
   box-sizing: border-box;
   width: min(1120px, 100%);

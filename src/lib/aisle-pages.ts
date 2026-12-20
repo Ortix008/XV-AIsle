@@ -161,49 +161,31 @@ export const HOLIDAY_GUIDE_PICKS: readonly GuidePick[] = [
 
 export const HOW_WE_JUDGE = {
   title: "How we judge | XV-AIsle",
-  updated: "December 1, 2026",
-  heading: "How Aisle Pages works",
-  lead: "We'll tell you when not to buy, even from us. Every pick in our Kitchen and Holiday aisles gets a plain verdict and dated checks you can open yourself.",
-  buy: "The pick fits the job, we found no recall in our search, and we see no reason to wait or skip it today.",
-  wait: "It may fit later, not right now. That could mean the timing is early, or a key fact like a delivery date was missing when we checked. Each Wait card tells you what would change it.",
-  skip: "You probably don't need it right now. Maybe you already own one, or another pick in the same aisle does the job better for your space. We say why plainly, even on a paid link.",
-  aside: "We're planning cross-store checks for a later update. We don't show \"Cheaper elsewhere\" cards yet because we haven't run those checks.",
-  steps: [
+  updated: "December 20, 2026",
+  heading: "How we choose what belongs in the aisles",
+  lead: "We fill the aisles with handpicked everyday goods, verified partner links that carry a clear paid-link note, and items XV-AIsle sells from the warehouse.",
+  sections: [
     {
-      title: "Recall search",
-      body: 'We search the official CPSC SaferProducts recall database by brand and product type and link the exact search with the date. If nothing comes up, we write "No recall found in that search on [date]." We never call an item "safe."',
+      title: "Handpicked everyday goods",
+      body: "Each aisle holds a short list of everyday goods for real homes, kitchens, cars, pets, desks, and weekends. We choose items we would be glad to point a friend toward, then keep the page simple so you can see the pick and the store that sells it.",
     },
     {
-      title: "Return rules",
-      body: "We read the selling store's live return page and note who handles returns and any key limits, like custom-item rules.",
+      title: "Verified partner links",
+      body: "When a pick lives on a partner store, the card links there so you can finish the purchase on that store's site. We check that the link opens the partner page we meant to share. Paid links are marked with (paid link) next to the button. Partner cards also show #ad and a note that we may earn a commission when you buy through them.",
     },
     {
-      title: "Who sells it",
-      body: "We note whether Amazon, a third-party seller on Amazon, or Zazzle sells and ships the item.",
+      title: "Sold by XV-AIsle",
+      body: "Some items, including Anderson Teak tables and kitchen pieces, are sold by XV-AIsle and ship from the warehouse. Those pages tell you who sells the item, how delivery works, and how returns work for that piece.",
     },
     {
-      title: "Whether you actually need it",
-      body: "If most kitchens already have one, or two picks do the same job, we'll tell you to skip it.",
-    },
-  ],
-  hidden: [
-    {
-      title: "No dollar prices",
-      body: "Partner prices change all day, so check the current price on the partner's page before you buy.",
-    },
-    {
-      title: "No star ratings or review counts",
-      body: "We don't copy star scores or review totals onto our cards.",
-    },
-    {
-      title: "No guessing",
-      body: 'If a fact is missing when we check, we write "Unknown" instead of filling in the blank.',
+      title: "What we leave off the cards",
+      body: "Partner prices change through the day, so we do not copy a dollar price onto a partner card. Check the current price on the partner's page before you buy. We also leave star ratings and review counts off our cards.",
     },
   ],
   money: [
     "Some links on xvaisle.com are paid partner links. We may earn a commission when you buy through them. As an Amazon Associate I earn from qualifying purchases.",
-    "Commission never decides a verdict. A paid link can get a Wait or a Skip, and we mark every paid link right next to the button.",
+    "We mark every paid link right next to the button, with #ad or (paid link), so you can see it before you go.",
   ],
   questions:
-    "This guide is an automated assistant reading our dated notes, not a person. If you spot a broken link, a new recall or an outdated return rule, email us at {SUPPORT_EMAIL} and a real person will check it.",
+    "If you spot a broken link or outdated details, email us at {SUPPORT_EMAIL} and a real person will check it.",
 } as const;
