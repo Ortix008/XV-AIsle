@@ -59,7 +59,7 @@ describe("share card on every SEO route", () => {
     }
     for (const [label, meta] of rows) assertShareCard(label, meta);
 
-    assert.equal(shop.metadata.description, "Every item is reviewed before it's listed. Shipping details are added to each product once its supplier confirms them.");
+    assert.equal(shop.metadata.description, "Handpicked home pieces and everyday goods. Shipping is included in the price.");
     assert.equal(shopReturns.metadata.description, "You can return an item within 14 days of delivery.");
     assert.equal(judge.metadata.description?.includes("We'll tell you when not to buy, even from us."), true);
     assert.equal(returns.metadata.description, "Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.");

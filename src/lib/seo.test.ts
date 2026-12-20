@@ -104,6 +104,10 @@ describe("per-page descriptions and canonicals", () => {
     const banned = ["fr", "ee"].join("");
     assert.equal(JSON.stringify(holiday).toLowerCase().includes(banned), false);
     assert.equal(JSON.stringify(kitchen).toLowerCase().includes(banned), false);
+    assert.equal(JSON.stringify(kitchen).includes("Small wooden spoon"), false);
+    assert.equal(JSON.stringify(holiday).includes("Under-bed gift wrap storage bin"), false);
+    assert.equal(JSON.stringify(holiday).includes("64-slot ornament storage box"), false);
+    assert.equal(JSON.stringify(holiday).includes("Custom photo ceramic ornament"), false);
   });
 });
 

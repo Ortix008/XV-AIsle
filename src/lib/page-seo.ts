@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AMAZON_SITE_ORIGIN } from "@/lib/amazon-aisles";
-import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, type GuidePick } from "@/lib/aisle-pages";
+import { HOLIDAY_GUIDE_PICKS, KITCHEN_GUIDE_PICKS, visibleGuidePicks, type GuidePick } from "@/lib/aisle-pages";
 import { andersonProductPath, kitchenAndersonSkus } from "@/lib/anderson-teak";
 import { publicSiteUrl } from "@/lib/config/env";
 import { shareCardMetadata } from "@/lib/share-card";
@@ -130,9 +130,9 @@ function listedItems(picks: readonly GuidePick[], extra: { name: string; url: st
 }
 
 export function guideCollectionItems(slug: "holiday" | "kitchen") {
-  if (slug === "holiday") return listedItems(HOLIDAY_GUIDE_PICKS);
+  if (slug === "holiday") return listedItems(visibleGuidePicks(HOLIDAY_GUIDE_PICKS));
   return listedItems(
-    KITCHEN_GUIDE_PICKS,
+    visibleGuidePicks(KITCHEN_GUIDE_PICKS),
     kitchenAndersonSkus().map((sku) => ({
       name: sku.name,
       url: canonicalUrl(andersonProductPath(sku.sku)),
