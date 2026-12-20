@@ -131,16 +131,18 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
   return (
     <article className={sku.manufacturedWood ? "ap-teak ap-wood" : "ap-teak"} aria-labelledby={`teak-${sku.sku}`}>
       <div className="ap-plate">
-        <img
-          src={sku.image.src}
-          srcSet={sku.image.srcSet}
-          sizes="(min-width: 1280px) 360px, 100%"
-          alt={sku.image.alt}
-          width={sku.image.width}
-          height={sku.image.height}
-          loading="lazy"
-          decoding="async"
-        />
+        <div className="product-plate">
+          <img
+            src={sku.image.src}
+            srcSet={sku.image.srcSet}
+            sizes="(min-width: 1280px) 360px, 100%"
+            alt={sku.image.alt}
+            width={sku.image.width}
+            height={sku.image.height}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </div>
       <div className="ap-chip-row">
         <p className="ap-sold-chip">

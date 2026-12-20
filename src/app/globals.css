@@ -111,7 +111,7 @@
   --ap-teak-card: #191511;
   --ap-product-rim: #e0ac74;
   --ap-teak-line: #c8925a59;
-  --ap-plate: var(--shop-plate);
+  --ap-plate: var(--aisle-well);
   --ap-plate-ink: #4a3826;
   --ap-terms: #211a13;
   --ap-chip: #2a2016;
@@ -163,7 +163,7 @@
   --motion-hero-drift-x: 16px;
   --motion-hero-drift-y: 8px;
   --motion-hero-pad: 24px;
-  --shop-plate: #e8e0d4;
+  --shop-plate: #ffffff;
   --shop-plate-line: rgba(7, 8, 10, 0.1);
   --shop-plate-inset: 12px;
   --shop-frame-ratio: 1 / 1;
@@ -4339,12 +4339,20 @@ html.brand-font .hero-aisle h1 {
 .ap-wood { box-shadow: var(--e1), 0 0 0 1px var(--ap-line); }
 .ap-plate {
   aspect-ratio: 4 / 3;
-  background: var(--ap-plate);
-  border-radius: 12px;
+  background:
+    radial-gradient(60% 60% at 50% 42%, rgba(46, 229, 157, 0.12), transparent 70%),
+    var(--ap-plate);
+  border-radius: var(--r-md);
   display: grid;
   place-items: center;
   overflow: hidden;
   margin-bottom: 16px;
+  padding: 12px;
+}
+.ap-plate .product-plate {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
 }
 .ap-plate img { width: 100%; height: 100%; object-fit: contain; }
 .ap-chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }

@@ -132,15 +132,17 @@ export function AndersonProduct({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <div className="ap-product-plate">
         <div className="ap-plate">
-          <img
-            src={sku.image.src}
-            srcSet={sku.image.srcSet}
-            sizes="(min-width: 1024px) 58vw, 100%"
-            alt={sku.image.alt}
-            width={sku.image.width}
-            height={sku.image.height}
-            decoding="async"
-          />
+          <div className="product-plate">
+            <img
+              src={sku.image.src}
+              srcSet={sku.image.srcSet}
+              sizes="(min-width: 1024px) 58vw, 100%"
+              alt={sku.image.alt}
+              width={sku.image.width}
+              height={sku.image.height}
+              decoding="async"
+            />
+          </div>
         </div>
       </div>
       <div className="ap-product-details">
