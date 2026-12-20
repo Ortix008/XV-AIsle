@@ -66,7 +66,13 @@ describe("share card on every SEO route", () => {
 
     assert.equal(shop.metadata.description, "Handpicked home pieces and everyday goods. Shipping is included in the price.");
     assert.equal(shopReturns.metadata.description, "You can return an item within 14 days of delivery.");
-    assert.equal(judge.metadata.description?.includes("We'll tell you when not to buy, even from us."), true);
+    assert.equal(
+      judge.metadata.description,
+      "We fill the aisles with handpicked everyday goods, verified partner links that carry a clear paid-link note, and items XV-AIsle sells from the warehouse.",
+    );
+    assert.equal(judge.metadata.openGraph && "description" in judge.metadata.openGraph ? judge.metadata.openGraph.description : "", judge.metadata.description);
+    assert.equal(judge.metadata.openGraph && "url" in judge.metadata.openGraph ? judge.metadata.openGraph.url : "", "https://xvaisle.com/how-we-judge");
+    assert.equal(judge.metadata.alternates && "canonical" in judge.metadata.alternates ? judge.metadata.alternates.canonical : "", "https://xvaisle.com/how-we-judge");
     assert.equal(returns.metadata.description, "Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.");
     assert.equal(shopReturns.metadata.alternates && "canonical" in shopReturns.metadata.alternates ? shopReturns.metadata.alternates.canonical : "", "https://xvaisle.com/shop/returns");
     assert.equal(agents.metadata.alternates && "canonical" in agents.metadata.alternates ? agents.metadata.alternates.canonical : "", "https://xvaisle.com/agents");

@@ -17,6 +17,7 @@ import {
   andersonPublicBlob,
   visibleAndersonSkus,
 } from "./anderson-teak";
+import { AndersonShelf } from "../components/aisle-guide";
 import { AndersonProduct, AndersonReturns } from "../components/anderson-product";
 import { TeakCard } from "../components/aisle-guide";
 import { TeakCheckout } from "../components/teak-checkout";
@@ -80,6 +81,30 @@ describe("Anderson public copy rules", () => {
     assert.equal(blob.includes("206 lb"), false);
     assert.equal(blob.includes("Canoga"), false);
     assert.equal(blob.includes("Unit B"), false);
+  });
+
+  it("keeps a trailing period off every teak image alt", () => {
+    for (const sku of ANDERSON_SKUS) {
+      assert.equal(sku.image.alt.endsWith("."), false, sku.sku);
+    }
+    const shelf = renderToStaticMarkup(createElement(AndersonShelf));
+    const first = visible[0];
+    assert.ok(first);
+    const card = renderToStaticMarkup(createElement(TeakCard, { sku: first }));
+    for (const html of [shelf, card]) {
+      const alts = [...html.matchAll(/\balt="([^"]*)"/g)].map((match) => match[1] ?? "");
+      for (const alt of alts) {
+        if (!alt) continue;
+        assert.equal(alt.endsWith("."), false, alt);
+      }
+    }
+    for (const sku of visible) {
+      const product = renderToStaticMarkup(
+        createElement(AndersonProduct, { sku, origin: "https://xvaisle.com" }),
+      );
+      assert.equal(product.includes(`alt="${sku.image.alt}"`), true, sku.sku);
+      assert.equal(sku.image.alt.endsWith("."), false, sku.sku);
+    }
   });
 
   it("keeps teak out of the four manufactured-wood writeups", () => {

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AffiliateSpot } from "../src/components/affiliate-spot";
 import { CjPartnerCard } from "../src/components/cj-partner-card";
 import { AisleDetail } from "../src/components/amazon-aisles";
-import { AFFILIATE_OFFERS } from "../src/config/affiliates";
+import { AFFILIATE_OFFERS, CJ_AISLE_CARDS } from "../src/config/affiliates";
 import { AMAZON_AISLES, amazonPickUrl, liveAisleBySlug } from "../src/lib/amazon-aisles";
 import { NEW_PICK_COPY } from "../src/lib/new-pick-copy";
 
@@ -93,6 +93,11 @@ const cjCards = (["car", "pets"] as const)
 assert(!banned.test(cjCards), "CJ partner cards pass the free scan");
 const cjText = cjCards.replace(/<[^>]+>/g, "");
 assert(!/\bbest\b/i.test(cjText.replaceAll("Best Vet Care", "")), "Best is allowed only in the exact partner name Best Vet Care");
+assert(cjCards.includes(CJ_AISLE_CARDS.car.href), "the Mavis card uses the live CJ tracking URL");
+assert(cjCards.includes(CJ_AISLE_CARDS.pets.href), "the Best Vet Care card uses the live CJ tracking URL");
+assert(cjCards.includes(CJ_AISLE_CARDS.car.button) && cjCards.includes(CJ_AISLE_CARDS.pets.button), "CJ cards use the approved paid-link buttons");
+assert(cjCards.includes(CJ_AISLE_CARDS.car.disclosure), "CJ cards use the approved #ad disclosure");
+assert(cjCards.includes('rel="sponsored nofollow noopener"'), "CJ partner links stay sponsored");
 assert(books.includes('rel="sponsored nofollow noopener"'), "book links are sponsored");
 assert(experiences.includes('rel="sponsored nofollow noopener"'), "GetYourGuide and Viator links are sponsored");
 assert(experiences.includes("nofollow") && books.includes("nofollow"), "partner links use nofollow");

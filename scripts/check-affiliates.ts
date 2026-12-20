@@ -436,6 +436,15 @@ async function main() {
   assert(zazzleCards.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a Zazzle product card shows the short disclosure");
   assert(!zazzleCards.includes("$") && !/price|best|discount|deal/i.test(zazzleCards), "Zazzle product cards make no deal, discount, price or best claims");
 
+  assert(affiliates.CJ_AISLE_CARDS.car.href === "https://www.tkqlhce.com/click-101925111-15767014", "Mavis keeps the live CJ tracking URL");
+  assert(affiliates.CJ_AISLE_CARDS.pets.href === "https://www.kqzyfj.com/click-101925111-15734938", "Best Vet Care keeps the live CJ tracking URL");
+  assert(affiliates.CJ_AISLE_CARDS.car.button === "View Mavis (paid link)", "Mavis uses the approved paid-link button");
+  assert(affiliates.CJ_AISLE_CARDS.pets.button === "View Best Vet Care (paid link)", "Best Vet Care uses the approved paid-link button");
+  assert(
+    affiliates.CJ_AISLE_CARDS.car.disclosure === "#ad · We may earn a commission when you buy through these links.",
+    "CJ cards use the approved #ad disclosure",
+  );
+
   console.log("affiliate checks ok");
 }
 
