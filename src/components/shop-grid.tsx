@@ -11,6 +11,7 @@ import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { nightWorlds, nightWorldVars, type NightWorld } from "@/lib/night-worlds";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
+import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { productIsPackshot } from "@/lib/shop-packshot";
@@ -47,6 +48,7 @@ function eyebrow(listing: ShopCard) {
 
 export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCard; showPrices?: boolean }) {
   const label = eyebrow(listing);
+  const pricesOn = shopperMaySeePrice(listing.productId, showPrices);
   return (
     <div className="shop-card-text">
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}
@@ -54,7 +56,7 @@ export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCar
       <p className="shop-card-price" aria-hidden={listing.priceUnavailable ? true : undefined}>
         {listing.priceUnavailable
           ? PRICE_NOT_AVAILABLE
-          : shopCardShowsPrice(listing.priceCents, showPrices)
+          : shopCardShowsPrice(listing.priceCents, pricesOn)
             ? money((listing.priceCents ?? 0) / 100)
             : SHOP_CARD_STATUS}
       </p>

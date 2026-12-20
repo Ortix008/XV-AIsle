@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-home-price-")), "store.sqlite");
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ShopGrid, type ShopCard } from "../components/shop-grid";
+import { money } from "./money";
+import { SHOP_CARD_STATUS, showShopPrices } from "./shop-prices";
+import { pricedTeakCents } from "./sku-price";
+
+function cardHtml(html: string, productId: string) {
+  const match = html.match(new RegExp(`href="/shop/${productId}"[\\s\\S]*?</a>`));
+  assert.ok(match, productId);
+  return match[0];
+}
+
+describe("homepage featured prices", () => {
+  it("shows a live teak price and keeps a price_live 0 card on Coming soon when SHOW_PRICES is unset", async () => {
+    const previous = process.env.SHOW_PRICES;
+    delete process.env.SHOW_PRICES;
+    try {
+      assert.equal(showShopPrices(), false);
+      const { publicGridListings } = await import("./server/shop-catalog");
+      const listings = publicGridListings() as ShopCard[];
+      const live = listings.find((item) => pricedTeakCents(item.productId) != null);
+      const held = listings.find((item) => item.productId === "SPA-3120");
+      assert.ok(live, "a priced teak SKU is on the shop grid");
+      assert.ok(held, "a price_live 0 Anderson SKU is on the shop grid");
+      assert.equal(live.priceCents, pricedTeakCents(live.productId));
+      assert.equal("priceCents" in held && held.priceCents != null, false);
+
+      const html = renderToStaticMarkup(
+        createElement(ShopGrid, {
+          kicker: "Featured",
+          title: "In the store",
+          lede: "Prices, shipping and returns are set by the store you buy from.",
+          query: "",
+          empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
+          limit: 4,
+          seeAllHref: "/shop",
+          level: "section",
+          hideWhenEmpty: true,
+          band: true,
+          photosOnly: true,
+          showPrices: showShopPrices(),
+          initialListings: listings,
+        }),
+      );
+
+      const featured = listings.slice(0, 4);
+      assert.equal(featured.length, 4);
+      for (const listing of featured) {
+        const card = cardHtml(html, listing.productId);
+        const cents = pricedTeakCents(listing.productId);
+        if (cents != null) {
+          assert.equal(card.includes(money(cents / 100)), true, listing.productId);
+          assert.equal(card.includes(SHOP_CARD_STATUS), false, listing.productId);
+        } else {
+          assert.equal(card.includes(SHOP_CARD_STATUS), true, listing.productId);
+          assert.equal(/\$\d/.test(card), false, listing.productId);
+        }
+      }
+
+      const heldCard = renderToStaticMarkup(
+        createElement(ShopGrid, {
+          kicker: "Featured",
+          title: "In the store",
+          lede: "Prices, shipping and returns are set by the store you buy from.",
+          query: "",
+          empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
+          limit: 4,
+          showPrices: showShopPrices(),
+          initialListings: [held],
+        }),
+      );
+      assert.equal(heldCard.includes(SHOP_CARD_STATUS), true);
+      assert.equal(/\$\d/.test(heldCard), false);
+
+      const liveCard = renderToStaticMarkup(
+        createElement(ShopGrid, {
+          kicker: "Featured",
+          title: "In the store",
+          lede: "Prices, shipping and returns are set by the store you buy from.",
+          query: "",
+          empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
+          limit: 4,
+          showPrices: showShopPrices(),
+          initialListings: [live],
+        }),
+      );
+      assert.equal(liveCard.includes(money((live.priceCents ?? 0) / 100)), true);
+      assert.equal(liveCard.includes(SHOP_CARD_STATUS), false);
+    } finally {
+      if (previous === undefined) delete process.env.SHOW_PRICES;
+      else process.env.SHOW_PRICES = previous;
+    }
+  });
+});

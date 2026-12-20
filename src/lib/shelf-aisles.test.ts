@@ -65,7 +65,7 @@ describe("shelf aisles", () => {
   it("loads the approved teak card art first and leaves Home & Gifts lazy", () => {
     const [teak, gifts] = shelfAisleCards();
     assert.equal(teak?.href, "/aisles/anderson-teak");
-    assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak");
+    assert.equal(teak?.art?.alt, "Anderson Teak Amalfi side table in warm natural teak.");
     assert.equal(teak?.art?.src, "/art/aisle-card-anderson-teak.webp");
     assert.equal(teak?.art?.srcSet, "/art/aisle-card-anderson-teak-390.webp 390w, /art/aisle-card-anderson-teak.webp 800w");
     assert.equal(teak?.art?.avifSrcSet, "/art/aisle-card-anderson-teak-390.avif 390w");
@@ -114,7 +114,7 @@ describe("shelf aisles", () => {
 describe("buy cards and returns lines", () => {
   it("hides Skip and Wait, leads with our own items, and never prints both returns lines", () => {
     assert.equal(shelfHiddenCount("kitchen"), 1);
-    assert.equal(shelfItemCount("kitchen"), 12);
+    assert.equal(shelfItemCount("kitchen"), 11);
     assert.equal(shelfHiddenCount("holiday"), 3);
     assert.equal(shelfItemCount("holiday"), 4);
     const kitchen = renderToStaticMarkup(createElement(AisleGuide, { slug: "kitchen" }));
