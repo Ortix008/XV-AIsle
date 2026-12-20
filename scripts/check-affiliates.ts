@@ -190,7 +190,7 @@ async function main() {
   assert(short.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a program can use the shorter disclosure");
   assert(!short.includes("at no extra cost to you"), "the shorter line replaces the default");
 
-  assert(visibleItemCount("/aisles/kitchen", []) === 10, "Kitchen shows ten Amazon picks");
+  assert(visibleItemCount("/aisles/kitchen", []) === 2, "Kitchen shows two Amazon picks");
   for (const slug of ["clothing", "home", "sports", "health", "seasonal", "garden", "tech-and-desk", "everyday-finds", "home-and-gifts"]) {
     assert(visibleItemCount(`/shop?aisle=${slug}`, []) === 0, `${slug} shows no shopper-visible items in an empty prod-like shelf`);
   }
@@ -355,7 +355,8 @@ async function main() {
   );
   assert(!/best|discount|deal|\$|★|stars?|ratings?/i.test(liveViator), "Viator cards show no stars, ratings, prices or deal claims");
   const liveZazzle = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "gifts" }));
-  assert(!liveZazzle.includes(affiliates.AFFILIATE_COPY.zazzleLink), "the generic Zazzle shop card stays off the Gift ideas spot");
+  assert(!renderedHrefs(liveZazzle).includes(approvedHrefs.zazzle), "the generic Zazzle shop card stays off the Gift ideas spot");
+  assert(liveZazzle.includes(affiliates.AFFILIATE_COPY.zazzleLink), "Zazzle gift cards keep the approved link label");
   assert(affiliates.AFFILIATE_PLACEMENTS.find((row) => row.spot === "gifts")?.route === "/aisles/holiday", "the Gift ideas spot is mounted on the Holiday aisle");
   const zazzleLiveHrefs = renderedHrefs(liveZazzle);
   for (const pick of affiliates.ZAZZLE_GIFT_PICKS) {

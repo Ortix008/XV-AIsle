@@ -249,9 +249,9 @@ async function main() {
     const holiday = await fetch(base + "/aisles/holiday", { redirect: "manual" });
     const holidayBody = await holiday.text();
     assert(holiday.status === 200, `Holiday returned ${holiday.status}`);
-    assert(!holidayBody.includes("Browse gifts on Zazzle"), "Holiday HTML drops the generic Zazzle shop card");
+    assert(!holidayBody.includes("https://www.zazzle.com/?rf=238672294015858667") && !holidayBody.includes("https://www.zazzle.com/?rf=238672294015858667".replaceAll("&", "&amp;")), "Holiday HTML drops the generic Zazzle shop card");
     assert(holidayBody.includes("175607631410889940") && holidayBody.includes("168710004482190645") && holidayBody.includes("256136298078136813"), "Holiday HTML renders the three Zazzle product cards");
-    assert(holidayBody.includes("Gift ideas") && holidayBody.includes("Custom Photo Ornament"), "Holiday HTML uses the approved Zazzle heading and gift cards");
+    assert(holidayBody.includes("Gift ideas") && holidayBody.includes("Custom Photo Ornament") && holidayBody.includes("Browse gifts on Zazzle"), "Holiday HTML uses the approved Zazzle heading and gift cards");
     assert(holidayBody.includes('rel="sponsored nofollow noopener"'), "Holiday partner links are sponsored");
     assert(holidayBody.includes(disclosure), "Holiday shows the short disclosure");
     assert(!holidayBody.includes("[WORDY"), "Holiday has no pending copy marker");
