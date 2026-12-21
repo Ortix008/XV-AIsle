@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { withoutAssembledInUsa } from "../order-facts";
 import { ensureAndersonListings } from "./anderson-shelf";
+import { ensureDirectBrandListings } from "./direct-brand-shelf";
 import { ensureStockSchema } from "../stock-caps";
 
 let db: DatabaseSync | null = null;
@@ -277,6 +278,7 @@ export function getDb() {
   ensureStockSchema(next);
   addColumn(next, "listings", "price_live", "INTEGER NOT NULL DEFAULT 0");
   ensureAndersonListings(next);
+  ensureDirectBrandListings(next);
   db = next;
   return next;
 }

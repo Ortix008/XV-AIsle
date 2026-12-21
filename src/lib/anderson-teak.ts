@@ -429,6 +429,12 @@ export function andersonProductPath(sku: string) {
   return `/aisles/anderson-teak/${sku}`;
 }
 
+/** Shop product pages stay live. Visible Anderson SKUs canonicalize to the aisle URL. */
+export function shopListingCanonicalPath(productId: string) {
+  if (andersonBySku(productId)) return andersonProductPath(productId);
+  return `/shop/${productId}`;
+}
+
 export function andersonSitemapPaths() {
   return ["/aisles/anderson-teak", "/aisles/anderson-teak/returns", ...visibleAndersonSkus().map((item) => andersonProductPath(item.sku))];
 }

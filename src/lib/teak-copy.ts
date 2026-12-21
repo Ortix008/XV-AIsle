@@ -36,3 +36,41 @@ export function holidayShipNote(now = new Date()) {
   }
   return null;
 }
+
+/** Verified Dec 18 warehouse dates. No em dash and no launch-scan wording. */
+export const TEAK_HOLIDAY_BANNER_COPY =
+  "Anderson Teak's warehouse is closed Dec 24 to Dec 28 and Dec 31 to Jan 4. Orders placed during those dates ship when the warehouse reopens.";
+
+/** Inclusive end of Jan 4, 2027 in America/New_York (UTC-5). */
+export const TEAK_HOLIDAY_BANNER_CUTOFF_MS = Date.parse("2027-01-05T04:59:59Z");
+
+const BANNER_ON = new Set(["1", "true"]);
+
+/** Explicit env flag. Unset, empty, "0", and "false" stay off. */
+export function teakHolidayBannerEnabled(value = process.env.TEAK_HOLIDAY_BANNER) {
+  return BANNER_ON.has(value?.trim().toLowerCase() ?? "");
+}
+
+function newYorkDateStamp(now: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  return year * 10000 + month * 100 + day;
+}
+
+/** Banner stays hidden unless the flag is on, and auto-hides after Jan 4, 2027 ET. */
+export function shouldShowTeakHolidayBanner(now = new Date(), env = process.env.TEAK_HOLIDAY_BANNER) {
+  if (!teakHolidayBannerEnabled(env)) return false;
+  if (now.getTime() > TEAK_HOLIDAY_BANNER_CUTOFF_MS) return false;
+  return newYorkDateStamp(now) <= 20270104;
+}
+
+export function teakHolidayBannerCopy(now = new Date(), env = process.env.TEAK_HOLIDAY_BANNER) {
+  return shouldShowTeakHolidayBanner(now, env) ? TEAK_HOLIDAY_BANNER_COPY : null;
+}
