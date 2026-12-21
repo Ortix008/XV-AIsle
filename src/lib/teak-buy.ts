@@ -1,6 +1,7 @@
 import { checkoutOpen, shopperCheckoutRefused } from "./shop-buying";
 import { pricedTeakCents } from "./sku-price";
 import { isAndersonTeakSku } from "./teak-shopper-lines";
+import { directBrandBySku, directBrandCheckoutEligible } from "./direct-brands";
 
 /**
  * Product-aware checkout gate. The eight priced teak SKUs can check out when
@@ -16,6 +17,10 @@ export function shopperSkuCheckoutRefused(subject?: {
   if (subject && isAndersonTeakSku(subject.productId ?? "")) {
     if (pricedTeakCents(subject.productId) == null) return true;
     return !checkoutOpen();
+  }
+  if (subject && directBrandBySku(subject.productId ?? "")) {
+    if (!directBrandCheckoutEligible(subject.productId ?? "")) return true;
+    return shopperCheckoutRefused(subject);
   }
   return shopperCheckoutRefused(subject);
 }

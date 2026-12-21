@@ -4636,6 +4636,27 @@ html.brand-font .hero-aisle h1 {
   .ap-verdict:hover, .ap-teak:hover, .ap-verdict:active, .ap-teak:active { transform: none; }
 }
 
+.teak-holiday-banner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--em-line);
+  border-radius: var(--r-md);
+  background: var(--ap-notice);
+  color: var(--heading);
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .teak-holiday-banner {
+    transition: none;
+    animation: none;
+  }
+}
+
 /* 390px /shop mobile spec. Values below 640px match the 390 viewport. */
 @media (max-width: 639px) {
   .store-header {

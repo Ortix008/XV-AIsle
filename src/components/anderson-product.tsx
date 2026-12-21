@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
 import { Prop65Warning } from "@/components/prop65-warning";
 import { TeakCheckout } from "@/components/teak-checkout";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
@@ -129,6 +130,7 @@ export function AndersonProduct({
   const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn, buyable)).replace(/</g, "\\u003c");
   return (
     <article className="ap-product-page">
+      <TeakHolidayBanner />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <div className="ap-product-plate">
         <div className="ap-plate">

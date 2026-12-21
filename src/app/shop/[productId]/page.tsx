@@ -25,7 +25,9 @@ import { itemOrderable, shopperMaySeePrice, withShopperPrice } from "@/lib/serve
 import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
 import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
-import { andersonBySku } from "@/lib/anderson-teak";
+import { andersonBySku, andersonProductPath } from "@/lib/anderson-teak";
+import { shopCanonicalPath } from "@/lib/direct-brands";
+import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
 import { productOgImage } from "@/lib/product-og";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
@@ -56,7 +58,10 @@ export async function generateMetadata({ params }: { params: Promise<{ productId
   }
   const shown = publicListing(listing, isSampleListing(listing));
   const origin = publicSiteUrl();
-  const canonical = `${origin}/shop/${listing.productId}`;
+  const canonical = `${origin}${shopCanonicalPath(
+    listing.productId,
+    andersonBySku(listing.productId) ? andersonProductPath(listing.productId) : null,
+  )}`;
   const pricesOn = shopperMaySeePrice(listing.productId);
   const description = `${pricesOn ? `${money(listing.priceCents / 100)}. ` : ""}${shown.description}`.slice(0, 200);
   const image = productOgImage(origin, listing.image, shown.title);
@@ -168,6 +173,7 @@ export default async function ProductPage({
           ).replace(/</g, "\\u003c"),
         }}
       />
+      {teakSku ? <TeakHolidayBanner /> : null}
       <ProductBuy
         showPrices={pricesOn}
         listing={withShopperPrice(publicListing(listing, isSampleListing(listing)), pricesOn)}

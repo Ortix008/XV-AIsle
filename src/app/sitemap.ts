@@ -11,8 +11,9 @@ import { publicGridListings } from "@/lib/server/shop-catalog";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
 import { sitemapEntry, sitemapPagePaths } from "@/lib/sitemap-paths";
-import { andersonShopHiddenFromIndex } from "@/lib/server/anderson-window";
 import { isTestSkuId } from "@/lib/test-sku";
+import { isAndersonTeakSku } from "@/lib/teak-shopper-lines";
+import { directBrandSitemapPaths, isDirectBrandSku } from "@/lib/direct-brands";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,9 @@ export function sitemapListsProduct(listing: {
   kind?: string | null;
 }) {
   if (isTestSkuId(listing.productId)) return false;
-  if (andersonShopHiddenFromIndex(listing.productId)) return false;
+  // Anderson Teak and published direct-brand SKUs keep one canonical aisle URL.
+  if (isAndersonTeakSku(listing.productId)) return false;
+  if (isDirectBrandSku(listing.productId)) return false;
   if (isQaCheckoutListing(listing)) return false;
   if (!visibleOnShop(listing)) return false;
   if (listing.kind === "bundle") return false;
@@ -49,6 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...liveAislePaths().map((path) => `${origin}${path}`),
     `${origin}${HOW_WE_JUDGE_PATH}`,
     ...andersonSitemapPaths().map((path) => `${origin}${path}`),
+    ...directBrandSitemapPaths().map((path) => `${origin}${path}`),
   ];
   const products = listPublished()
     .filter(sitemapListsProduct)

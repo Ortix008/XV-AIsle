@@ -7,6 +7,7 @@
  */
 import { liveAislePaths } from "../src/lib/amazon-aisles";
 import { andersonSitemapPaths } from "../src/lib/anderson-teak";
+import { directBrandSitemapPaths } from "../src/lib/direct-brands";
 import { HOW_WE_JUDGE_PATH } from "../src/lib/aisle-pages";
 import { publicSiteUrl } from "../src/lib/config/env";
 import { indexNowKey, indexNowPayload } from "../src/lib/indexnow";
@@ -21,6 +22,7 @@ function pageUrls() {
     ...liveAislePaths(),
     HOW_WE_JUDGE_PATH,
     ...andersonSitemapPaths(),
+    ...directBrandSitemapPaths(),
   ];
   return [...new Set(paths)].map((path) => (path === "/" ? `${origin}/` : `${origin}${path}`));
 }
