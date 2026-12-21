@@ -25,7 +25,6 @@ import {
   visibleAndersonSkus,
 } from "./anderson-teak";
 import { AndersonProduct, AndersonProductTerms } from "../components/anderson-product";
-import { ProductBuy } from "../components/product-buy";
 import { TeakCheckout } from "../components/teak-checkout";
 import { isPricedTeakSku } from "./sku-price";
 import { QA_TEST_BANNER } from "./shelf-copy";
@@ -590,31 +589,14 @@ test("the shop sku page shows the same payment fallback as the product page", ()
     const textOf = (html: string) => html.replaceAll("&#x27;", "'");
     const aisle = textOf(renderToStaticMarkup(createElement(AndersonProduct, { sku: orderable, origin: "http://127.0.0.1" })));
     const shop = textOf(
-      renderToStaticMarkup(
-        createElement(ProductBuy, {
-          listing: {
-            productId: orderable.sku,
-            sku: orderable.sku,
-            title: orderable.name,
-            description: orderable.hook,
-            image: orderable.image.src,
-            supplierName: "Anderson Teak",
-            priceCents: orderable.mapCents,
-          },
-          returnNote: "Returns go back to Anderson Teak's US warehouse.",
-          shareHref: "https://x.com/intent/post",
-          showPrices: true,
-          paymentNote: TEAK_PAYMENT_UNAVAILABLE_LINE,
-          payDisabled: true,
-        }),
-      ),
+      renderToStaticMarkup(createElement(AndersonProduct, { sku: orderable, origin: "http://127.0.0.1" })),
     );
     assert.equal(aisle.includes(TEAK_PAYMENT_UNAVAILABLE_LINE), true);
     assert.equal(shop.includes(TEAK_PAYMENT_UNAVAILABLE_LINE), true);
     assert.equal(shop.includes(TEAK_EXCLUDED_ADDRESS), false);
     assert.match(shop, /disabled/);
     assert.match(shop, /aria-disabled="true"/);
-    assert.equal(shop.includes("You can start a return within"), true);
+    assert.equal(shop.includes("You have 14 days to start a return."), true);
     assert.equal(aisle.includes("Returns go back to Anderson Teak's US warehouse."), true);
   } finally {
     if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;

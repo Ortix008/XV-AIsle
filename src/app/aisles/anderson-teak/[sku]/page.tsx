@@ -24,7 +24,7 @@ export default async function AndersonProductPage({ params }: { params: Promise<
   const item = andersonBySku(sku);
   if (!item) notFound();
   return (
-    <ShopFrame showStorePayLine={false} showBrandBlock={false}>
+    <ShopFrame showStorePayLine={false} showBrandBlock={false} livingNight>
       <AndersonProduct sku={item} origin={appOrigin()} />
     </ShopFrame>
   );

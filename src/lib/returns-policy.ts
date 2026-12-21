@@ -4,7 +4,7 @@ import { supportAddress } from "./signup-copy";
 export const RETURNS_POLICY_HEADING = "Returns";
 
 /** Approved damage-photo line. Reseller contact renders this beside the contact line. */
-export const DAMAGE_PHOTO_LINE = "For a damaged or defective item, email us a photo within 3 days of delivery.";
+export const DAMAGE_PHOTO_LINE = "For a damaged or defective item, email us a photo within 7 days of delivery.";
 
 /** Last line of the approved returns policy before the late-or-cancelled refund line. */
 export const REFUND_LINE = "Refunds are issued once the supplier receives the item.";

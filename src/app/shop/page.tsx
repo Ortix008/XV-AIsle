@@ -14,6 +14,7 @@ import { shopCardsWithPhotos } from "@/lib/shop-photo";
 import { homeGiftsListed, shopStallTabs } from "@/lib/home-aisles";
 import { shelfAisleCards } from "@/lib/shelf-aisles";
 import { giftsAndersonSkus } from "@/lib/anderson-teak";
+import { FlagshipShelf } from "@/components/flagship-shelf";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
 import type { Traffic } from "@/lib/agent-traffic";
@@ -61,7 +62,7 @@ export function ShopScreen({
   const showAmazonPicks = canonical === "home-and-gifts";
   const shopIndex = !canonical;
   return (
-    <ShopFrame showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0}>
+    <ShopFrame showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0} livingNight={shopIndex}>
       <ShopBandPreload />
       <ShopGrid
         kicker={world || aisle ? "Aisle" : "Store"}
@@ -82,7 +83,9 @@ export function ShopScreen({
         initialListings={shopIndex ? [] : gridListings}
         hideProductCards={shopIndex}
         afterHero={
-          showAmazonPicks ? (
+          shopIndex ? (
+            <FlagshipShelf />
+          ) : showAmazonPicks ? (
             <>
               <TeakBand skus={giftsAndersonSkus()} headingId="gifts-teak" />
               <AmazonPickGrid items={amazonPicks} />

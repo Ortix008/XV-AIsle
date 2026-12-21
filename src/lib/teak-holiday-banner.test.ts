@@ -71,7 +71,7 @@ describe("teak holiday banner flag", () => {
     const product = readFileSync("src/components/anderson-product.tsx", "utf8");
     const css = readFileSync("src/app/globals.css", "utf8");
     const bannerAt = product.indexOf("<TeakHolidayBanner />");
-    const gridAt = product.indexOf('className="ap-product-page"');
+    const gridAt = product.indexOf("ap-product-page");
     assert.equal(bannerAt >= 0 && gridAt > bannerAt, true);
     assert.equal(product.includes('className="teak-aisle-product"'), true);
     assert.match(css, /\.teak-holiday-banner \{[\s\S]*grid-column: 1 \/ -1;/);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PolicyArticle } from "@/components/policy-article";
 import { viewerIsOperator } from "@/lib/server/require-operator";
 import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
+import { DAMAGE_PHOTO_LINE } from "@/lib/returns-policy";
 
 export const TERMS_LAST_UPDATED = "Last updated: December 21, 2026";
 
@@ -37,6 +38,7 @@ export default async function TermsPage() {
         </Link>{" "}
         covers delivery estimates.
       </p>
+      <p>{DAMAGE_PHOTO_LINE}</p>
       {operator ? (
         <p>
           <Link href="/shop/reseller" className="underline underline-offset-4">

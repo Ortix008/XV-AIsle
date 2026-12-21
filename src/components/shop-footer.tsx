@@ -67,7 +67,7 @@ export function ShopFooter({
     ],
   }));
   return (
-    <footer className="shop-footer mt-auto bg-[var(--footer)] pb-9">
+    <footer className="shop-footer mt-auto bg-[var(--footer)] pb-9" data-buy-end="">
       {showBrandBlock ? <MissionValues /> : null}
       <div className={`mx-auto max-w-[1280px] px-5 sm:px-10 ${showBrandBlock ? "pt-16" : "pt-8"}`}>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
