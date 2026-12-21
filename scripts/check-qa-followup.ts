@@ -395,7 +395,7 @@ async function main() {
     "Each xvaisle.com order ships from its supplier, and returns go straight back to that supplier.",
     "To start a return, email us at support@example.test with your order number. We'll email you the address to send it to.",
     "You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it.",
-    "For a damaged or defective item, email us a photo within 3 days of delivery.",
+    "For a damaged or defective item, email us a photo within 7 days of delivery.",
     "Refunds are issued once the supplier receives the item.",
     "If your order is late and you cancel before it ships, or if we cancel it, we'll send your full refund within 7 working days. It's a refund, not store credit.",
   ].join("\n");

@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
 import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
 import { VerifiedFacts } from "@/components/verified-facts";
 import { Prop65Warning } from "@/components/prop65-warning";
 import { TeakCheckout } from "@/components/teak-checkout";
+import { SkuStage } from "@/components/sku-stage";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { isPricedTeakSku } from "@/lib/sku-price";
 import { holidayShipNote, TEAK_DELIVERY_LINE } from "@/lib/teak-copy";
@@ -10,7 +10,7 @@ import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
 import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
 import { showShopPrices } from "@/lib/shop-prices";
-import { TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
+import { TEAK_CARD_CHARGE_LINE, TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
 import { supportAddress } from "@/lib/signup-copy";
 import {
   ANDERSON_CHECKOUT_CLOSED_LINE,
@@ -130,40 +130,41 @@ export function AndersonProduct({
   });
   const item = catalogItemBySku(sku.sku);
   const jsonLd = JSON.stringify(item ? catalogProductGraph(item, pricesOn) : {}).replace(/</g, "\\u003c");
+  const deliveryLine = typeof sku.leadBusinessDays === "number" ? deliveryLeadLine(sku.leadBusinessDays) : null;
   return (
     <div className="teak-aisle-product">
       <TeakHolidayBanner />
-      <article className="ap-product-page">
+      <article className="ap-product-page sku-buy-block">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-        <div className="ap-product-plate">
-          <div className="ap-plate">
-            <div className="product-plate">
-              <img
-                src={sku.image.src}
-                srcSet={sku.image.srcSet}
-                sizes="(min-width: 1024px) 58vw, 100%"
-                alt={sku.image.alt}
-                width={sku.image.width}
-                height={sku.image.height}
-                decoding="async"
-              />
-            </div>
-          </div>
-        </div>
-        <div className="ap-product-details">
+        <SkuStage sku={sku.sku} alt={sku.image.alt} />
+        <div className="sku-buy-col">
+          <h1>{sku.name}</h1>
           <div className="ap-chip-row">
             <p className="ap-sold-chip">{ANDERSON_SELLER_LINE}</p>
             <p className="ap-sku">{sku.sku}</p>
           </div>
-          <h1>{sku.name}</h1>
           <div className="ap-offer">
-            {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
-            <Prop65Warning />
+            {pricesOn ? <p className="ap-price sku-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
+            {shippingLine ? <p className="sku-ship-badge">{shippingLine}</p> : null}
           </div>
           {pricesOn && sku.shippingCents != null && sku.shippingCents > 0 ? (
             <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p>
           ) : null}
-          {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
+          <TeakCheckout
+            productId={sku.sku}
+            closed={checkoutClosed}
+            closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
+            supportEmail={supportAddress()}
+            canOrder={orderable}
+            paymentNote={paymentNote === TEAK_CARD_CHARGE_LINE ? null : paymentNote}
+            shippingLine={null}
+            holidayNote={holidayShipNote()}
+            deliveryLine={deliveryLine}
+            payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
+            priceLabel={pricesOn ? formatMapPrice(sku.mapCents) : null}
+          />
+          <Prop65Warning />
+          {pricesOn && orderable && typeof sku.leadBusinessDays === "number" ? <VerifiedFacts sku={sku.sku} /> : null}
           <p className="ap-facts">
             {sku.dimensions} · {sku.weightLb} lb
           </p>
@@ -185,18 +186,6 @@ export function AndersonProduct({
               </dd>
             </div>
           </dl>
-          <TeakCheckout
-            productId={sku.sku}
-            closed={checkoutClosed}
-            closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
-            supportEmail={supportAddress()}
-            canOrder={orderable}
-            paymentNote={paymentNote}
-            shippingLine={shippingLine}
-            holidayNote={holidayShipNote()}
-            payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
-          />
-          {pricesOn && orderable && typeof sku.leadBusinessDays === "number" ? <VerifiedFacts sku={sku.sku} /> : null}
         </div>
       </article>
     </div>

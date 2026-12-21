@@ -1,10 +1,11 @@
 import { ANDERSON_SKUS } from "./anderson-teak";
+import { TEAK_CARD_CHARGE_LINE } from "./anderson-copy";
 import { QA_TEST_BANNER } from "./shelf-copy";
 import { TEAK_SHIP_REFUSAL_MSG } from "./teak-copy";
 
 export { TEAK_DESTINATION_DESK_NOTE, TEAK_DESTINATION_FLAG, teakDestinationDeskNote } from "./order-flags";
 
-export const TEAK_CARD_CHARGE_LINE = "Stripe charges your card when you place your order.";
+export { TEAK_CARD_CHARGE_LINE, TEAK_SECURE_CHECKOUT_LINE } from "./anderson-copy";
 
 export const TEAK_SHIPPING_INCLUDED_LINE = "Shipping is included in the price.";
 

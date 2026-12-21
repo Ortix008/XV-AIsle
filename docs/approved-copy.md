@@ -18,7 +18,7 @@ The lines below are the returns policy, in order. `{SUPPORT_EMAIL}` is filled fr
 | Each xvaisle.com order ships from its supplier, and returns go straight back to that supplier. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
 | To start a return, email us at {SUPPORT_EMAIL} with your order number. We'll email you the address to send it to. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
 | You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. | `src/lib/returns-policy.ts`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
-| For a damaged or defective item, email us a photo within 3 days of delivery. | `src/lib/returns-policy.ts` `DAMAGE_PHOTO_LINE`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
+| For a damaged or defective item, email us a photo within 7 days of delivery. | `src/lib/returns-policy.ts` `DAMAGE_PHOTO_LINE`, rendered at `src/app/shop/returns/page.tsx` and `src/app/shop/terms/page.tsx`, served at `src/app/api/store/settings/route.ts` |
 | Refunds are issued once the supplier receives the item. | `src/lib/returns-policy.ts` `REFUND_LINE`, rendered at `src/app/shop/returns/page.tsx`, served at `src/app/api/store/settings/route.ts` |
 | If your order is late and you cancel before it ships, or if we cancel it, we'll send your full refund within 7 working days. It's a refund, not store credit. | `src/lib/returns-policy.ts` `LATE_OR_CANCELLED_REFUND_LINE`, also on the shipping page |
 
@@ -44,7 +44,7 @@ Approved by Genie, Oct 26 2026. Updated Nov 30 2026 with Wordy's legal copy fixe
 
 ## Damage-photo line
 
-Exact text: For a damaged or defective item, email us a photo within 3 days of delivery.
+Exact text: For a damaged or defective item, email us a photo within 7 days of delivery.
 
 Defined at `src/lib/returns-policy.ts:6`. It is a returns-policy line at `src/lib/returns-policy.ts:17`. On the reseller pages it is rendered beside the contact line at `src/components/policy-article.tsx:47`, from `src/app/shop/reseller/page.tsx:11` and `src/app/shop/reseller/terms/page.tsx:10`.
 

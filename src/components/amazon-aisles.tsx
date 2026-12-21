@@ -153,7 +153,7 @@ export function AisleCardGrid({ cards }: { cards: readonly AisleCard[] }) {
         const eager = index === firstArt;
         const motif = aisleMotif(card.href);
         return (
-          <li key={card.href}>
+          <li key={card.href} className="aisle-card" data-aisle-reveal={index >= 2 ? "" : undefined}>
             <Link href={card.href} className="affiliate-tile">
               {card.art ? (
                 <span className="affiliate-tile-art">

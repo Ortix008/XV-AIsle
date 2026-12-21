@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AislePicks, type AislePick } from "@/components/aisle-picks";
-import { AndersonProductTerms } from "@/components/anderson-product";
+import { AndersonProduct } from "@/components/anderson-product";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
 import { money } from "@/lib/money";
@@ -22,19 +22,13 @@ import { publicSiteUrl } from "@/lib/config/env";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { itemOrderable, shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
-import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
-import { catalogItemBySku, catalogProductGraph } from "@/lib/agent-catalog";
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
-import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
 import { andersonBySku, andersonProductPath } from "@/lib/anderson-teak";
 import { shopCanonicalPath } from "@/lib/direct-brands";
-import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
-import { VerifiedFacts } from "@/components/verified-facts";
 import { productOgImage } from "@/lib/product-og";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { pricedTeakCents } from "@/lib/sku-price";
-import { holidayShipNote, TEAK_DELIVERY_LINE } from "@/lib/teak-copy";
 import { showsTeakProp65 } from "@/lib/prop65-skus";
 import { buyerShareHref, resellerShareHref } from "@/lib/x-share";
 
@@ -146,40 +140,29 @@ export default async function ProductPage({
   const checkoutClosed = pricedTeak
     ? shopperSkuCheckoutRefused({ productId: listing.productId })
     : checkoutGate.refused();
-  const teak = isAndersonTeakSku(listing.productId);
   const teakSku = andersonBySku(listing.productId);
-  const teakOrderable = teakSku != null && teakSku.shippingCents != null;
-  const paymentNote =
-    teak && teakOrderable ? teakPaymentNote(checkoutClosed ? null : shopperCardCharge(), !checkoutClosed) : null;
-  const shippingLine =
-    teak && teakSku
-      ? teakShippingIncludedLine({
-          checkoutOpen: !checkoutClosed,
-          shippingCents: teakSku.shippingCents,
-          addsShippingCharge: storeCheckoutAddsShippingCharge(),
-        })
-      : null;
   const buyable = pricesOn && !checkoutClosed && itemOrderable(listing.productId);
-  const catalogItem = teakSku ? catalogItemBySku(teakSku.sku) : undefined;
+  if (teakSku) {
+    return (
+      <ShopFrame livingNight>
+        <div className="teak-shop-product">
+          <AndersonProduct sku={teakSku} origin={origin} showPrices={pricesOn} />
+          <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
+        </div>
+      </ShopFrame>
+    );
+  }
+  const jsonLd = JSON.stringify(
+    productShopperJsonLd(
+      { name: listing.title, url: productUrl, priceCents: listing.priceCents },
+      pricesOn,
+      buyable,
+    ),
+  ).replace(/</g, "\\u003c");
   return (
     <ShopFrame>
-      <div className={teakSku ? "teak-shop-product" : undefined}>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
-              catalogItem
-                ? catalogProductGraph(catalogItem, pricesOn)
-                : productShopperJsonLd(
-                    { name: listing.title, url: productUrl, priceCents: listing.priceCents },
-                    pricesOn,
-                    buyable,
-                    teakSku,
-                  ),
-            ).replace(/</g, "\\u003c"),
-          }}
-        />
-        {teakSku ? <TeakHolidayBanner /> : null}
+      <div>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
         <ProductBuy
           showPrices={pricesOn}
           listing={withShopperPrice(publicListing(listing, isSampleListing(listing)), pricesOn)}
@@ -194,22 +177,7 @@ export default async function ProductPage({
           stock={{ unitsLeft: stock.unitsLeft, variants: stock.variants }}
           woodWarning={showsTeakProp65(listing.productId)}
           checkoutRefused={checkoutClosed}
-          paymentNote={paymentNote}
-          shippingLine={shippingLine}
-          deliveryLine={pricedTeak ? TEAK_DELIVERY_LINE : null}
-          holidayNote={teak ? holidayShipNote() : null}
-          payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
         />
-        {teakSku && pricesOn && teakOrderable && typeof teakSku.leadBusinessDays === "number" ? (
-          <VerifiedFacts sku={teakSku.sku} />
-        ) : null}
-        {teakSku ? (
-          <AndersonProductTerms
-            leadBusinessDays={teakSku.leadBusinessDays}
-            shippingCents={teakSku.shippingCents}
-            sku={listing.productId}
-          />
-        ) : null}
         <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
       </div>
     </ShopFrame>

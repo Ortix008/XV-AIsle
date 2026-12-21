@@ -1,5 +1,9 @@
 /** Shopper and operator sentences with no catalog and no prices. Safe for client components. */
 
+export const TEAK_CARD_CHARGE_LINE = "Secure checkout via Stripe";
+
+export const TEAK_SECURE_CHECKOUT_LINE = TEAK_CARD_CHARGE_LINE;
+
 export const ANDERSON_RETURN_BOX = "Once it's put together or glued, it can't come back.";
 
 export const ANDERSON_RETURN_LATE = "You can start a return within 14 days of delivery.";

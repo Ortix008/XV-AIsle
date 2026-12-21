@@ -13,7 +13,7 @@ export const metadata: Metadata = describedMetadata(
 
 export default function AndersonTeakShelfPage() {
   return (
-    <ShopFrame showStorePayLine={false} showBrandBlock={false}>
+    <ShopFrame showStorePayLine={false} showBrandBlock={false} livingNight>
       <AndersonShelf />
     </ShopFrame>
   );

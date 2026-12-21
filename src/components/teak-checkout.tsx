@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { CountyField } from "@/components/county-field";
-import { PRICE_NOT_AVAILABLE, TEAK_NOT_ORDERABLE } from "@/lib/anderson-copy";
+import { PRICE_NOT_AVAILABLE, TEAK_NOT_ORDERABLE, TEAK_SECURE_CHECKOUT_LINE } from "@/lib/anderson-copy";
 import { ADD_TO_CART_LABEL } from "@/lib/aisle-pages";
+
 /** Posts to the existing store checkout. Stripe stays on whatever key the server already has (test keys only unless STRIPE_ALLOW_LIVE is set). */
 export function TeakCheckout({
   productId,
@@ -14,9 +15,13 @@ export function TeakCheckout({
   paymentNote = null,
   shippingLine = null,
   holidayNote = null,
+  deliveryLine = null,
   payDisabled = false,
   detailsReady = false,
   initialPostal = "",
+  priceLabel = null,
+  trustLine = true,
+  afterBuy = null,
 }: {
   productId: string;
   closed: boolean;
@@ -26,9 +31,13 @@ export function TeakCheckout({
   paymentNote?: string | null;
   shippingLine?: string | null;
   holidayNote?: string | null;
+  deliveryLine?: string | null;
   payDisabled?: boolean;
   detailsReady?: boolean;
   initialPostal?: string;
+  priceLabel?: string | null;
+  trustLine?: boolean;
+  afterBuy?: ReactNode;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -102,62 +111,92 @@ export function TeakCheckout({
   }
 
   return (
-    <form className="ap-checkout" onSubmit={onSubmit}>
-      {paymentNote ? (
-        <p className="status-chip qa-test-band" role="status">
-          {paymentNote}
-        </p>
-      ) : null}
-      {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
-      {holidayNote ? <p className="ap-facts">{holidayNote}</p> : null}
-      <label className="ap-qty">
-        Quantity
-        <input
-          className="ap-qty-input"
-          type="number"
-          min={1}
-          max={5}
-          value={qty}
-          onChange={(event) => setQty(Number(event.target.value))}
-        />
-      </label>
-      {details ? (
-        <div className="ap-ship">
-          <label>
-            Name
-            <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required />
+    <>
+      <form className="ap-checkout" id="teak-buy-form" onSubmit={onSubmit}>
+        {paymentNote ? (
+          <p className="status-chip qa-test-band" role="status">
+            {paymentNote}
+          </p>
+        ) : null}
+        {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
+        {holidayNote ? <p className="ap-facts">{holidayNote}</p> : null}
+        <div className="sku-buy-row">
+          {deliveryLine ? <p className="sku-delivery">{deliveryLine}</p> : null}
+          <label className="ap-qty">
+            Quantity
+            <input
+              className="ap-qty-input"
+              type="number"
+              min={1}
+              max={5}
+              value={qty}
+              onChange={(event) => setQty(Number(event.target.value))}
+            />
           </label>
-          <label>
-            Email
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
-          </label>
-          <label>
-            Street
-            <input value={line1} onChange={(event) => setLine1(event.target.value)} autoComplete="address-line1" required />
-          </label>
-          <label>
-            City
-            <input value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" required />
-          </label>
-          <label>
-            State
-            <input value={region} onChange={(event) => setRegion(event.target.value)} autoComplete="address-level1" required />
-          </label>
-          <label>
-            Postal code
-            <input value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
-          </label>
-          <CountyField postal={postal} county={county} onCounty={setCounty} />
+        </div>
+        {details ? (
+          <div className="ap-ship">
+            <label>
+              Name
+              <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required />
+            </label>
+            <label>
+              Email
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+            </label>
+            <label>
+              Street
+              <input value={line1} onChange={(event) => setLine1(event.target.value)} autoComplete="address-line1" required />
+            </label>
+            <label>
+              City
+              <input value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" required />
+            </label>
+            <label>
+              State
+              <input value={region} onChange={(event) => setRegion(event.target.value)} autoComplete="address-level1" required />
+            </label>
+            <label>
+              Postal code
+              <input value={postal} onChange={(event) => setPostal(event.target.value)} autoComplete="postal-code" required />
+            </label>
+            <CountyField postal={postal} county={county} onCounty={setCounty} />
+          </div>
+        ) : null}
+        <button
+          className="ap-buy"
+          type="submit"
+          data-buy-cta=""
+          disabled={pending || payDisabled}
+          aria-disabled={payDisabled ? true : undefined}
+        >
+          {ADD_TO_CART_LABEL}
+        </button>
+        {trustLine && !payDisabled ? <p className="sku-trust">{TEAK_SECURE_CHECKOUT_LINE}</p> : null}
+        {afterBuy}
+        {error ? (
+          <p className="ap-alert" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </form>
+      {priceLabel ? (
+        <div className="sku-sticky-buy" data-sticky-buy="">
+          <div className="sku-sticky-copy">
+            <p className="sku-sticky-price">{priceLabel}</p>
+            <p className="sku-sticky-ship">Shipping included</p>
+          </div>
+          <button
+            className="ap-buy sku-sticky-cta"
+            type="submit"
+            form="teak-buy-form"
+            disabled={pending || payDisabled}
+            aria-disabled={payDisabled ? true : undefined}
+          >
+            {ADD_TO_CART_LABEL}
+          </button>
         </div>
       ) : null}
-      <button className="ap-buy" type="submit" disabled={pending || payDisabled} aria-disabled={payDisabled ? true : undefined}>
-        {ADD_TO_CART_LABEL}
-      </button>
-      {error ? (
-        <p className="ap-alert" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </form>
+    </>
   );
 }
