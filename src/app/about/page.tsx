@@ -20,7 +20,7 @@ const MISSION =
   "Make buying practical US goods simple and honest. We vet every supplier and product detail before it hits our shelves, state the full price with shipping included, and back every order with real human support.";
 
 const VISION =
-  "Become the standard for transparent online shopping in the age of shopping agents. Whether a shopper browses on their own or sends a shopping agent to compare options, XV-AIsle will be where trusted US makers and real families meet without wading through junk.";
+  "We are building a trusted marketplace of real, verified companies for the age of shopping agents, where people and their assistants can find dependable goods without wading through junk. Just as important, we want opportunity that does not depend on your background or on whether you can afford inventory, so anyone can sell great products without buying stock up front.";
 
 const HOW_WE_RUN = [
   {

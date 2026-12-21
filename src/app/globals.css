@@ -5196,6 +5196,9 @@ html.brand-font .hero-aisle h1 {
   .sellers-lane-grid {
     grid-template-columns: 1fr 1fr 1fr;
   }
+  .sellers-focused-lanes {
+    grid-template-columns: 1fr 1fr;
+  }
   .sellers-look-grid,
   .about-run-grid {
     grid-template-columns: 1fr 1fr;
