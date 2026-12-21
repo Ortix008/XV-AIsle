@@ -129,71 +129,73 @@ export function AndersonProduct({
   const buyable = Boolean(pricesOn && !checkoutClosed && sku.shippingCents != null);
   const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn, buyable)).replace(/</g, "\\u003c");
   return (
-    <article className="ap-product-page">
+    <div className="teak-aisle-product">
       <TeakHolidayBanner />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <div className="ap-product-plate">
-        <div className="ap-plate">
-          <div className="product-plate">
-            <img
-              src={sku.image.src}
-              srcSet={sku.image.srcSet}
-              sizes="(min-width: 1024px) 58vw, 100%"
-              alt={sku.image.alt}
-              width={sku.image.width}
-              height={sku.image.height}
-              decoding="async"
-            />
+      <article className="ap-product-page">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+        <div className="ap-product-plate">
+          <div className="ap-plate">
+            <div className="product-plate">
+              <img
+                src={sku.image.src}
+                srcSet={sku.image.srcSet}
+                sizes="(min-width: 1024px) 58vw, 100%"
+                alt={sku.image.alt}
+                width={sku.image.width}
+                height={sku.image.height}
+                decoding="async"
+              />
+            </div>
           </div>
         </div>
-      </div>
-      <div className="ap-product-details">
-        <div className="ap-chip-row">
-          <p className="ap-sold-chip">{ANDERSON_SELLER_LINE}</p>
-          <p className="ap-sku">{sku.sku}</p>
-        </div>
-        <h1>{sku.name}</h1>
-        <div className="ap-offer">
-          {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
-          <Prop65Warning />
-        </div>
-        {pricesOn && sku.shippingCents != null && sku.shippingCents > 0 ? (
-          <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p>
-        ) : null}
-        {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
-        <p className="ap-facts">
-          {sku.dimensions} · {sku.weightLb} lb
-        </p>
-        <ul className="ap-benefit-rows">
-          {sku.benefits.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        {sku.safety ? <p className="ap-safety-line">{sku.safety}</p> : null}
-        <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} shippingCents={sku.shippingCents} sku={sku.sku} />
-        <dl className="ap-receipt">
-          <div>
-            <dt>Recall check</dt>
-            <dd>
-              {ANDERSON_RECALL_LINE}{" "}
-              <a className="ap-cpsc" href={ANDERSON_RECALL_HREF}>
-                View CPSC search
-              </a>
-            </dd>
+        <div className="ap-product-details">
+          <div className="ap-chip-row">
+            <p className="ap-sold-chip">{ANDERSON_SELLER_LINE}</p>
+            <p className="ap-sku">{sku.sku}</p>
           </div>
-        </dl>
-        <TeakCheckout
-          productId={sku.sku}
-          closed={checkoutClosed}
-          closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
-          supportEmail={supportAddress()}
-          canOrder={orderable}
-          paymentNote={paymentNote}
-          shippingLine={shippingLine}
-          holidayNote={holidayShipNote()}
-          payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
-        />
-      </div>
-    </article>
+          <h1>{sku.name}</h1>
+          <div className="ap-offer">
+            {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
+            <Prop65Warning />
+          </div>
+          {pricesOn && sku.shippingCents != null && sku.shippingCents > 0 ? (
+            <p className="ap-facts">Shipping {formatMapPrice(sku.shippingCents)}</p>
+          ) : null}
+          {shippingLine ? <p className="ap-facts">{shippingLine}</p> : null}
+          <p className="ap-facts">
+            {sku.dimensions} · {sku.weightLb} lb
+          </p>
+          <ul className="ap-benefit-rows">
+            {sku.benefits.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {sku.safety ? <p className="ap-safety-line">{sku.safety}</p> : null}
+          <AndersonProductTerms leadBusinessDays={sku.leadBusinessDays} shippingCents={sku.shippingCents} sku={sku.sku} />
+          <dl className="ap-receipt">
+            <div>
+              <dt>Recall check</dt>
+              <dd>
+                {ANDERSON_RECALL_LINE}{" "}
+                <a className="ap-cpsc" href={ANDERSON_RECALL_HREF}>
+                  View CPSC search
+                </a>
+              </dd>
+            </div>
+          </dl>
+          <TeakCheckout
+            productId={sku.sku}
+            closed={checkoutClosed}
+            closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
+            supportEmail={supportAddress()}
+            canOrder={orderable}
+            paymentNote={paymentNote}
+            shippingLine={shippingLine}
+            holidayNote={holidayShipNote()}
+            payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
+          />
+        </div>
+      </article>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -64,5 +65,17 @@ describe("teak holiday banner flag", () => {
     assert.equal(shown.includes("Orders placed during those dates ship when the warehouse reopens."), true);
     const expired = renderToStaticMarkup(createElement(TeakHolidayBanner, { now: ny(2027, 1, 5), env: "1" }));
     assert.equal(expired, "");
+  });
+
+  it("keeps the aisle banner outside the two-column product grid", () => {
+    const product = readFileSync("src/components/anderson-product.tsx", "utf8");
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const bannerAt = product.indexOf("<TeakHolidayBanner />");
+    const gridAt = product.indexOf('className="ap-product-page"');
+    assert.equal(bannerAt >= 0 && gridAt > bannerAt, true);
+    assert.equal(product.includes('className="teak-aisle-product"'), true);
+    assert.match(css, /\.teak-holiday-banner \{[\s\S]*grid-column: 1 \/ -1;/);
+    assert.match(css, /@media \(max-width: 639px\) \{[\s\S]*\.teak-aisle-product,[\s\S]*padding-inline: 16px;/);
+    assert.match(css, /@media \(max-width: 639px\) \{[\s\S]*\.teak-shop-product \{[\s\S]*padding-inline: 16px;/);
   });
 });

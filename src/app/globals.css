@@ -4636,10 +4636,18 @@ html.brand-font .hero-aisle h1 {
   .ap-verdict:hover, .ap-teak:hover, .ap-verdict:active, .ap-teak:active { transform: none; }
 }
 
-.teak-holiday-banner {
+.teak-aisle-product,
+.teak-shop-product {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
+}
+.teak-holiday-banner {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  grid-column: 1 / -1;
   margin: 0 0 16px;
   padding: 12px 16px;
   border: 1px solid var(--em-line);
@@ -4649,6 +4657,35 @@ html.brand-font .hero-aisle h1 {
   font-size: 16px;
   line-height: 24px;
   overflow-wrap: anywhere;
+}
+.teak-aisle-product > .teak-holiday-banner {
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
+}
+.teak-shop-product > .teak-holiday-banner {
+  width: min(1216px, calc(100% - 40px));
+  margin-inline: auto;
+}
+@media (max-width: 639px) {
+  .teak-aisle-product,
+  .teak-shop-product {
+    padding-inline: 16px;
+  }
+  .teak-aisle-product > .teak-holiday-banner,
+  .teak-shop-product > .teak-holiday-banner {
+    width: 100%;
+    margin-inline: 0;
+  }
+  .teak-aisle-product .ap-product-page,
+  .teak-shop-product .product-page {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .teak-shop-product > .teak-holiday-banner {
+    width: min(1216px, calc(100% - 64px));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .teak-holiday-banner {
