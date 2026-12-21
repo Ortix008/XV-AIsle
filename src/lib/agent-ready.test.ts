@@ -173,6 +173,21 @@ describe("terms, copy hygiene, and holiday flag", () => {
     assert.equal(about.includes("Florida LLC"), true);
     assert.equal(about.includes("Verified US Entity"), false);
     assert.equal(about.includes("7901 4th St N, STE 300, St. Petersburg, FL 33702"), true);
+    assert.equal(about.includes(">Xavier Ortiz<"), true);
+    assert.equal(about.includes(">Xavier<"), false);
+    assert.equal(
+      about.includes(
+        "Make buying practical US goods simple and honest. We vet every supplier and product detail before it hits our shelves, state the full price with shipping included, and back every order with real human support.",
+      ),
+      true,
+    );
+    assert.equal(
+      about.includes(
+        "Become the standard for transparent online shopping in the age of shopping agents. Whether a shopper browses on their own or sends a shopping agent to compare options, XV-AIsle will be where trusted US makers and real families meet without wading through junk.",
+      ),
+      true,
+    );
+    assert.equal(String(aboutMeta.description ?? "").includes("founded by Xavier Ortiz"), true);
     assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
     assert.equal(sellers.includes("Anderson Teak"), true);
     assert.equal(llms.includes("https://xvaisle.com/catalog.json"), true);
