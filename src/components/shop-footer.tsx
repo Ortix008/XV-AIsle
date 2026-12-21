@@ -31,6 +31,8 @@ const columns = [
     title: "Company",
     links: [
       { href: "/shop/reseller/terms", label: "Reseller terms" },
+      { href: "/about", label: "About" },
+      { href: "/sellers", label: "Sell with XV-AIsle" },
       { href: "/shop/privacy", label: "Privacy" },
       { href: "/shop/terms", label: "Terms" },
       { href: "/agents", label: "For AI shopping assistants" },

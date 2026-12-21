@@ -43,6 +43,8 @@ describe("share card on every SEO route", () => {
     const privacy = await import("../app/shop/privacy/page");
     const terms = await import("../app/shop/terms/page");
     const accessibility = await import("../app/accessibility/page");
+    const about = await import("../app/about/page");
+    const sellers = await import("../app/sellers/page");
 
     const rows: [string, Metadata][] = [
       ["/", home.generateMetadata()],
@@ -82,6 +84,8 @@ describe("share card on every SEO route", () => {
       ["/shop/privacy", privacy.metadata, "https://xvaisle.com/shop/privacy"],
       ["/shop/terms", terms.metadata, "https://xvaisle.com/shop/terms"],
       ["/accessibility", accessibility.metadata, "https://xvaisle.com/accessibility"],
+      ["/about", about.metadata, "https://xvaisle.com/about"],
+      ["/sellers", sellers.metadata, "https://xvaisle.com/sellers"],
     ];
     for (const [label, meta, canonical] of restored) {
       assert.equal(typeof meta.description, "string", `${label} description`);

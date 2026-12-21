@@ -33,6 +33,7 @@ import {
   type AmazonPick,
 } from "../src/lib/amazon-aisles";
 import { NEW_PICK_COPY } from "../src/lib/new-pick-copy";
+import { publishedLlmsTxt } from "../src/lib/llms-public";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -224,7 +225,7 @@ for (const aisle of live) {
 
 assert(live.map((aisle) => aisle.slug).join() === LIVE_SLUGS.join(), "live aisle order");
 assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Kitchen to Car. Each pick links to the store where you buy it.", "index meta description");
-assert(LLMS_SUMMARY === "XV-AIsle (xvaisle.com) is a US trend market. Our aisles at xvaisle.com/aisles, from Kitchen and Home & Cozy to Pets and Games & Hobbies, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.", "llms summary paragraph");
+assert(LLMS_SUMMARY === "XV-AIsle LLC (xvaisle.com) is a US online shop. Items sold by XV-AIsle can be purchased on xvaisle.com, with shipping included in the price. Other aisles at xvaisle.com/aisles, from Kitchen and Home & Cozy to Pets and Games & Hobbies, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.", "llms summary paragraph");
 assert(live[0]?.heading === "Kitchen tools for everyday meals.", "kitchen heading");
 assert(live[1]?.heading === "Make home a little cozier.", "home heading");
 assert(live[2]?.heading === "Take it with you.", "on the go heading");
@@ -562,7 +563,7 @@ const fixtureLlms = llmsTxt(fixture);
 assert(fixtureLlms.includes("https://xvaisle.com/aisles/fixture-lane"), "llms.txt picks up a new live aisle");
 assert(!fixtureLlms.includes("hidden-lane"), "llms.txt skips an empty aisle");
 
-const publishedLlms = llmsTxt();
+const publishedLlms = publishedLlmsTxt();
 assert(publishedLlms.startsWith("# XV-AIsle\n\n> "), "llms.txt starts with the site name");
 assert(publishedLlms.includes(LLMS_SUMMARY), "llms.txt uses the approved summary");
 assert(publishedLlms.includes("https://xvaisle.com/aisles)"), "llms.txt lists the index");

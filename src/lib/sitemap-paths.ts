@@ -8,6 +8,8 @@ export const SITEMAP_PATHS = [
   "/shop/privacy",
   "/shop/terms",
   "/accessibility",
+  "/about",
+  "/sellers",
 ];
 
 /** W3C date for every sitemap URL. One content date, not a per-request clock. */

@@ -9,6 +9,8 @@ describe("sitemap /shop inclusion", () => {
     assert.equal(paths.includes("/shop"), false);
     assert.deepEqual(paths, SITEMAP_PATHS);
     assert.equal(paths.includes("/accessibility"), true);
+    assert.equal(paths.includes("/about"), true);
+    assert.equal(paths.includes("/sellers"), true);
     for (const excluded of SITEMAP_EXCLUDED) assert.equal(paths.includes(excluded), false);
   });
 

@@ -23,11 +23,13 @@ import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { itemOrderable, shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
 import { shopperCardCharge, storeCheckoutAddsShippingCharge } from "@/lib/server/stripe";
+import { catalogItemBySku, catalogProductGraph } from "@/lib/agent-catalog";
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
 import { isAndersonTeakSku, TEAK_PAYMENT_UNAVAILABLE_LINE, teakPaymentNote, teakShippingIncludedLine } from "@/lib/teak-shopper-lines";
 import { andersonBySku, andersonProductPath } from "@/lib/anderson-teak";
 import { shopCanonicalPath } from "@/lib/direct-brands";
 import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
+import { VerifiedFacts } from "@/components/verified-facts";
 import { productOgImage } from "@/lib/product-og";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
@@ -158,6 +160,7 @@ export default async function ProductPage({
         })
       : null;
   const buyable = pricesOn && !checkoutClosed && itemOrderable(listing.productId);
+  const catalogItem = teakSku ? catalogItemBySku(teakSku.sku) : undefined;
   return (
     <ShopFrame>
       <div className={teakSku ? "teak-shop-product" : undefined}>
@@ -165,12 +168,14 @@ export default async function ProductPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(
-              productShopperJsonLd(
-                { name: listing.title, url: productUrl, priceCents: listing.priceCents },
-                pricesOn,
-                buyable,
-                teakSku,
-              ),
+              catalogItem
+                ? catalogProductGraph(catalogItem, pricesOn)
+                : productShopperJsonLd(
+                    { name: listing.title, url: productUrl, priceCents: listing.priceCents },
+                    pricesOn,
+                    buyable,
+                    teakSku,
+                  ),
             ).replace(/</g, "\\u003c"),
           }}
         />
@@ -195,6 +200,9 @@ export default async function ProductPage({
           holidayNote={teak ? holidayShipNote() : null}
           payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
         />
+        {teakSku && pricesOn && teakOrderable && typeof teakSku.leadBusinessDays === "number" ? (
+          <VerifiedFacts sku={teakSku.sku} />
+        ) : null}
         {teakSku ? (
           <AndersonProductTerms
             leadBusinessDays={teakSku.leadBusinessDays}

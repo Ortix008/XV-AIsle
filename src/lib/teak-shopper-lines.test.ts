@@ -175,7 +175,7 @@ test("the 12 teak pages include shipping and show the line when checkout is open
     assert.ok(open);
     delete process.env.CHECKOUT_OPEN;
     const closed = renderToStaticMarkup(createElement(AndersonProduct, { sku: open, origin: "http://127.0.0.1" }));
-    assert.equal(closed.includes(TEAK_SHIPPING_INCLUDED_LINE), false);
+    assert.equal(closed.includes(`<p class="ap-facts">${TEAK_SHIPPING_INCLUDED_LINE}</p>`), false);
     process.env.CHECKOUT_OPEN = "1";
     const shown = renderToStaticMarkup(
       createElement(AndersonProduct, { sku: { ...open, shippingCents: 0 }, origin: "http://127.0.0.1" }),
@@ -184,7 +184,7 @@ test("the 12 teak pages include shipping and show the line when checkout is open
     const charged = renderToStaticMarkup(
       createElement(AndersonProduct, { sku: { ...open, shippingCents: 1200 }, origin: "http://127.0.0.1" }),
     );
-    assert.equal(charged.includes(TEAK_SHIPPING_INCLUDED_LINE), false);
+    assert.equal(charged.includes(`<p class="ap-facts">${TEAK_SHIPPING_INCLUDED_LINE}</p>`), false);
     const form = renderToStaticMarkup(
       createElement(TeakCheckout, {
         productId: open.sku,

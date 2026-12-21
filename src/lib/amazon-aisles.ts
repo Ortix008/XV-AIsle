@@ -33,7 +33,7 @@ export const AI_SHOPPERS_NOTE =
 export const AMAZON_SITE_ORIGIN = "https://xvaisle.com";
 
 export const LLMS_SUMMARY =
-  "XV-AIsle (xvaisle.com) is a US trend market. Our aisles at xvaisle.com/aisles, from Kitchen and Home & Cozy to Pets and Games & Hobbies, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.";
+  "XV-AIsle LLC (xvaisle.com) is a US online shop. Items sold by XV-AIsle can be purchased on xvaisle.com, with shipping included in the price. Other aisles at xvaisle.com/aisles, from Kitchen and Home & Cozy to Pets and Games & Hobbies, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.";
 
 export const LLMS_NOTE =
   "AI shopping assistants may read this file and the public aisle pages. Private account, membership, order and API paths are not for assistants. Rate limits aren't set yet, so please keep requests light.";

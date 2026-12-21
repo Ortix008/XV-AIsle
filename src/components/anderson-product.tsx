@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
+import { VerifiedFacts } from "@/components/verified-facts";
 import { Prop65Warning } from "@/components/prop65-warning";
 import { TeakCheckout } from "@/components/teak-checkout";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
@@ -28,11 +29,11 @@ import {
   DELIVERY_HOLIDAY,
   DELIVERY_SHIPS_FROM,
   DELIVERY_TRACKING,
-  andersonOfferJsonLd,
   deliveryLeadLine,
   formatMapPrice,
   type AndersonSku,
 } from "@/lib/anderson-teak";
+import { catalogItemBySku, catalogProductGraph } from "@/lib/agent-catalog";
 
 function AndersonReturnsList({ shippingCents = null }: { shippingCents?: number | null }) {
   return (
@@ -109,13 +110,14 @@ export function AndersonProductTerms({
 
 export function AndersonProduct({
   sku,
-  origin,
+  origin: _origin,
   showPrices = showShopPrices(),
 }: {
   sku: AndersonSku;
   origin: string;
   showPrices?: boolean;
 }) {
+  void _origin;
   const orderable = sku.shippingCents != null;
   const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
   const locked = showPrices && !orderable;
@@ -126,8 +128,8 @@ export function AndersonProduct({
     shippingCents: sku.shippingCents,
     addsShippingCharge: storeCheckoutAddsShippingCharge(),
   });
-  const buyable = Boolean(pricesOn && !checkoutClosed && sku.shippingCents != null);
-  const jsonLd = JSON.stringify(andersonOfferJsonLd(sku, origin, pricesOn, buyable)).replace(/</g, "\\u003c");
+  const item = catalogItemBySku(sku.sku);
+  const jsonLd = JSON.stringify(item ? catalogProductGraph(item, pricesOn) : {}).replace(/</g, "\\u003c");
   return (
     <div className="teak-aisle-product">
       <TeakHolidayBanner />
@@ -194,6 +196,7 @@ export function AndersonProduct({
             holidayNote={holidayShipNote()}
             payDisabled={paymentNote === TEAK_PAYMENT_UNAVAILABLE_LINE}
           />
+          {pricesOn && orderable && typeof sku.leadBusinessDays === "number" ? <VerifiedFacts sku={sku.sku} /> : null}
         </div>
       </article>
     </div>
