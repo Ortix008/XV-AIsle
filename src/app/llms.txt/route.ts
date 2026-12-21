@@ -1,7 +1,7 @@
-import { llmsTxt } from "@/lib/amazon-aisles";
+import { publishedLlmsTxt } from "@/lib/llms-public";
 
 export function GET() {
-  return new Response(llmsTxt(), {
+  return new Response(publishedLlmsTxt(), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
     },

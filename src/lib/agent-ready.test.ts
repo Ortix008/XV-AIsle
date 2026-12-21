@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { publishedLlmsTxt } from "./llms-public";
+import {
+  agentCatalogDocument,
+  agentCatalogItems,
+  catalogDeliveryEstimate,
+  catalogItemBySku,
+  catalogLlmsSkuLine,
+  catalogProductJsonLd,
+  catalogRecallLine,
+  catalogReturnsLine,
+  verifiedFactsRows,
+} from "./agent-catalog";
+import { visibleAndersonSkus } from "./anderson-teak";
+import { teakHolidayBannerEnabled } from "./teak-copy";
+import { liveAislePaths } from "./amazon-aisles";
+import { HOW_WE_JUDGE_PATH } from "./aisle-pages";
+import { andersonSitemapPaths } from "./anderson-teak";
+import { directBrandSitemapPaths } from "./direct-brands";
+import { sitemapPagePaths } from "./sitemap-paths";
+import AboutPage, { metadata as aboutMeta } from "@/app/about/page";
+import SellersPage, { metadata as sellersMeta } from "@/app/sellers/page";
+import { VerifiedFacts } from "@/components/verified-facts";
+
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-agent-ready-")), "store.sqlite");
+
+const BANNED = ["fr", "ee"].join("");
+const EM_DASH = "\u2014";
+const EN_DASH = "\u2013";
+const MANUFACTURED = ["KC-033", "CT-4320", "TVL-059"] as const;
+
+function wholeWord(text: string, word: string) {
+  return new RegExp(`(?:^|[^A-Za-z0-9])${word}(?:$|[^A-Za-z0-9])`, "i").test(text);
+}
+
+function assertCleanCopy(label: string, text: string) {
+  assert.equal(wholeWord(text, BANNED), false, `${label} has banned whole word`);
+  assert.equal(text.includes(EM_DASH), false, `${label} has em dash`);
+  assert.equal(text.includes(EN_DASH), false, `${label} has en dash`);
+}
+
+describe("agent-ready catalog mismatch", () => {
+  it("keeps catalog.json, JSON-LD, llms.txt, and Verified Facts aligned for all 8 SKUs", () => {
+    const items = agentCatalogItems();
+    assert.equal(items.length, 8);
+    assert.equal(visibleAndersonSkus().length, 8);
+    const llms = publishedLlmsTxt();
+    const catalog = agentCatalogDocument("2026-12-21T00:00:00.000Z");
+    for (const item of items) {
+      const jsonLd = catalogProductJsonLd(item, true);
+      const offers = jsonLd.offers as {
+        url: string;
+        price: string;
+        availability: string;
+        shippingDetails: {
+          deliveryTime: {
+            handlingTime: { minValue: number; maxValue: number };
+            transitTime: { minValue: number; maxValue: number };
+          };
+        };
+        hasMerchantReturnPolicy: { merchantReturnDays: number };
+      };
+      const facts = verifiedFactsRows(item);
+      const fact = (label: string) => facts.find((row) => row.label === label)?.value ?? "";
+      const catalogRow = catalog.items.find((row) => row.sku === item.sku);
+      assert.ok(catalogRow, item.sku);
+      assert.equal(catalogRow.price, item.price);
+      assert.equal(catalogRow.availability, item.availability);
+      assert.equal(catalogRow.url, item.url);
+      assert.deepEqual(catalogRow.handling_days, item.handling_days);
+      assert.deepEqual(catalogRow.transit_days, item.transit_days);
+      assert.equal(catalogRow.returns.window_days, 14);
+      assert.equal(catalogRow.recall_check.checked_on, item.recall_check.checked_on);
+      assert.equal(jsonLd.sku, item.sku);
+      assert.equal(offers.url, item.url);
+      assert.equal(offers.price, item.price.toFixed(2));
+      assert.equal(offers.availability, item.availability === "InStock" ? "https://schema.org/InStock" : "https://schema.org/OutOfStock");
+      assert.equal(offers.shippingDetails.deliveryTime.handlingTime.minValue, item.handling_days[0]);
+      assert.equal(offers.shippingDetails.deliveryTime.handlingTime.maxValue, item.handling_days[1]);
+      assert.equal(offers.shippingDetails.deliveryTime.transitTime.minValue, item.transit_days[0]);
+      assert.equal(offers.shippingDetails.deliveryTime.transitTime.maxValue, item.transit_days[1]);
+      assert.equal(offers.hasMerchantReturnPolicy.merchantReturnDays, item.returns.window_days);
+      assert.equal(llms.includes(catalogLlmsSkuLine(item)), true, item.sku);
+      assert.equal(llms.includes(item.url), true, item.url);
+      assert.equal(fact("Price").startsWith(`$${item.price.toFixed(2)}`), true);
+      assert.equal(fact("Availability"), item.availability === "InStock" ? "In stock" : "Out of stock");
+      assert.equal(fact("Delivery estimate"), catalogDeliveryEstimate(item));
+      assert.equal(fact("Returns"), catalogReturnsLine());
+      assert.equal(fact("Safety check"), catalogRecallLine(item));
+      const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku: item.sku }));
+      assert.match(html, /Verified Facts/);
+      assert.match(html, /<section class="vf-block"/);
+      assert.equal(html.includes(catalogDeliveryEstimate(item)), true);
+      assert.equal(html.includes("Leaves the warehouse in about"), true);
+      assert.equal(html.includes(EM_DASH), false);
+      assert.equal(html.includes(EN_DASH), false);
+    }
+  });
+});
+
+describe("sitemap about and sellers", () => {
+  it("lists /about and /sellers, 35 unique URLs, and no duplicate Anderson SKUs", async () => {
+    const { sitemapListsProduct } = await import("../app/sitemap");
+    const { listPublished } = await import("./server/store");
+    const { ensureAndersonListings } = await import("./server/anderson-shelf");
+    const { getDb } = await import("./server/db");
+    const { publicGridListings } = await import("./server/shop-catalog");
+    ensureAndersonListings(getDb());
+    const origin = "https://xvaisle.com";
+    const listings = publicGridListings();
+    const urls = [
+      ...sitemapPagePaths(listings).map((path) => `${origin}${path}`),
+      ...liveAislePaths().map((path) => `${origin}${path}`),
+      `${origin}${HOW_WE_JUDGE_PATH}`,
+      ...andersonSitemapPaths().map((path) => `${origin}${path}`),
+      ...directBrandSitemapPaths().map((path) => `${origin}${path}`),
+      ...listPublished()
+        .filter(sitemapListsProduct)
+        .map((listing) => `${origin}/shop/${listing.productId}`),
+    ];
+    assert.equal(urls.includes("https://xvaisle.com/about"), true);
+    assert.equal(urls.includes("https://xvaisle.com/sellers"), true);
+    assert.equal(new Set(urls).size, urls.length);
+    assert.equal(urls.length, 35);
+    for (const sku of visibleAndersonSkus()) {
+      assert.equal(urls.filter((url) => url.endsWith(`/${sku.sku}`)).length, 1, sku.sku);
+      assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), false, sku.sku);
+    }
+  });
+});
+
+describe("terms, copy hygiene, and holiday flag", () => {
+  it("updates /shop/terms to December 21, 2026 live checkout wording", () => {
+    const source = readFileSync("src/app/shop/terms/page.tsx", "utf8");
+    const config = readFileSync("next.config.ts", "utf8");
+    assert.equal(source.includes("December 21, 2026"), true);
+    assert.equal(source.includes("November 30, 2026"), false);
+    assert.equal(source.includes("Checkout on xvaisle.com isn't open right now"), false);
+    assert.equal(source.includes("Items marked Sold by XV-AIsle can be purchased directly on xvaisle.com."), true);
+    assert.equal(source.includes("Some aisles include handpicked partner links that take you to another store"), true);
+    assert.equal(config.includes('source: "/terms"') && config.includes('destination: "/shop/terms"'), true);
+    assertCleanCopy("terms", source);
+  });
+
+  it("keeps new public copy free of banned words, dashes, and false teak claims", () => {
+    const about = renderToStaticMarkup(createElement(AboutPage));
+    const sellers = renderToStaticMarkup(createElement(SellersPage));
+    const llms = publishedLlmsTxt();
+    const catalog = JSON.stringify(agentCatalogDocument("2026-12-21T00:00:00.000Z"));
+    const facts = visibleAndersonSkus()
+      .map((sku) => renderToStaticMarkup(createElement(VerifiedFacts, { sku: sku.sku })))
+      .join("\n");
+    const terms = readFileSync("src/app/shop/terms/page.tsx", "utf8");
+    for (const [label, text] of [
+      ["about", about],
+      ["sellers", sellers],
+      ["llms", llms],
+      ["catalog", catalog],
+      ["facts", facts],
+      ["terms", terms],
+    ] as const) {
+      assertCleanCopy(label, text);
+    }
+    assert.equal(aboutMeta.title, "About Us · XV-AIsle");
+    assert.equal(sellersMeta.title, "Sell with XV-AIsle · XV-AIsle");
+    assert.equal(about.includes("XV-AIsle LLC"), true);
+    assert.equal(about.includes("7901 4th St N, STE 300, St. Petersburg, FL 33702"), true);
+    assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
+    assert.equal(sellers.includes("Anderson Teak"), true);
+    assert.equal(llms.includes("https://xvaisle.com/catalog.json"), true);
+    assert.equal(llms.includes("As an Amazon Associate I earn from qualifying purchases."), true);
+    for (const sku of MANUFACTURED) {
+      const item = catalogItemBySku(sku);
+      assert.ok(item);
+      assert.equal(item.manufacturedWood, true);
+      assert.equal(item.material, "manufactured wood");
+      assert.equal(/\bsolid teak\b/i.test(item.summary), false, sku);
+      const skuLine = llms.split("\n").find((line) => line.includes(`/${sku}`)) ?? "";
+      assert.equal(/\bsolid teak\b/i.test(skuLine), false, sku);
+      assert.equal(skuLine.toLowerCase().includes("manufactured wood"), true, sku);
+      const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku }));
+      assert.equal(/\bsolid teak\b/i.test(html), false, sku);
+    }
+  });
+
+  it("keeps TEAK_HOLIDAY_BANNER off by default", () => {
+    assert.equal(teakHolidayBannerEnabled(undefined), false);
+    assert.equal(teakHolidayBannerEnabled(""), false);
+    assert.equal(process.env.TEAK_HOLIDAY_BANNER === "1", false);
+  });
+});

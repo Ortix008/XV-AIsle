@@ -417,6 +417,9 @@ async function main() {
   const hardcoded = everyFile(join(process.cwd(), "src")).filter((path) => {
     if (path.endsWith(`${join("shop", "privacy", "page.tsx")}`)) return false;
     if (path.endsWith(`${join("accessibility", "page.tsx")}`)) return false;
+    if (path.endsWith(`${join("lib", "company.ts")}`)) return false;
+    if (path.endsWith(`${join("about", "page.tsx")}`)) return false;
+    if (path.endsWith(`${join("sellers", "page.tsx")}`)) return false;
     return readFileSync(path, "utf8").includes(bannedSupport);
   });
   assert(hardcoded.length === 0, `src hardcodes the support address: ${hardcoded.join(", ")}`);

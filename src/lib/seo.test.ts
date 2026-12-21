@@ -174,6 +174,7 @@ describe("shop teak offers", () => {
     const offers = shown.offers as {
       url: string;
       price: string;
+      availability: string;
       itemCondition: string;
       shippingDetails: { deliveryTime: { handlingTime: { maxValue: number }; transitTime: { minValue: number; maxValue: number } } };
       hasMerchantReturnPolicy: { merchantReturnDays: number; returnFees: string };
@@ -193,6 +194,7 @@ describe("shop teak offers", () => {
       sku,
     );
     assert.equal("offers" in hidden, false);
+    assert.equal(offers.availability, "https://schema.org/OutOfStock");
   });
 });
 
