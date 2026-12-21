@@ -57,21 +57,22 @@ export function AisleLive() {
 
     const buy = document.querySelector("[data-buy-cta]");
     const bar = document.querySelector<HTMLElement>("[data-sticky-buy]");
-    const end = document.querySelector("[data-buy-end]");
+    const ends = document.querySelectorAll("[data-buy-end]");
     let stickyIo: IntersectionObserver | null = null;
     if (buy && bar) {
       let buyOff = false;
-      let endOn = false;
-      const sync = () => bar.classList.toggle("is-on", buyOff && !endOn);
+      const visibleEnds = new Set<Element>();
+      const sync = () => bar.classList.toggle("is-on", buyOff && visibleEnds.size === 0);
       stickyIo = new IntersectionObserver((entries) => {
         for (const entry of entries) {
           if (entry.target === buy) buyOff = !entry.isIntersecting;
-          if (entry.target === end) endOn = entry.isIntersecting;
+          else if (entry.isIntersecting) visibleEnds.add(entry.target);
+          else visibleEnds.delete(entry.target);
         }
         sync();
       });
       stickyIo.observe(buy);
-      if (end) stickyIo.observe(end);
+      ends.forEach((end) => stickyIo?.observe(end));
     }
 
     const dialog = document.querySelector<HTMLDialogElement>("dialog.sku-zoom");
