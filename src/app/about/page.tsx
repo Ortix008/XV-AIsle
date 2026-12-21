@@ -11,10 +11,16 @@ import {
 import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
 export const metadata: Metadata = describedMetadata(
-  "XV-AIsle LLC is a US online shop founded by Xavier, curating durable home pieces and everyday goods with shipping included in the price.",
+  "XV-AIsle LLC is a US online shop founded by Xavier Ortiz, curating durable home pieces and everyday goods with shipping included in the price.",
   "About Us · XV-AIsle",
   canonicalUrl("/about"),
 );
+
+const MISSION =
+  "Make buying practical US goods simple and honest. We vet every supplier and product detail before it hits our shelves, state the full price with shipping included, and back every order with real human support.";
+
+const VISION =
+  "Become the standard for transparent online shopping in the age of shopping agents. Whether a shopper browses on their own or sends a shopping agent to compare options, XV-AIsle will be where trusted US makers and real families meet without wading through junk.";
 
 const HOW_WE_RUN = [
   {
@@ -49,6 +55,16 @@ export default function AboutPage() {
           pricing. Instead of burying shoppers in endless pages of lookalike listings, we pick practical home pieces and
           everyday goods from US suppliers and makers we vet one by one.
         </p>
+
+        <section className="about-statement" aria-labelledby="about-mission">
+          <h2 id="about-mission">Mission</h2>
+          <p>{MISSION}</p>
+        </section>
+
+        <section className="about-statement" aria-labelledby="about-vision">
+          <h2 id="about-vision">Vision</h2>
+          <p>{VISION}</p>
+        </section>
 
         <section className="about-identity" aria-labelledby="us-business-identity">
           <div className="about-identity-head">

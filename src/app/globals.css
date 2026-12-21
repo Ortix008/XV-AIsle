@@ -5117,6 +5117,9 @@ html.brand-font .hero-aisle h1 {
   color: var(--ap-ink);
   font-size: 1.15rem;
 }
+.about-statement {
+  margin-top: 28px;
+}
 .about-identity {
   margin: 28px 0;
   padding: 20px 16px;
