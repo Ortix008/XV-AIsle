@@ -183,13 +183,25 @@ describe("terms, copy hygiene, and holiday flag", () => {
     );
     assert.equal(
       about.includes(
-        "Become the standard for transparent online shopping in the age of shopping agents. Whether a shopper browses on their own or sends a shopping agent to compare options, XV-AIsle will be where trusted US makers and real families meet without wading through junk.",
+        "We are building a trusted marketplace of real, verified companies for the age of shopping agents, where people and their assistants can find dependable goods without wading through junk. Just as important, we want opportunity that does not depend on your background or on whether you can afford inventory, so anyone can sell great products without buying stock up front.",
       ),
       true,
     );
     assert.equal(String(aboutMeta.description ?? "").includes("founded by Xavier Ortiz"), true);
     assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
     assert.equal(sellers.includes("Anderson Teak"), true);
+    assert.equal(sellers.includes("Our Four Focused Lanes"), true);
+    assert.equal(sellers.includes("Our Three Focused Lanes"), false);
+    assert.equal(sellers.includes("Events, Party &amp; Crafts"), true);
+    assert.equal(
+      sellers.includes(
+        "Custom party decor, weddings, birthdays, event styling, and handmade personalized crafts.",
+      ),
+      true,
+    );
+    assert.equal(/\bbanquet\b/i.test(sellers), false);
+    assert.equal(llms.includes("Our Three Focused Lanes"), false);
+    assert.equal(llms.includes("Our Four Focused Lanes"), false);
     assert.equal(llms.includes("https://xvaisle.com/catalog.json"), true);
     assert.equal(llms.includes("As an Amazon Associate I earn from qualifying purchases."), true);
     for (const sku of MANUFACTURED) {

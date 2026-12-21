@@ -25,6 +25,10 @@ const LANES = [
     title: "Rig & Practical Gear",
     body: "Car care, home organization, and straightforward tools for daily use.",
   },
+  {
+    title: "Events, Party & Crafts",
+    body: "Custom party decor, weddings, birthdays, event styling, and handmade personalized crafts.",
+  },
 ] as const;
 
 const STEPS = [
@@ -130,8 +134,8 @@ export default function SellersPage() {
         </section>
 
         <section className="sellers-section" aria-labelledby="focused-lanes">
-          <h2 id="focused-lanes">Our Three Focused Lanes</h2>
-          <div className="sellers-lane-grid">
+          <h2 id="focused-lanes">Our Four Focused Lanes</h2>
+          <div className="sellers-lane-grid sellers-focused-lanes">
             {LANES.map((lane) => (
               <article key={lane.title} className="sellers-tile">
                 <h3>{lane.title}</h3>
