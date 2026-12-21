@@ -11,6 +11,9 @@ import {
   type AndersonSku,
 } from "./anderson-teak";
 import { COMPANY_STORE } from "./company";
+import { shopperMaySeePrice } from "./server/price-visibility";
+import { shopperCardCharge } from "./server/stripe";
+import { shopperSkuCheckoutRefused } from "./teak-buy";
 import { LOWER_48_REGIONS } from "./teak-offer";
 
 export const CATALOG_ORIGIN = COMPANY_STORE;
@@ -95,9 +98,18 @@ function handlingDays(leadBusinessDays: number | null): [number, number] {
   return [days, days];
 }
 
+/** Same buyable gate main used for Product JSON-LD, plus card payment readiness. */
+export function catalogSkuBuyable(sku: Pick<AndersonSku, "sku" | "shippingCents">) {
+  if (sku.shippingCents == null) return false;
+  if (!shopperMaySeePrice(sku.sku)) return false;
+  if (shopperSkuCheckoutRefused({ productId: sku.sku })) return false;
+  if (shopperCardCharge() == null) return false;
+  return true;
+}
+
 function catalogAvailability(sku: AndersonSku, soldOutSkus: ReadonlySet<string>): CatalogAvailability {
   if (soldOutSkus.has(sku.sku)) return "OutOfStock";
-  if (sku.shippingCents == null) return "OutOfStock";
+  if (!catalogSkuBuyable(sku)) return "OutOfStock";
   return "InStock";
 }
 
@@ -190,7 +202,7 @@ export function catalogPriceLabel(item: AgentCatalogItem) {
 }
 
 export function catalogAvailabilityLabel(item: AgentCatalogItem) {
-  return item.availability === "InStock" ? "In stock" : "Out of stock";
+  return item.availability === "InStock" ? "In stock" : "Currently unavailable";
 }
 
 export function catalogDayRange(days: readonly [number, number]) {

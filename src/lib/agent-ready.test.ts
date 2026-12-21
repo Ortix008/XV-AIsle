@@ -89,7 +89,7 @@ describe("agent-ready catalog mismatch", () => {
       assert.equal(llms.includes(catalogLlmsSkuLine(item)), true, item.sku);
       assert.equal(llms.includes(item.url), true, item.url);
       assert.equal(fact("Price").startsWith(`$${item.price.toFixed(2)}`), true);
-      assert.equal(fact("Availability"), item.availability === "InStock" ? "In stock" : "Out of stock");
+      assert.equal(fact("Availability"), item.availability === "InStock" ? "In stock" : "Currently unavailable");
       assert.equal(fact("Delivery estimate"), catalogDeliveryEstimate(item));
       assert.equal(fact("Returns"), catalogReturnsLine());
       assert.equal(fact("Safety check"), catalogRecallLine(item));
@@ -170,6 +170,8 @@ describe("terms, copy hygiene, and holiday flag", () => {
     assert.equal(aboutMeta.title, "About Us · XV-AIsle");
     assert.equal(sellersMeta.title, "Sell with XV-AIsle · XV-AIsle");
     assert.equal(about.includes("XV-AIsle LLC"), true);
+    assert.equal(about.includes("Florida LLC"), true);
+    assert.equal(about.includes("Verified US Entity"), false);
     assert.equal(about.includes("7901 4th St N, STE 300, St. Petersburg, FL 33702"), true);
     assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
     assert.equal(sellers.includes("Anderson Teak"), true);
@@ -186,6 +188,47 @@ describe("terms, copy hygiene, and holiday flag", () => {
       assert.equal(skuLine.toLowerCase().includes("manufactured wood"), true, sku);
       const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku }));
       assert.equal(/\bsolid teak\b/i.test(html), false, sku);
+    }
+  });
+
+  it("gates catalog, JSON-LD, and Verified Facts on checkout buyability", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousKey = process.env.STRIPE_SECRET_KEY;
+    const { GET } = await import("../app/catalog.json/route");
+    try {
+      process.env.CHECKOUT_OPEN = "1";
+      process.env.STRIPE_SECRET_KEY = "sk_test_catalog_buyable";
+      const openItems = agentCatalogItems();
+      const openDoc = (await (await GET()).json()) as { items: { sku: string; availability: string }[] };
+      for (const item of openItems) {
+        assert.equal(item.availability, "InStock", item.sku);
+        const row = openDoc.items.find((entry) => entry.sku === item.sku);
+        assert.equal(row?.availability, "InStock", item.sku);
+        const offers = catalogProductJsonLd(item, true).offers as { availability: string };
+        assert.equal(offers.availability, "https://schema.org/InStock", item.sku);
+        const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku: item.sku }));
+        assert.equal(html.includes("In stock"), true, item.sku);
+        assert.equal(html.includes("Currently unavailable"), false, item.sku);
+      }
+
+      process.env.CHECKOUT_OPEN = "0";
+      const closedItems = agentCatalogItems();
+      const closedDoc = (await (await GET()).json()) as { items: { sku: string; availability: string }[] };
+      for (const item of closedItems) {
+        assert.equal(item.availability, "OutOfStock", item.sku);
+        const row = closedDoc.items.find((entry) => entry.sku === item.sku);
+        assert.equal(row?.availability, "OutOfStock", item.sku);
+        const offers = catalogProductJsonLd(item, true).offers as { availability: string };
+        assert.equal(offers.availability, "https://schema.org/OutOfStock", item.sku);
+        const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku: item.sku }));
+        assert.equal(html.includes("Currently unavailable"), true, item.sku);
+        assert.equal(html.includes(">In stock<"), false, item.sku);
+      }
+    } finally {
+      if (previousCheckout === undefined) delete process.env.CHECKOUT_OPEN;
+      else process.env.CHECKOUT_OPEN = previousCheckout;
+      if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+      else process.env.STRIPE_SECRET_KEY = previousKey;
     }
   });
 

@@ -53,7 +53,7 @@ export default function AboutPage() {
         <section className="about-identity" aria-labelledby="us-business-identity">
           <div className="about-identity-head">
             <h2 id="us-business-identity">US Business Identity</h2>
-            <p className="sellers-origin-pill">Verified US Entity</p>
+            <p className="sellers-origin-pill">Florida LLC</p>
           </div>
           <dl className="about-identity-grid">
             <div>
