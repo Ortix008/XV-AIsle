@@ -16,7 +16,7 @@ export function FlagshipShelf() {
         <span className="flagship-dot" aria-hidden="true" />
         SOLD BY XV-AISLE
       </p>
-      <h2 id="flagship-heading">Direct US Teak Collection</h2>
+      <h2 id="flagship-heading">Direct US Furniture Collection</h2>
       <p className="flagship-sub">Shipping included in every price. Direct from a verified US warehouse.</p>
       <ul className="flagship-grid">
         {skus.map((sku, index) => {

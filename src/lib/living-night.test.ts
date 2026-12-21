@@ -28,7 +28,7 @@ describe("PR 76 cutouts and conversion", () => {
   it("puts the flagship shelf on the shop index with 600 cutouts", () => {
     const html = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [] }));
     assert.equal(html.includes("SOLD BY XV-AISLE"), true);
-    assert.equal(html.includes("Direct US Teak Collection"), true);
+    assert.equal(html.includes("Direct US Furniture Collection"), true);
     assert.equal(html.includes("Shipping included in every price. Direct from a verified US warehouse."), true);
     for (const sku of visibleAndersonSkus()) {
       assert.equal(html.includes(andersonCutoutSrc(sku.sku, 600)), true, sku.sku);
