@@ -17,10 +17,13 @@ import {
   catalogReturnsLine,
   verifiedFactsRows,
 } from "./agent-catalog";
+import { visibleAmericanDogSkus } from "./american-dog";
+import { isAmericanDogSku } from "./american-dog-ids";
 import { visibleAndersonSkus } from "./anderson-teak";
 import { teakHolidayBannerEnabled } from "./teak-copy";
 import { liveAislePaths } from "./amazon-aisles";
 import { HOW_WE_JUDGE_PATH } from "./aisle-pages";
+import { americanDogSitemapPaths } from "./american-dog";
 import { andersonSitemapPaths } from "./anderson-teak";
 import { directBrandSitemapPaths } from "./direct-brands";
 import { sitemapPagePaths } from "./sitemap-paths";
@@ -48,8 +51,9 @@ function assertCleanCopy(label: string, text: string) {
 describe("agent-ready catalog mismatch", () => {
   it("keeps catalog.json, JSON-LD, llms.txt, and Verified Facts aligned for all 8 SKUs", () => {
     const items = agentCatalogItems();
-    assert.equal(items.length, 8);
+    assert.equal(items.length, 14);
     assert.equal(visibleAndersonSkus().length, 8);
+    assert.equal(visibleAmericanDogSkus().length, 6);
     const llms = publishedLlmsTxt();
     const catalog = agentCatalogDocument("2026-12-21T00:00:00.000Z");
     for (const item of items) {
@@ -76,7 +80,11 @@ describe("agent-ready catalog mismatch", () => {
       assert.deepEqual(catalogRow.handling_days, item.handling_days);
       assert.deepEqual(catalogRow.transit_days, item.transit_days);
       assert.equal(catalogRow.returns.window_days, 14);
-      assert.equal(catalogRow.recall_check.checked_on, item.recall_check.checked_on);
+      if (item.recall_check) {
+        assert.equal(catalogRow.recall_check?.checked_on, item.recall_check.checked_on);
+      } else {
+        assert.equal(catalogRow.recall_check, undefined);
+      }
       assert.equal(jsonLd.sku, item.sku);
       assert.equal(offers.url, item.url);
       assert.equal(offers.price, item.price.toFixed(2));
@@ -90,14 +98,26 @@ describe("agent-ready catalog mismatch", () => {
       assert.equal(llms.includes(item.url), true, item.url);
       assert.equal(fact("Price").startsWith(`$${item.price.toFixed(2)}`), true);
       assert.equal(fact("Availability"), item.availability === "InStock" ? "In stock" : "Currently unavailable");
-      assert.equal(fact("Delivery estimate"), catalogDeliveryEstimate(item));
-      assert.equal(fact("Returns"), catalogReturnsLine());
-      assert.equal(fact("Safety check"), catalogRecallLine(item));
+      if (isAmericanDogSku(item.sku)) {
+        assert.equal(fact("Ships from"), "American Dog, Denver, CO");
+        assert.equal(fact("Ships to"), "US addresses only");
+        assert.equal(fact("Delivery estimate"), "5 to 7 business days processing, plus 3 to 5 business days US shipping");
+        assert.equal(fact("Returns"), "14 days from delivery (original packaging and box required)");
+      } else {
+        assert.equal(fact("Delivery estimate"), catalogDeliveryEstimate(item));
+        assert.equal(fact("Returns"), catalogReturnsLine());
+        assert.equal(fact("Safety check"), catalogRecallLine(item));
+      }
       const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku: item.sku }));
       assert.match(html, /Verified Facts/);
       assert.match(html, /<section class="vf-block"/);
-      assert.equal(html.includes(catalogDeliveryEstimate(item)), true);
-      assert.equal(html.includes("Leaves the warehouse in about"), true);
+      if (isAmericanDogSku(item.sku)) {
+        assert.equal(html.includes("American Dog, Denver, CO"), true);
+        assert.equal(html.includes("Anderson Teak returns"), false);
+      } else {
+        assert.equal(html.includes(catalogDeliveryEstimate(item)), true);
+        assert.equal(html.includes("Leaves the warehouse in about"), true);
+      }
       assert.equal(html.includes(EM_DASH), false);
       assert.equal(html.includes(EN_DASH), false);
     }
@@ -105,7 +125,7 @@ describe("agent-ready catalog mismatch", () => {
 });
 
 describe("sitemap about and sellers", () => {
-  it("lists /about and /sellers, 35 unique URLs, and no duplicate Anderson SKUs", async () => {
+  it("lists /about and /sellers, 41 unique URLs, and no duplicate Anderson SKUs", async () => {
     const { sitemapListsProduct } = await import("../app/sitemap");
     const { listPublished } = await import("./server/store");
     const { ensureAndersonListings } = await import("./server/anderson-shelf");
@@ -120,6 +140,7 @@ describe("sitemap about and sellers", () => {
       `${origin}${HOW_WE_JUDGE_PATH}`,
       ...andersonSitemapPaths().map((path) => `${origin}${path}`),
       ...directBrandSitemapPaths().map((path) => `${origin}${path}`),
+      ...americanDogSitemapPaths().map((path) => `${origin}${path}`),
       ...listPublished()
         .filter(sitemapListsProduct)
         .map((listing) => `${origin}/shop/${listing.productId}`),
@@ -127,7 +148,10 @@ describe("sitemap about and sellers", () => {
     assert.equal(urls.includes("https://xvaisle.com/about"), true);
     assert.equal(urls.includes("https://xvaisle.com/sellers"), true);
     assert.equal(new Set(urls).size, urls.length);
-    assert.equal(urls.length, 35);
+    assert.equal(urls.length, 41);
+    for (const sku of visibleAmericanDogSkus()) {
+      assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), true, sku.sku);
+    }
     for (const sku of visibleAndersonSkus()) {
       assert.equal(urls.filter((url) => url.endsWith(`/${sku.sku}`)).length, 1, sku.sku);
       assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), false, sku.sku);

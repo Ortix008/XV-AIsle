@@ -155,7 +155,8 @@ async function main() {
   assert(!ids.includes("quiet-pan"), "the listings API hides a Coming soon item");
   assert(!ids.includes("bundle-set"), "the listings API hides a bundle");
   const { pricedTeakCents } = await import("../src/lib/sku-price");
-  const hiddenListings = body.listings.filter((item) => pricedTeakCents(item.productId) == null);
+  const { pricedOwnStoreCents } = await import("../src/lib/priced-own-store");
+  const hiddenListings = body.listings.filter((item) => pricedOwnStoreCents(item.productId) == null);
   const pricedListings = body.listings.filter((item) => pricedTeakCents(item.productId) != null);
   assert(pricedListings.length === 8, "the eight priced teak SKUs stay in the listings API");
   const hiddenJson = JSON.stringify(hiddenListings);
@@ -163,7 +164,7 @@ async function main() {
   assert(!hiddenJson.includes("$"), "the listings API does not format a price while hidden");
   const { publicGridListings } = await import("../src/lib/server/shop-catalog");
   const hiddenGridList = publicGridListings();
-  const hiddenGrid = JSON.stringify(hiddenGridList.filter((item) => pricedTeakCents(item.productId) == null));
+  const hiddenGrid = JSON.stringify(hiddenGridList.filter((item) => pricedOwnStoreCents(item.productId) == null));
   assert(!hiddenGrid.includes("priceCents"), "hidden prices stay out of the shop payload");
   const gridIds = hiddenGridList.map((item) => item.productId);
   assert(gridIds.includes("photo-pan"), "the home payload keeps a real photo");

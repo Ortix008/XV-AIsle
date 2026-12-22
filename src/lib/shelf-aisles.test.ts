@@ -121,7 +121,7 @@ describe("buy cards and returns lines", () => {
     assert.equal(shelfItemCount("kitchen"), 4);
     assert.equal(shelfHiddenCount("holiday"), 0);
     assert.equal(shelfItemCount("holiday"), 4);
-    assert.equal(shelfItemCount("home-and-gifts"), 8);
+    assert.equal(shelfItemCount("home-and-gifts"), 14);
     assert.equal(shelfItemCount("anderson-teak"), 8);
     const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
     const holiday = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));

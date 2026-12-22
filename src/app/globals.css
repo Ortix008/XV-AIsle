@@ -4401,6 +4401,11 @@ html.brand-font .hero-aisle h1 {
   line-height: 20px;
 }
 .ap-terms p, .ap-facts { margin: 0; }
+.sku-buy-col > .ap-facts + .ap-facts,
+.sku-buy-col > .ap-facts + .ap-benefit-rows,
+.sku-buy-col > .ap-benefit-rows + .ap-facts {
+  margin-top: 12px;
+}
 .ap-buy {
   display: flex;
   align-items: center;

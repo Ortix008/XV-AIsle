@@ -1,3 +1,4 @@
+import { americanDogCents, isAmericanDogSku } from "../american-dog";
 import { andersonBySku } from "../anderson-teak";
 import { shopperPriceView, showShopPrices } from "../shop-prices";
 import { pricedTeakCents } from "../sku-price";
@@ -18,6 +19,9 @@ export function shopperMaySeePrice(productId: string, pricesOn = showShopPrices(
   if (isAndersonTeakSku(productId)) {
     if (pricedTeakCents(productId) == null) return false;
     return itemOrderable(productId);
+  }
+  if (isAmericanDogSku(productId)) {
+    return americanDogCents(productId) != null;
   }
   return pricesOn && itemOrderable(productId);
 }

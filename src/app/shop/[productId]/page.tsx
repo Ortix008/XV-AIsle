@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AislePicks, type AislePick } from "@/components/aisle-picks";
+import { AmericanDogProduct } from "@/components/american-dog-product";
 import { AndersonProduct } from "@/components/anderson-product";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
@@ -23,12 +24,13 @@ import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { itemOrderable, shopperMaySeePrice, withShopperPrice } from "@/lib/server/price-visibility";
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
+import { americanDogBySku } from "@/lib/american-dog";
 import { andersonBySku, andersonProductPath } from "@/lib/anderson-teak";
 import { shopCanonicalPath } from "@/lib/direct-brands";
 import { productOgImage } from "@/lib/product-og";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
-import { pricedTeakCents } from "@/lib/sku-price";
+import { pricedOwnStoreCents } from "@/lib/priced-own-store";
 import { showsTeakProp65 } from "@/lib/prop65-skus";
 import { buyerShareHref, resellerShareHref } from "@/lib/x-share";
 
@@ -136,17 +138,28 @@ export default async function ProductPage({
       : buyerShareHref({ title: listing.title, productUrl });
   const operator = isOperatorAccount(account);
   const held = isHeldSample(listing);
-  const pricedTeak = pricedTeakCents(listing.productId) != null;
-  const checkoutClosed = pricedTeak
+  const pricedOwnStore = pricedOwnStoreCents(listing.productId) != null;
+  const checkoutClosed = pricedOwnStore
     ? shopperSkuCheckoutRefused({ productId: listing.productId })
     : checkoutGate.refused();
   const teakSku = andersonBySku(listing.productId);
+  const dogSku = americanDogBySku(listing.productId);
   const buyable = pricesOn && !checkoutClosed && itemOrderable(listing.productId);
   if (teakSku) {
     return (
       <ShopFrame livingNight>
         <div className="teak-shop-product">
           <AndersonProduct sku={teakSku} origin={origin} showPrices={pricesOn} />
+          <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
+        </div>
+      </ShopFrame>
+    );
+  }
+  if (dogSku) {
+    return (
+      <ShopFrame livingNight>
+        <div className="teak-shop-product">
+          <AmericanDogProduct sku={dogSku} origin={origin} showPrices={pricesOn} />
           <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
         </div>
       </ShopFrame>

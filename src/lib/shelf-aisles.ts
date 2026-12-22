@@ -1,3 +1,4 @@
+import { visibleAmericanDogSkus } from "@/lib/american-dog";
 import { giftsAndersonSkus, kitchenAndersonSkus, visibleAndersonSkus } from "@/lib/anderson-teak";
 import { HOLIDAY_GUIDE_PICKS, visibleGuidePicks } from "@/lib/aisle-pages";
 import {
@@ -45,7 +46,7 @@ export type ShelfAisleSlug = (typeof SHELF_AISLE_ORDER)[number];
  * Visible products after Wait/Skip cards are left out of the aisle page.
  * - kitchen / holiday: AmazonAisle.items plus kitchen own-store SKUs and Holiday Zazzle gift cards.
  * - anderson-teak: visibleAndersonSkus() in src/lib/anderson-teak.ts
- * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS plus the non-kitchen Anderson Teak SKUs
+ * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS plus the non-kitchen Anderson Teak SKUs and American Dog SKUs
  * - every other slug: AmazonAisle.items in AMAZON_AISLES (src/lib/amazon-aisles.ts)
  * An aisle whose guide picks are all Wait or Skip counts as zero and sorts last.
  */
@@ -57,7 +58,9 @@ export function shelfItemCount(slug: string) {
     return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleGuidePicks(HOLIDAY_GUIDE_PICKS).filter((pick) => pick.partner === "Zazzle").length;
   }
   if (slug === "anderson-teak") return visibleAndersonSkus().length;
-  if (slug === "home-and-gifts") return HOME_AND_GIFTS_AMAZON_PICKS.length + giftsAndersonSkus().length;
+  if (slug === "home-and-gifts") {
+    return HOME_AND_GIFTS_AMAZON_PICKS.length + giftsAndersonSkus().length + visibleAmericanDogSkus().length;
+  }
   return AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0;
 }
 

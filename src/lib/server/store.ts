@@ -28,6 +28,7 @@ import { checkoutCountyKey, floridaTaxLabel, quoteFloridaSalesTax } from "../flo
 import { isUnpaidStatus } from "../order-status";
 import { CHECKOUT_REUSE_MS, checkoutFingerprint } from "../checkout-reuse";
 import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "../test-sku";
+import { pricedOwnStoreCents } from "../priced-own-store";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
 
@@ -898,6 +899,8 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
   const receiptToken = randomBytes(32).toString("hex");
   if (isTestSkuId(input.productId)) return { error: "That page is not on the store." as const };
   const page = listingFrom(listing);
+  const catalogCents = pricedOwnStoreCents(page.productId);
+  if (catalogCents != null) page.priceCents = catalogCents;
   if (
     isWoodTrayListing(page) ||
     isScentedCandleListing(page) ||
@@ -1036,7 +1039,7 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
     throw error;
   }
   if (stockError) return { error: stockError as "Sold out" | "Order between 1 and 5." | "That page is not on the store." | "Choose a product." };
-  return { order: getOrder(id)!, listing: listingFrom(listing), receiptToken };
+  return { order: getOrder(id)!, listing: page, receiptToken };
 }
 
 const TEST_SKU_DETAIL = "Checkout test item. SKU XV-TEST-1. Do not place this with a supplier.";
