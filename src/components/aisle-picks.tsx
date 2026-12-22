@@ -4,6 +4,7 @@ import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { money } from "@/lib/money";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { productIsPackshot } from "@/lib/shop-packshot";
+import { isAmericanDogSku } from "@/lib/american-dog-ids";
 
 export type AislePick = {
   productId: string;
@@ -46,12 +47,27 @@ export function AislePicks({
                 href={`/shop/${pick.productId}`}
                 className="product-card block h-full rounded-2xl border border-border bg-card p-2"
               >
-                <ProductFrame
-                  src={pick.image}
-                  alt={pick.title}
-                  sizes="(min-width: 1024px) 240px, 50vw"
-                  packshot={productIsPackshot(pick.productId)}
-                />
+                {isAmericanDogSku(pick.productId) ? (
+                  <span className="dark-well flagship-well">
+                    {/* Local staged webp. next/image would rewrite sizes we already set. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={pick.image}
+                      alt={pick.title}
+                      width={1000}
+                      height={1000}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </span>
+                ) : (
+                  <ProductFrame
+                    src={pick.image}
+                    alt={pick.title}
+                    sizes="(min-width: 1024px) 240px, 50vw"
+                    packshot={productIsPackshot(pick.productId)}
+                  />
+                )}
                 <div className="shop-card-text">
                   <p className="shop-card-eyebrow" aria-hidden />
                   <h3 className="shop-card-title">{pick.title}</h3>

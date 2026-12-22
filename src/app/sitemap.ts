@@ -5,6 +5,7 @@ import { visibleOnShop } from "@/lib/server/starter-shelf";
 import { appOrigin } from "@/lib/server/stripe";
 import { listPublished } from "@/lib/server/store";
 import { liveAislePaths } from "@/lib/amazon-aisles";
+import { americanDogSitemapPaths } from "@/lib/american-dog";
 import { andersonSitemapPaths } from "@/lib/anderson-teak";
 import { HOW_WE_JUDGE_PATH } from "@/lib/aisle-pages";
 import { publicGridListings } from "@/lib/server/shop-catalog";
@@ -12,6 +13,7 @@ import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { comingSoonListing } from "@/lib/supplier-confirm";
 import { sitemapEntry, sitemapPagePaths } from "@/lib/sitemap-paths";
 import { isTestSkuId } from "@/lib/test-sku";
+import { isAmericanDogSku } from "@/lib/american-dog";
 import { isAndersonTeakSku } from "@/lib/teak-shopper-lines";
 import { directBrandSitemapPaths, isDirectBrandSku } from "@/lib/direct-brands";
 
@@ -35,6 +37,7 @@ export function sitemapListsProduct(listing: {
   // Anderson Teak and published direct-brand SKUs keep one canonical aisle URL.
   if (isAndersonTeakSku(listing.productId)) return false;
   if (isDirectBrandSku(listing.productId)) return false;
+  if (isAmericanDogSku(listing.productId)) return false;
   if (isQaCheckoutListing(listing)) return false;
   if (!visibleOnShop(listing)) return false;
   if (listing.kind === "bundle") return false;
@@ -53,9 +56,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     `${origin}${HOW_WE_JUDGE_PATH}`,
     ...andersonSitemapPaths().map((path) => `${origin}${path}`),
     ...directBrandSitemapPaths().map((path) => `${origin}${path}`),
+    ...americanDogSitemapPaths().map((path) => `${origin}${path}`),
   ];
   const products = listPublished()
     .filter(sitemapListsProduct)
     .map((listing) => `${origin}/shop/${listing.productId}`);
-  return [...pages, ...products].map((url) => sitemapEntry(url));
+  return [...new Set([...pages, ...products])].map((url) => sitemapEntry(url));
 }

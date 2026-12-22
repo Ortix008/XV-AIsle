@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ShopGrid, type ShopCard } from "../components/shop-grid";
 import { money } from "./money";
 import { SHOP_CARD_STATUS, showShopPrices } from "./shop-prices";
+import { pricedOwnStoreCents } from "./priced-own-store";
 import { pricedTeakCents } from "./sku-price";
 
 function cardHtml(html: string, productId: string) {
@@ -54,7 +55,7 @@ describe("homepage featured prices", () => {
       assert.equal(featured.length, 4);
       for (const listing of featured) {
         const card = cardHtml(html, listing.productId);
-        const cents = pricedTeakCents(listing.productId);
+        const cents = pricedOwnStoreCents(listing.productId);
         if (cents != null) {
           assert.equal(card.includes(money(cents / 100)), true, listing.productId);
           assert.equal(card.includes(SHOP_CARD_STATUS), false, listing.productId);

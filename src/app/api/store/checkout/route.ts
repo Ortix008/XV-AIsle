@@ -16,7 +16,7 @@ import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
-import { pricedTeakCents } from "@/lib/sku-price";
+import { pricedOwnStoreCents } from "@/lib/priced-own-store";
 import {
   isAndersonTeakSku,
   TEAK_EXCLUDED_ADDRESS,
@@ -203,8 +203,8 @@ export async function POST(request: Request) {
     }
     const compareAt = compareAtRejection(body);
     if (compareAt) return checkoutError(compareAt, 400, form);
-    const pricedTeak = pricedTeakCents(productId) != null;
-    if (shopperCheckoutClosed(getListing(productId)) || (!pricedTeak && checkoutGate.refused())) {
+    const pricedOwnStore = pricedOwnStoreCents(productId) != null;
+    if (shopperCheckoutClosed(getListing(productId)) || (!pricedOwnStore && checkoutGate.refused())) {
       return checkoutError("That page is not on the store.", 400, form);
     }
   }

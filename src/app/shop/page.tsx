@@ -14,6 +14,8 @@ import { shopCardsWithPhotos } from "@/lib/shop-photo";
 import { homeGiftsListed, shopStallTabs } from "@/lib/home-aisles";
 import { shelfAisleCards } from "@/lib/shelf-aisles";
 import { giftsAndersonSkus } from "@/lib/anderson-teak";
+import { isAmericanDogSku } from "@/lib/american-dog";
+import { AmericanDogShelf } from "@/components/american-dog-shelf";
 import { FlagshipShelf } from "@/components/flagship-shelf";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
@@ -58,11 +60,16 @@ export function ShopScreen({
   const giftsTeak = new Set(giftsAndersonSkus().map((sku) => sku.sku));
   const shown = world ? photos.filter((item) => listingInStall(item, world.slug)) : photos;
   const gridListings =
-    canonical === "home-and-gifts" ? shown.filter((item) => !giftsTeak.has(item.productId)) : shown;
+    canonical === "home-and-gifts"
+      ? shown.filter((item) => !giftsTeak.has(item.productId) && !isAmericanDogSku(item.productId))
+      : shown;
   const showAmazonPicks = canonical === "home-and-gifts";
   const shopIndex = !canonical;
   return (
-    <ShopFrame showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0} livingNight={shopIndex}>
+    <ShopFrame
+      showAmazonDisclosure={showAmazonPicks && amazonPicks.length > 0}
+      livingNight={shopIndex || canonical === "home-and-gifts"}
+    >
       <ShopBandPreload />
       <ShopGrid
         kicker={world || aisle ? "Aisle" : "Store"}
@@ -84,10 +91,14 @@ export function ShopScreen({
         hideProductCards={shopIndex}
         afterHero={
           shopIndex ? (
-            <FlagshipShelf />
+            <>
+              <FlagshipShelf />
+              <AmericanDogShelf />
+            </>
           ) : showAmazonPicks ? (
             <>
               <TeakBand skus={giftsAndersonSkus()} headingId="gifts-teak" />
+              <AmericanDogShelf />
               <AmazonPickGrid items={amazonPicks} />
               <HomeGiftSpots offers={giftOffers} traffic={traffic} />
             </>

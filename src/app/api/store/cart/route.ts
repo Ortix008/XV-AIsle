@@ -1,6 +1,6 @@
 import { checkoutGate } from "@/lib/checkout-gate";
 import { checkoutOpen } from "@/lib/shop-buying";
-import { pricedTeakCents } from "@/lib/sku-price";
+import { pricedOwnStoreCents } from "@/lib/priced-own-store";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { evaluateStock } from "@/lib/server/inventory";
 import { allowClient } from "@/lib/server/rate-limit";
@@ -14,8 +14,8 @@ export async function POST(request: Request) {
     variantId?: string;
     qty?: number;
   } | null;
-  const pricedTeak = pricedTeakCents(body?.productId) != null;
-  if (pricedTeak) {
+  const pricedOwnStore = pricedOwnStoreCents(body?.productId) != null;
+  if (pricedOwnStore) {
     if (!checkoutOpen() || shopperCardCharge() == null) {
       return Response.json(CLOSED, { status: 503 });
     }

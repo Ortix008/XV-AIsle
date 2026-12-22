@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { withoutAssembledInUsa } from "../order-facts";
+import { ensureAmericanDogListings } from "./american-dog-shelf";
 import { ensureAndersonListings } from "./anderson-shelf";
 import { ensureDirectBrandListings } from "./direct-brand-shelf";
 import { ensureStockSchema } from "../stock-caps";
@@ -278,6 +279,7 @@ export function getDb() {
   ensureStockSchema(next);
   addColumn(next, "listings", "price_live", "INTEGER NOT NULL DEFAULT 0");
   ensureAndersonListings(next);
+  ensureAmericanDogListings(next);
   ensureDirectBrandListings(next);
   db = next;
   return next;

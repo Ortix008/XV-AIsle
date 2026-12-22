@@ -10,6 +10,20 @@ import {
   visibleAndersonSkus,
   type AndersonSku,
 } from "./anderson-teak";
+import {
+  AMERICAN_DOG_BRAND,
+  AMERICAN_DOG_DELIVERY_ESTIMATE,
+  AMERICAN_DOG_FACTS_CHECKED_ON,
+  AMERICAN_DOG_HANDLING_DAYS,
+  AMERICAN_DOG_RETURNS_FACT,
+  AMERICAN_DOG_SHIPS_FROM,
+  AMERICAN_DOG_SHIPS_TO,
+  AMERICAN_DOG_TRANSIT_DAYS,
+  americanDogProductPath,
+  isAmericanDogSku,
+  visibleAmericanDogSkus,
+  type AmericanDogSku,
+} from "./american-dog";
 import { COMPANY_STORE } from "./company";
 import { shopperMaySeePrice } from "./server/price-visibility";
 import { shopperCardCharge } from "./server/stripe";
@@ -30,10 +44,10 @@ export type CatalogAvailability = "InStock" | "OutOfStock";
 export type AgentCatalogReturns = {
   window_days: 14;
   method: "mail";
-  customer_pays_return_shipping: true;
-  condition: "unassembled, original box";
-  refund: "full item price";
-  policy_url: "https://xvaisle.com/aisles/anderson-teak/returns";
+  customer_pays_return_shipping?: boolean;
+  condition: string;
+  refund: string;
+  policy_url: string;
 };
 
 export type AgentCatalogItem = {
@@ -50,15 +64,15 @@ export type AgentCatalogItem = {
   brand: string;
   ships_from: {
     country: "US";
-    supplier: "Anderson Teak";
+    supplier: string;
     verified_on: string;
     source: string;
   };
-  ships_to: "US (48 states)";
+  ships_to: string;
   handling_days: [number, number];
   transit_days: [number, number];
   returns: AgentCatalogReturns;
-  recall_check: { source: "CPSC"; checked_on: string };
+  recall_check?: { source: "CPSC"; checked_on: string };
   price_checked_on: string;
   gtin: string | null;
   manufacturedWood: boolean;
@@ -80,6 +94,14 @@ const RETURNS: AgentCatalogReturns = {
   policy_url: "https://xvaisle.com/aisles/anderson-teak/returns",
 };
 
+const AMERICAN_DOG_RETURNS: AgentCatalogReturns = {
+  window_days: 14,
+  method: "mail",
+  condition: "original packaging and box required",
+  refund: "full item price",
+  policy_url: "https://xvaisle.com/shop/returns",
+};
+
 export function catalogMaterial(sku: Pick<AndersonSku, "manufacturedWood" | "specs" | "sku">) {
   if (sku.manufacturedWood) return "manufactured wood";
   if (/\bsolid teak\b/i.test(sku.specs)) return "solid teak";
@@ -99,7 +121,7 @@ function handlingDays(leadBusinessDays: number | null): [number, number] {
 }
 
 /** Same buyable gate main used for Product JSON-LD, plus card payment readiness. */
-export function catalogSkuBuyable(sku: Pick<AndersonSku, "sku" | "shippingCents">) {
+export function catalogSkuBuyable(sku: { sku: string; shippingCents: number | null }) {
   if (sku.shippingCents == null) return false;
   if (!shopperMaySeePrice(sku.sku)) return false;
   if (shopperSkuCheckoutRefused({ productId: sku.sku })) return false;
@@ -107,7 +129,7 @@ export function catalogSkuBuyable(sku: Pick<AndersonSku, "sku" | "shippingCents"
   return true;
 }
 
-function catalogAvailability(sku: AndersonSku, soldOutSkus: ReadonlySet<string>): CatalogAvailability {
+function catalogAvailability(sku: { sku: string; shippingCents: number | null }, soldOutSkus: ReadonlySet<string>): CatalogAvailability {
   if (soldOutSkus.has(sku.sku)) return "OutOfStock";
   if (!catalogSkuBuyable(sku)) return "OutOfStock";
   return "InStock";
@@ -145,12 +167,47 @@ function andersonCatalogItem(sku: AndersonSku, soldOutSkus: ReadonlySet<string>)
   };
 }
 
-/** Live Sold-by-XV-AIsle rows. Anderson Teak today; pass extraItems when DIRECT_BRANDS publish. */
+function americanDogCatalogItem(sku: AmericanDogSku, soldOutSkus: ReadonlySet<string>): AgentCatalogItem {
+  const path = americanDogProductPath(sku.sku);
+  return {
+    sku: sku.sku,
+    name: sku.name,
+    summary: sku.blurb,
+    url: `${CATALOG_ORIGIN}${path}`,
+    image: `${CATALOG_ORIGIN}${sku.image.src}`,
+    price: sku.priceCents / 100,
+    priceCents: sku.priceCents,
+    shipping_included: true,
+    availability: catalogAvailability(sku, soldOutSkus),
+    seller: "XV-AIsle",
+    brand: AMERICAN_DOG_BRAND,
+    ships_from: {
+      country: "US",
+      supplier: AMERICAN_DOG_BRAND,
+      verified_on: AMERICAN_DOG_FACTS_CHECKED_ON,
+      source: "American Dog product listing and Denver, CO fulfillment confirmation",
+    },
+    ships_to: AMERICAN_DOG_SHIPS_TO,
+    handling_days: [AMERICAN_DOG_HANDLING_DAYS[0], AMERICAN_DOG_HANDLING_DAYS[1]],
+    transit_days: [AMERICAN_DOG_TRANSIT_DAYS[0], AMERICAN_DOG_TRANSIT_DAYS[1]],
+    returns: AMERICAN_DOG_RETURNS,
+    price_checked_on: AMERICAN_DOG_FACTS_CHECKED_ON,
+    gtin: null,
+    manufacturedWood: false,
+    material: "1680D Nylon Ballistic",
+  };
+}
+
+/** Live Sold-by-XV-AIsle rows. Anderson Teak and American Dog; pass extraItems when DIRECT_BRANDS publish. */
 export function agentCatalogItems(
   soldOutSkus: ReadonlySet<string> = new Set(),
   extraItems: readonly AgentCatalogItem[] = [],
 ): AgentCatalogItem[] {
-  return [...visibleAndersonSkus().map((sku) => andersonCatalogItem(sku, soldOutSkus)), ...extraItems];
+  return [
+    ...visibleAndersonSkus().map((sku) => andersonCatalogItem(sku, soldOutSkus)),
+    ...visibleAmericanDogSkus().map((sku) => americanDogCatalogItem(sku, soldOutSkus)),
+    ...extraItems,
+  ];
 }
 
 export function catalogItemBySku(
@@ -182,6 +239,7 @@ function publicCatalogItem(item: AgentCatalogItem) {
     price_checked_on: item.price_checked_on,
   };
   if (item.gtin) row.gtin = item.gtin;
+  if (!item.recall_check) delete row.recall_check;
   return row;
 }
 
@@ -244,13 +302,24 @@ export function catalogReturnsLine() {
 }
 
 export function catalogRecallLine(item: AgentCatalogItem) {
-  if (!item.recall_check.checked_on) return CATALOG_NOT_CONFIRMED;
+  if (!item.recall_check?.checked_on) return CATALOG_NOT_CONFIRMED;
   return `No recalls found in CPSC records (checked ${catalogDisplayDate(item.recall_check.checked_on)}).`;
 }
 
 export type VerifiedFactsRow = { label: string; value: string; href?: string };
 
 export function verifiedFactsRows(item: AgentCatalogItem): VerifiedFactsRow[] {
+  if (isAmericanDogSku(item.sku)) {
+    return [
+      { label: "Price", value: `${catalogPriceLabel(item)} (Shipping is included in the price.)` },
+      { label: "Availability", value: catalogAvailabilityLabel(item) },
+      { label: "Sold by", value: "XV-AIsle" },
+      { label: "Ships from", value: AMERICAN_DOG_SHIPS_FROM },
+      { label: "Ships to", value: AMERICAN_DOG_SHIPS_TO },
+      { label: "Delivery estimate", value: AMERICAN_DOG_DELIVERY_ESTIMATE },
+      { label: "Returns", value: AMERICAN_DOG_RETURNS_FACT },
+    ];
+  }
   return [
     { label: "Price", value: `${catalogPriceLabel(item)} (Shipping is included in the price.)` },
     { label: "Availability", value: catalogAvailabilityLabel(item) },
@@ -292,11 +361,16 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
     shippingDetails: {
       "@type": "OfferShippingDetails",
       shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "USD" },
-      shippingDestination: {
-        "@type": "DefinedRegion",
-        addressCountry: "US",
-        addressRegion: [...LOWER_48_REGIONS],
-      },
+      shippingDestination: isAmericanDogSku(item.sku)
+        ? {
+            "@type": "DefinedRegion",
+            addressCountry: "US",
+          }
+        : {
+            "@type": "DefinedRegion",
+            addressCountry: "US",
+            addressRegion: [...LOWER_48_REGIONS],
+          },
       deliveryTime: {
         "@type": "ShippingDeliveryTime",
         handlingTime: {
@@ -319,7 +393,9 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: item.returns.window_days,
       returnMethod: "https://schema.org/ReturnByMail",
-      returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+      ...(item.returns.customer_pays_return_shipping
+        ? { returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" }
+        : {}),
       merchantReturnLink: item.returns.policy_url,
     },
   };
@@ -327,6 +403,18 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
 }
 
 export function catalogBreadcrumbJsonLd(item: AgentCatalogItem) {
+  if (isAmericanDogSku(item.sku)) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${CATALOG_ORIGIN}/` },
+        { "@type": "ListItem", position: 2, name: "Shop", item: `${CATALOG_ORIGIN}/shop` },
+        { "@type": "ListItem", position: 3, name: "Home & Gifts", item: `${CATALOG_ORIGIN}/shop?aisle=home-and-gifts` },
+        { "@type": "ListItem", position: 4, name: item.name, item: item.url },
+      ],
+    };
+  }
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -357,7 +445,12 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
     "",
     `- [Anderson Teak](${CATALOG_ORIGIN}/aisles/anderson-teak): Tables, carts, and patio pieces sold by XV-AIsle and shipped from Anderson Teak's US warehouse.`,
   ];
-  for (const item of items) lines.push(catalogLlmsSkuLine(item));
+  for (const item of items.filter((row) => !isAmericanDogSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
+  lines.push("");
+  lines.push(
+    `- [American Dog](${CATALOG_ORIGIN}/shop?aisle=home-and-gifts): Dog beds and crate pads sold by XV-AIsle and shipped from American Dog in Denver, CO.`,
+  );
+  for (const item of items.filter((row) => isAmericanDogSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
   lines.push("");
   lines.push("## Store policies and company pages");
   lines.push("");
@@ -373,5 +466,5 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
 
 /** Hidden SKUs stay out of the public catalog even if a caller asks by id. */
 export function catalogHasSku(sku: string) {
-  return Boolean(ANDERSON_SKUS.find((row) => row.sku === sku && row.visible));
+  return Boolean(ANDERSON_SKUS.find((row) => row.sku === sku && row.visible) || isAmericanDogSku(sku));
 }
