@@ -14,6 +14,8 @@ export function checkoutFingerprint(input: {
   postal: string;
   country: string;
   county?: string | null;
+  personalization?: string | null;
+  rush?: boolean | null;
 }) {
   const payload = {
     qty: input.qty,
@@ -25,6 +27,8 @@ export function checkoutFingerprint(input: {
     postal: input.postal.trim().replace(/[\s-]/g, ""),
     country: input.country.trim().toUpperCase(),
     county: input.county?.trim().toUpperCase() || null,
+    personalization: input.personalization?.trim() || null,
+    rush: input.rush === true,
   };
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }

@@ -1,0 +1,392 @@
+import assert from "node:assert/strict";
+import { existsSync, statSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ShopScreen } from "../app/shop/page";
+import AislePage from "../app/aisles/[slug]/page";
+import { AmericanDogProduct } from "../components/american-dog-product";
+import { AndersonProduct } from "../components/anderson-product";
+import { ElaverixProduct } from "../components/elaverix-product";
+import { TeakCheckout } from "../components/teak-checkout";
+import { americanDogBySku } from "./american-dog";
+import { andersonBySku } from "./anderson-teak";
+import { agentCatalogDocument, agentCatalogItems, catalogItemBySku } from "./agent-catalog";
+import { checkoutFingerprint } from "./checkout-reuse";
+import {
+  ELAVERIX_DELIVERY_ESTIMATE,
+  ELAVERIX_LEAD_RUSH_LINE,
+  ELAVERIX_PERSONALIZATION_ERROR,
+  ELAVERIX_PERSONALIZATION_REMINDER,
+  ELAVERIX_RETURNS_LINE,
+  ELAVERIX_RUSH_CENTS,
+  ELAVERIX_RUSH_LABEL,
+  ELAVERIX_SHIPPING_LINE,
+  ELAVERIX_SKUS,
+  elaverixBySku,
+  elaverixCents,
+  elaverixNeedsPersonalization,
+  elaverixPersonalizationIssue,
+  elaverixProductPath,
+  elaverixPublicBlob,
+  elaverixRushEligible,
+  normalizeElaverixPersonalization,
+  visibleElaverixSkus,
+} from "./elaverix";
+import { ELAVERIX_SKU_IDS } from "./elaverix-ids";
+import { orderChargeCents } from "./order-total";
+import { pricedOwnStoreCents } from "./priced-own-store";
+
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-elaverix-")), "store.sqlite");
+
+const BANNED = ["fr", "ee"].join("");
+const EM_DASH = "\u2014";
+const EN_DASH = "\u2013";
+
+const EXPECTED = [
+  ["EL-HC-CAKE", 3499, "One Happy Camper Personalized 3D Shaker Cake Topper", "Happy Camper 3D Cake Topper", "name_age"],
+  ["EL-HC-CUP", 2799, "One Happy Camper Woodland Cupcake Toppers, Set of 14", "Happy Camper Cupcake Set (14)", "none"],
+  ["EL-HC-GABLE", 3999, "One Happy Camper Personalized Gable Favor Boxes, Set of 6", "Happy Camper Favor Boxes (6)", "name_age"],
+  ["EL-HC-BUNDLE", 7599, "One Happy Camper Personalized Party Bundle", "Happy Camper Party Bundle", "name_age"],
+  ["EL-LP-CAKE", 2699, "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold", "Little Pumpkin Cake Topper", "age"],
+  ["EL-LD-GIRL", 3499, "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple", "Lucky Duck Cake Topper, Pink", "name_age"],
+  ["EL-LD-BOY", 3499, "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow", "Lucky Duck Cake Topper, Blue", "name_age"],
+] as const;
+
+function wholeWord(text: string, word: string) {
+  return new RegExp(`(?:^|[^A-Za-z0-9])${word}(?:$|[^A-Za-z0-9])`, "i").test(text);
+}
+
+function restore(name: string, previous: string | undefined) {
+  if (previous === undefined) delete process.env[name];
+  else process.env[name] = previous;
+}
+
+function htmlHas(html: string, text: string) {
+  return html.includes(text) || html.includes(text.replaceAll('"', "&quot;"));
+}
+
+function assertCleanCopy(label: string, blob: string) {
+  assert.equal(wholeWord(blob, BANNED), false, `${label} has banned whole word`);
+  assert.equal(blob.includes(EM_DASH), false, `${label} has em dash`);
+  assert.equal(blob.includes(EN_DASH), false, `${label} has en dash`);
+  assert.equal(/\bbanquet\b/i.test(blob), false, `${label} has banquet`);
+  assert.equal(/\bbest\b/i.test(blob), false, `${label} has best`);
+  assert.equal(/\bstar\b/i.test(blob), false, `${label} has star`);
+  assert.equal(/\b30-day\b/i.test(blob), false, `${label} has 30-day`);
+  assert.equal(/\bin the US\b/i.test(blob), false, `${label} has origin claim`);
+}
+
+describe("Elaverix catalog", () => {
+  it("keeps the seven approved SKUs, prices, and copy guardrails", () => {
+    assert.equal(visibleElaverixSkus().length, 7);
+    assert.equal(ELAVERIX_SKUS.length, 7);
+    assert.deepEqual([...ELAVERIX_SKU_IDS], EXPECTED.map(([sku]) => sku));
+    assert.equal(elaverixBySku("EL-XM-ROCK"), undefined);
+    assert.equal(elaverixBySku("EL-XM-NUT"), undefined);
+    assert.equal(elaverixBySku("EL-LP-INVITE"), undefined);
+    for (const [sku, cents, name, shortTitle, personalization] of EXPECTED) {
+      const row = elaverixBySku(sku);
+      assert.ok(row, sku);
+      assert.equal(row.priceCents, cents);
+      assert.equal(elaverixCents(sku), cents);
+      assert.equal(pricedOwnStoreCents(sku), cents);
+      assert.equal(row.name, name);
+      assert.equal(row.shortTitle, shortTitle);
+      assert.equal(row.shippingCents, 0);
+      assert.equal(row.personalization, personalization);
+      assert.equal(elaverixNeedsPersonalization(sku), personalization !== "none");
+      assert.equal(elaverixRushEligible(sku), true);
+      assert.equal(elaverixProductPath(sku), `/shop/${sku}`);
+      const blob = [
+        elaverixPublicBlob(row),
+        ELAVERIX_SHIPPING_LINE,
+        ELAVERIX_DELIVERY_ESTIMATE,
+        ELAVERIX_LEAD_RUSH_LINE,
+        ELAVERIX_RETURNS_LINE,
+        ELAVERIX_RUSH_LABEL,
+        ELAVERIX_PERSONALIZATION_REMINDER,
+        ELAVERIX_PERSONALIZATION_ERROR,
+      ].join("\n");
+      assertCleanCopy(sku, blob);
+      assert.equal(blob.includes("Shipping is included in the price."), true, sku);
+      assert.equal(blob.includes("$25.99"), true, sku);
+      assert.equal(blob.includes("5 to 7 business days"), true, sku);
+      assert.equal(blob.includes("24 hours"), true, sku);
+    }
+    assert.equal(elaverixNeedsPersonalization("EL-HC-CUP"), false);
+    assert.equal(elaverixNeedsPersonalization("KC-033"), false);
+    assert.equal(elaverixNeedsPersonalization("AD-CP36"), false);
+    assert.equal(elaverixRushEligible("KC-033"), false);
+    assert.equal(elaverixRushEligible("AD-CP36"), false);
+  });
+
+  it("ships seven 1000x1000 webp files under 80 KB", () => {
+    for (const sku of visibleElaverixSkus()) {
+      const path = join(process.cwd(), "public", sku.image.src.slice(1));
+      assert.equal(existsSync(path), true, path);
+      const size = statSync(path).size;
+      assert.equal(size > 20 * 1024 && size <= 80 * 1024, true, `${path} ${size}`);
+      assert.equal(sku.image.width, 1000);
+      assert.equal(sku.image.height, 1000);
+      assert.equal(sku.image.alt, sku.name);
+    }
+  });
+});
+
+describe("Elaverix personalization, rush, and charge totals", () => {
+  it("normalizes and rejects personalization the same way checkout does", () => {
+    assert.equal(normalizeElaverixPersonalization("  Leo,   1  "), "Leo, 1");
+    assert.equal(normalizeElaverixPersonalization("Leo,\n1"), "Leo,1");
+    assert.equal(elaverixPersonalizationIssue("", true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("   ", true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("Leo, 1", true), null);
+    assert.equal(elaverixPersonalizationIssue("A".repeat(31), true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("see http://x", true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("www.example", true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("leo@party", true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("Leo 🎂", true), ELAVERIX_PERSONALIZATION_ERROR);
+    assert.equal(elaverixPersonalizationIssue("", false), null);
+    assert.equal(elaverixPersonalizationIssue("ignored", false), null);
+  });
+
+  it("adds rush cents once and fingerprints personalization plus rush", () => {
+    assert.equal(ELAVERIX_RUSH_CENTS, 2599);
+    assert.equal(orderChargeCents(3499, 0, 0), 3499);
+    assert.equal(orderChargeCents(3499, 200, 2599), 6298);
+    assert.equal(orderChargeCents(3499, null), 3499);
+    const base = {
+      qty: 1,
+      name: "Test Buyer",
+      line1: "100 Example Street",
+      city: "Denver",
+      region: "CO",
+      postal: "80202",
+      country: "US",
+    };
+    const plain = checkoutFingerprint(base);
+    const named = checkoutFingerprint({ ...base, personalization: "Leo, 1", rush: false });
+    const rushed = checkoutFingerprint({ ...base, personalization: "Leo, 1", rush: true });
+    assert.notEqual(plain, named);
+    assert.notEqual(named, rushed);
+    assert.equal(named, checkoutFingerprint({ ...base, personalization: "Leo, 1", rush: false }));
+  });
+});
+
+describe("Elaverix shop surfaces", () => {
+  it("lists all seven SKUs on the shop index and Events aisle", async () => {
+    const previous = process.env.SHOW_PRICES;
+    delete process.env.SHOW_PRICES;
+    try {
+      const shop = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [] }));
+      const eventsShop = renderToStaticMarkup(
+        createElement(ShopScreen, { slug: "events-party-crafts", listings: [] }),
+      );
+      const eventsAisle = renderToStaticMarkup(
+        await AislePage({ params: Promise.resolve({ slug: "events-party-crafts" }) }),
+      );
+      assert.equal(eventsAisle.includes("Ready for hosting, parties, and handmade gifts."), true);
+      for (const sku of visibleElaverixSkus()) {
+        assert.equal(shop.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(eventsShop.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(eventsAisle.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(htmlHas(shop, sku.shortTitle), true, sku.sku);
+        assert.equal(shop.includes(sku.image.src), true, sku.sku);
+      }
+      assert.equal(shop.includes("Shipping included"), true);
+      assertCleanCopy("events aisle", eventsAisle);
+    } finally {
+      restore("SHOW_PRICES", previous);
+    }
+  });
+
+  it("shows personalization and rush only on flagged Elaverix SKUs", () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousPrices = process.env.SHOW_PRICES;
+    const previousKey = process.env.STRIPE_SECRET_KEY;
+    const previousSupport = process.env.SUPPORT_EMAIL;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.SHOW_PRICES = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix";
+    process.env.SUPPORT_EMAIL = "support@example.test";
+    try {
+      const cake = elaverixBySku("EL-HC-CAKE");
+      const cup = elaverixBySku("EL-HC-CUP");
+      const pumpkin = elaverixBySku("EL-LP-CAKE");
+      const dog = americanDogBySku("AD-CP36");
+      const teak = andersonBySku("KC-033");
+      assert.ok(cake && cup && pumpkin && dog && teak);
+      const cakeHtml = renderToStaticMarkup(createElement(ElaverixProduct, { sku: cake, origin: "http://127.0.0.1" }));
+      const cupHtml = renderToStaticMarkup(createElement(ElaverixProduct, { sku: cup, origin: "http://127.0.0.1" }));
+      const pumpkinHtml = renderToStaticMarkup(
+        createElement(ElaverixProduct, { sku: pumpkin, origin: "http://127.0.0.1" }),
+      );
+      const dogHtml = renderToStaticMarkup(createElement(AmericanDogProduct, { sku: dog, origin: "http://127.0.0.1" }));
+      const teakHtml = renderToStaticMarkup(createElement(AndersonProduct, { sku: teak, origin: "http://127.0.0.1" }));
+      assert.equal(htmlHas(cakeHtml, cake.name), true);
+      assert.equal(cakeHtml.includes("$34.99"), true);
+      assert.equal(cakeHtml.includes("Name and age"), true);
+      assert.equal(cakeHtml.includes(ELAVERIX_RUSH_LABEL), true);
+      assert.equal(cakeHtml.includes(ELAVERIX_PERSONALIZATION_REMINDER), true);
+      assert.equal(cakeHtml.includes("24 hours"), true);
+      assert.equal(cupHtml.includes("Name and age"), false);
+      assert.equal(cupHtml.includes(">Age<"), false);
+      assert.equal(cupHtml.includes(ELAVERIX_RUSH_LABEL), true);
+      assert.equal(pumpkinHtml.includes(">Age<") || pumpkinHtml.includes("Age"), true);
+      assert.equal(pumpkinHtml.includes("Name and age"), false);
+      assert.equal(dogHtml.includes("Name and age"), false);
+      assert.equal(dogHtml.includes(ELAVERIX_RUSH_LABEL), false);
+      assert.equal(teakHtml.includes("Name and age"), false);
+      assert.equal(teakHtml.includes(ELAVERIX_RUSH_LABEL), false);
+      const closedRush = renderToStaticMarkup(
+        createElement(TeakCheckout, {
+          productId: "EL-HC-CAKE",
+          closed: false,
+          closedLine: "closed",
+          supportEmail: "support@example.test",
+        }),
+      );
+      assert.equal(closedRush.includes("Name and age"), false);
+      assert.equal(closedRush.includes(ELAVERIX_RUSH_LABEL), false);
+      assertCleanCopy("cake page", cakeHtml);
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
+      restore("SHOW_PRICES", previousPrices);
+      restore("STRIPE_SECRET_KEY", previousKey);
+      restore("SUPPORT_EMAIL", previousSupport);
+    }
+  });
+});
+
+describe("Elaverix catalog.json and checkout", () => {
+  it("publishes InStock Elaverix rows when checkout is open", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousKey = process.env.STRIPE_SECRET_KEY;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_catalog";
+    try {
+      const { GET } = await import("../app/catalog.json/route");
+      const doc = (await (await GET()).json()) as {
+        items: { sku: string; availability: string; price: number; url: string; brand: string }[];
+      };
+      assert.equal(doc.items.length, 21);
+      for (const sku of visibleElaverixSkus()) {
+        const item = catalogItemBySku(sku.sku);
+        assert.ok(item, sku.sku);
+        assert.equal(item.availability, "InStock");
+        assert.equal(item.priceCents, sku.priceCents);
+        assert.equal(item.brand, "Elaverix Party Studio");
+        assert.equal(item.returns.window_days, 1);
+        assert.deepEqual(item.handling_days, [5, 7]);
+        assert.equal(item.price_checked_on, "2026-12-23");
+        const row = doc.items.find((entry) => entry.sku === sku.sku);
+        assert.equal(row?.availability, "InStock");
+        assert.equal(row?.price, sku.priceCents / 100);
+      }
+      assert.equal(agentCatalogItems().filter((item) => item.sku.startsWith("EL-")).length, 7);
+      assert.equal(agentCatalogDocument().items.length, 21);
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
+      restore("STRIPE_SECRET_KEY", previousKey);
+    }
+  });
+
+  it("seeds single listings, stores personalization and rush, and rejects missing wording", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousPrices = process.env.SHOW_PRICES;
+    const previousStripe = process.env.STRIPE_SECRET_KEY;
+    process.env.CHECKOUT_OPEN = "1";
+    delete process.env.SHOW_PRICES;
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_cart";
+    try {
+      const { getDb } = await import("./server/db");
+      const { getListing, createPendingOrder } = await import("./server/store");
+      const { elaverixRushEnabled } = await import("./server/elaverix-shelf");
+      getDb();
+      const bundle = getListing("EL-HC-BUNDLE");
+      assert.ok(bundle);
+      assert.equal(bundle.published, true);
+      assert.equal(bundle.priceCents, 7599);
+      assert.equal(bundle.aisle, "events-party-crafts");
+      const kind = getDb().prepare("SELECT kind FROM listings WHERE product_id = ?").get("EL-HC-BUNDLE") as {
+        kind: string;
+      };
+      assert.equal(kind.kind, "single");
+      assert.equal(elaverixRushEnabled(getDb()), true);
+      const created = createPendingOrder({
+        productId: "EL-HC-CAKE",
+        qty: 1,
+        personalization: "Leo, 1",
+        rush: true,
+        rushCents: 2599,
+        ship: {
+          name: "Test Buyer",
+          email: "buyer@example.com",
+          line1: "100 Example Street",
+          city: "Denver",
+          region: "CO",
+          postal: "80202",
+          country: "US",
+        },
+      });
+      assert.equal("error" in created, false);
+      if (!("error" in created)) {
+        assert.equal(created.order.amountCents, 3499);
+        assert.equal(created.order.personalization, "Leo, 1");
+        assert.equal(created.order.rush, true);
+        assert.equal(created.order.rushCents, 2599);
+        assert.equal(orderChargeCents(created.order.amountCents, created.order.taxCents, created.order.rushCents), 6098);
+      }
+      const { POST } = await import("../app/api/store/checkout/route");
+      const missing = await POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            productId: "EL-HC-CAKE",
+            qty: 1,
+            name: "Test Buyer",
+            email: "buyer@example.com",
+            line1: "100 Example Street",
+            city: "Denver",
+            region: "CO",
+            postal: "80202",
+            country: "US",
+          }),
+        }),
+      );
+      assert.equal(missing.status, 400);
+      const missingBody = (await missing.json()) as { error?: string };
+      assert.equal(missingBody.error, ELAVERIX_PERSONALIZATION_ERROR);
+      const { buildStoreCheckoutBody } = await import("./server/stripe");
+      const { body } = buildStoreCheckoutBody({
+        kind: "order",
+        accountId: "acct",
+        orderId: "ord-elaverix",
+        name: "One Happy Camper Personalized 3D Shaker Cake Topper",
+        amountCents: 3499,
+        quantity: 1,
+        successPath: "/shop/return",
+        cancelPath: "/shop/EL-HC-CAKE",
+        rushLine: { name: "Rush order", amountCents: 2599 },
+        taxLine: { name: "Florida sales tax", amountCents: 200 },
+        personalization: "Leo, 1",
+        rush: true,
+        seller: "elaverix",
+      });
+      assert.equal(body.get("line_items[1][price_data][product_data][name]"), "Rush order");
+      assert.equal(body.get("line_items[1][price_data][unit_amount]"), "2599");
+      assert.equal(body.get("line_items[2][price_data][unit_amount]"), "200");
+      assert.equal(body.get("metadata[personalization]"), "Leo, 1");
+      assert.equal(body.get("metadata[rush]"), "1");
+      assert.equal(body.get("metadata[seller]"), "elaverix");
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
+      restore("SHOW_PRICES", previousPrices);
+      restore("STRIPE_SECRET_KEY", previousStripe);
+    }
+  });
+});

@@ -4,6 +4,8 @@ import { RETURNS_EMAILED } from "@/lib/return-address";
 import { formatOrderReturn } from "./supplier-returns";
 import { floridaTaxLabel } from "@/lib/florida-tax";
 import { getListing, type StoreOrder } from "./store";
+import { ELAVERIX_RETURNS_LINE, isElaverixSku } from "@/lib/elaverix";
+import { supportAddress } from "@/lib/signup-copy";
 
 export type OrderSummary = {
   number: string;
@@ -11,6 +13,9 @@ export type OrderSummary = {
   qty: number;
   amountCents: number;
   taxCents: number | null;
+  rushCents: number | null;
+  personalization: string | null;
+  rush: boolean | null;
   taxLabel: string | null;
   shipsFrom: string | null;
   eta: string | null;
@@ -26,10 +31,15 @@ export function orderSummary(order: StoreOrder): OrderSummary {
     qty: order.qty,
     amountCents: order.amountCents,
     taxCents: order.taxCents,
+    rushCents: order.rushCents,
+    personalization: order.personalization,
+    rush: isElaverixSku(order.productId) ? order.rush : null,
     taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
     shipsFrom: listing && usSupplierConfirmed(listing) ? SHOPPER_PLACE : null,
     eta: awaitingShipment(order) ? shopperOrderEta(listing) : null,
-    returnAddress: formatOrderReturn(order) || RETURNS_EMAILED,
+    returnAddress: isElaverixSku(order.productId)
+      ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
+      : formatOrderReturn(order) || RETURNS_EMAILED,
     productId: order.productId,
   };
 }

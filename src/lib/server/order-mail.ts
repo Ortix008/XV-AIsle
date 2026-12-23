@@ -52,6 +52,9 @@ export type ReceiptFacts = {
   qty: number;
   amountCents?: number | null;
   taxCents?: number | null;
+  rushCents?: number | null;
+  personalization?: string | null;
+  rush?: boolean | null;
   taxLabel?: string | null;
   shipsFrom?: string | null;
   eta?: string | null;
@@ -91,13 +94,17 @@ export function receiptText(input: ReceiptFacts) {
   const eta = shippingWindow(input);
   const returns = confirmedReturnAddress(input.returnAddress);
   const lines = [`Thanks for your order! Your order number is ${input.number}.`, "", input.title, `Qty ${input.qty}`];
+  if (input.personalization) lines.push(`Personalization: ${input.personalization}`);
+  if (input.rush != null) lines.push(`Rush: ${input.rush ? "YES" : "no"}`);
   if (input.amountCents != null) {
     const tax = input.taxCents ?? 0;
+    const rushCents = input.rushCents ?? 0;
     if (tax > 0) {
       lines.push(`Item: ${dollars(input.amountCents)}`);
       lines.push(`Tax: ${dollars(tax)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`);
     }
-    lines.push(`Paid: ${dollars(orderChargeCents(input.amountCents, input.taxCents))}`);
+    if (rushCents > 0) lines.push(`Rush order: ${dollars(rushCents)}`);
+    lines.push(`Paid: ${dollars(orderChargeCents(input.amountCents, input.taxCents, rushCents))}`);
   }
   const shipsFrom = visibleShipsFrom(input);
   if (shipsFrom) lines.push(shipsFrom);
@@ -198,11 +205,16 @@ export function receiptHtml(input: ReceiptFacts) {
   const rows = [
     htmlPlace(input.title),
     htmlRow("Qty", String(input.qty)),
+    input.personalization ? htmlRow("Personalization", input.personalization) : "",
+    input.rush != null ? htmlRow("Rush", input.rush ? "YES" : "no") : "",
     input.amountCents != null && (input.taxCents ?? 0) > 0 ? htmlRow("Item", dollars(input.amountCents)) : "",
     input.taxCents != null && input.taxCents > 0
       ? htmlRow("Tax", `${dollars(input.taxCents)}${input.taxLabel ? ` · ${input.taxLabel}` : ""}`)
       : "",
-    input.amountCents != null ? htmlRow("Paid", dollars(orderChargeCents(input.amountCents, input.taxCents))) : "",
+    (input.rushCents ?? 0) > 0 ? htmlRow("Rush order", dollars(input.rushCents ?? 0)) : "",
+    input.amountCents != null
+      ? htmlRow("Paid", dollars(orderChargeCents(input.amountCents, input.taxCents, input.rushCents)))
+      : "",
     shipsFrom ? htmlPlace(shipsFrom) : "",
     htmlRow("Shipping", eta),
   ].join("");
@@ -310,6 +322,8 @@ export function opsAlertText(input: {
   expectedCents?: number | null;
   paidCents?: number | null;
   alreadyPaid?: boolean;
+  personalization?: string | null;
+  rush?: boolean | null;
 }) {
   const kind = input.kind;
   let intro: string;
@@ -337,10 +351,14 @@ export function opsAlertText(input: {
     `Product: ${input.title}`,
     `SKU: ${input.sku}`,
     `Qty: ${input.qty}`,
+    input.personalization ? `Personalization: ${input.personalization}` : null,
+    input.rush != null ? `Rush: ${input.rush ? "YES" : "no"}` : null,
     input.supplierOrderUrl ? `Supplier link: ${input.supplierOrderUrl}` : "Supplier link: not on the listing.",
     `Desk: ${deskUrl()}`,
     "",
-  ].join("\n");
+  ]
+    .filter((line) => line != null)
+    .join("\n");
 }
 
 export function brandOrderText(input: {
@@ -357,6 +375,8 @@ export function brandOrderText(input: {
     postal: string;
     country: string;
   };
+  personalization?: string | null;
+  rush?: boolean | null;
 }) {
   const ship = input.shipTo;
   return [
@@ -365,6 +385,8 @@ export function brandOrderText(input: {
     `SKU: ${input.sku}`,
     `Product: ${input.title}`,
     `Qty: ${input.qty}`,
+    input.personalization ? `Personalization: ${input.personalization}` : null,
+    input.rush != null ? `Rush: ${input.rush ? "YES" : "no"}` : null,
     "",
     "Ship to:",
     ship.name,
@@ -434,6 +456,9 @@ export async function sendCustomerReceipt(input: {
   qty: number;
   amountCents?: number | null;
   taxCents?: number | null;
+  rushCents?: number | null;
+  personalization?: string | null;
+  rush?: boolean | null;
   taxLabel?: string | null;
   shipsFrom?: string | null;
   eta?: string | null;
@@ -483,6 +508,8 @@ export async function sendOpsAlert(input: {
   expectedCents?: number | null;
   paidCents?: number | null;
   alreadyPaid?: boolean;
+  personalization?: string | null;
+  rush?: boolean | null;
 }) {
   const subject =
     input.kind === "reminder"
@@ -514,6 +541,8 @@ export async function sendBrandOrder(input: {
     postal: string;
     country: string;
   };
+  personalization?: string | null;
+  rush?: boolean | null;
 }) {
   return deliver({
     to: input.to,

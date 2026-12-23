@@ -24,6 +24,18 @@ import {
   visibleAmericanDogSkus,
   type AmericanDogSku,
 } from "./american-dog";
+import {
+  ELAVERIX_BRAND,
+  ELAVERIX_DELIVERY_ESTIMATE,
+  ELAVERIX_FACTS_CHECKED_ON,
+  ELAVERIX_HANDLING_DAYS,
+  ELAVERIX_RETURNS_FACT,
+  ELAVERIX_SHIPS_TO,
+  elaverixProductPath,
+  isElaverixSku,
+  visibleElaverixSkus,
+  type ElaverixSku,
+} from "./elaverix";
 import { COMPANY_STORE } from "./company";
 import { shopperMaySeePrice } from "./server/price-visibility";
 import { shopperCardCharge } from "./server/stripe";
@@ -42,7 +54,7 @@ export const CATALOG_NOT_CONFIRMED = "Not confirmed yet";
 export type CatalogAvailability = "InStock" | "OutOfStock";
 
 export type AgentCatalogReturns = {
-  window_days: 14;
+  window_days: number;
   method: "mail";
   customer_pays_return_shipping?: boolean;
   condition: string;
@@ -98,6 +110,14 @@ const AMERICAN_DOG_RETURNS: AgentCatalogReturns = {
   window_days: 14,
   method: "mail",
   condition: "original packaging and box required",
+  refund: "full item price",
+  policy_url: "https://xvaisle.com/shop/returns",
+};
+
+const ELAVERIX_RETURNS: AgentCatalogReturns = {
+  window_days: 1,
+  method: "mail",
+  condition: "damaged or wrong items reported within 24 hours of delivery confirmation",
   refund: "full item price",
   policy_url: "https://xvaisle.com/shop/returns",
 };
@@ -198,7 +218,38 @@ function americanDogCatalogItem(sku: AmericanDogSku, soldOutSkus: ReadonlySet<st
   };
 }
 
-/** Live Sold-by-XV-AIsle rows. Anderson Teak and American Dog; pass extraItems when DIRECT_BRANDS publish. */
+function elaverixCatalogItem(sku: ElaverixSku, soldOutSkus: ReadonlySet<string>): AgentCatalogItem {
+  const path = elaverixProductPath(sku.sku);
+  return {
+    sku: sku.sku,
+    name: sku.name,
+    summary: sku.blurb,
+    url: `${CATALOG_ORIGIN}${path}`,
+    image: `${CATALOG_ORIGIN}${sku.image.src}`,
+    price: sku.priceCents / 100,
+    priceCents: sku.priceCents,
+    shipping_included: true,
+    availability: catalogAvailability(sku, soldOutSkus),
+    seller: "XV-AIsle",
+    brand: ELAVERIX_BRAND,
+    ships_from: {
+      country: "US",
+      supplier: ELAVERIX_BRAND,
+      verified_on: ELAVERIX_FACTS_CHECKED_ON,
+      source: "Elaverix Party Studio product listing",
+    },
+    ships_to: ELAVERIX_SHIPS_TO,
+    handling_days: [ELAVERIX_HANDLING_DAYS[0], ELAVERIX_HANDLING_DAYS[1]],
+    transit_days: [0, 0],
+    returns: ELAVERIX_RETURNS,
+    price_checked_on: ELAVERIX_FACTS_CHECKED_ON,
+    gtin: null,
+    manufacturedWood: false,
+    material: "cardstock",
+  };
+}
+
+/** Live Sold-by-XV-AIsle rows. Anderson Teak, American Dog, and Elaverix; pass extraItems when DIRECT_BRANDS publish. */
 export function agentCatalogItems(
   soldOutSkus: ReadonlySet<string> = new Set(),
   extraItems: readonly AgentCatalogItem[] = [],
@@ -206,6 +257,7 @@ export function agentCatalogItems(
   return [
     ...visibleAndersonSkus().map((sku) => andersonCatalogItem(sku, soldOutSkus)),
     ...visibleAmericanDogSkus().map((sku) => americanDogCatalogItem(sku, soldOutSkus)),
+    ...visibleElaverixSkus().map((sku) => elaverixCatalogItem(sku, soldOutSkus)),
     ...extraItems,
   ];
 }
@@ -320,6 +372,17 @@ export function verifiedFactsRows(item: AgentCatalogItem): VerifiedFactsRow[] {
       { label: "Returns", value: AMERICAN_DOG_RETURNS_FACT },
     ];
   }
+  if (isElaverixSku(item.sku)) {
+    return [
+      { label: "Price", value: `${catalogPriceLabel(item)} (Shipping is included in the price.)` },
+      { label: "Availability", value: catalogAvailabilityLabel(item) },
+      { label: "Sold by", value: "XV-AIsle" },
+      { label: "Made by", value: ELAVERIX_BRAND },
+      { label: "Ships to", value: ELAVERIX_SHIPS_TO },
+      { label: "Delivery estimate", value: ELAVERIX_DELIVERY_ESTIMATE },
+      { label: "Returns", value: ELAVERIX_RETURNS_FACT },
+    ];
+  }
   return [
     { label: "Price", value: `${catalogPriceLabel(item)} (Shipping is included in the price.)` },
     { label: "Availability", value: catalogAvailabilityLabel(item) },
@@ -361,7 +424,7 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
     shippingDetails: {
       "@type": "OfferShippingDetails",
       shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "USD" },
-      shippingDestination: isAmericanDogSku(item.sku)
+      shippingDestination: isAmericanDogSku(item.sku) || isElaverixSku(item.sku)
         ? {
             "@type": "DefinedRegion",
             addressCountry: "US",
@@ -415,6 +478,18 @@ export function catalogBreadcrumbJsonLd(item: AgentCatalogItem) {
       ],
     };
   }
+  if (isElaverixSku(item.sku)) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${CATALOG_ORIGIN}/` },
+        { "@type": "ListItem", position: 2, name: "Shop", item: `${CATALOG_ORIGIN}/shop` },
+        { "@type": "ListItem", position: 3, name: "Events, Party & Crafts", item: `${CATALOG_ORIGIN}/aisles/events-party-crafts` },
+        { "@type": "ListItem", position: 4, name: item.name, item: item.url },
+      ],
+    };
+  }
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -445,12 +520,19 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
     "",
     `- [Anderson Teak](${CATALOG_ORIGIN}/aisles/anderson-teak): Tables, carts, and patio pieces sold by XV-AIsle and shipped from Anderson Teak's US warehouse.`,
   ];
-  for (const item of items.filter((row) => !isAmericanDogSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
+  for (const item of items.filter((row) => !isAmericanDogSku(row.sku) && !isElaverixSku(row.sku))) {
+    lines.push(catalogLlmsSkuLine(item));
+  }
   lines.push("");
   lines.push(
     `- [American Dog](${CATALOG_ORIGIN}/aisles/pets): Dog beds and crate pads sold by XV-AIsle and shipped from American Dog in Denver, CO.`,
   );
   for (const item of items.filter((row) => isAmericanDogSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
+  lines.push("");
+  lines.push(
+    `- [Elaverix Party Studio](${CATALOG_ORIGIN}/aisles/events-party-crafts): Handmade cake toppers and party pieces sold by XV-AIsle.`,
+  );
+  for (const item of items.filter((row) => isElaverixSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
   lines.push("");
   lines.push("## Store policies and company pages");
   lines.push("");
@@ -466,5 +548,7 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
 
 /** Hidden SKUs stay out of the public catalog even if a caller asks by id. */
 export function catalogHasSku(sku: string) {
-  return Boolean(ANDERSON_SKUS.find((row) => row.sku === sku && row.visible) || isAmericanDogSku(sku));
+  return Boolean(
+    ANDERSON_SKUS.find((row) => row.sku === sku && row.visible) || isAmericanDogSku(sku) || isElaverixSku(sku),
+  );
 }

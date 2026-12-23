@@ -184,6 +184,10 @@ export type StoreCheckoutInput = {
   usShippingOnly?: boolean;
   /** Address already checked on our form. Stripe does not collect another one. */
   taxLine?: { name: string; amountCents: number };
+  rushLine?: { name: string; amountCents: number };
+  personalization?: string | null;
+  rush?: boolean;
+  seller?: string;
   sku?: string;
   prefilledShipping?: {
     name: string;
@@ -227,11 +231,31 @@ export function buildStoreCheckoutBody(input: StoreCheckoutInput, now = Date.now
     body.set("line_items[0][price_data][product_data][description]", input.sku);
     body.set("payment_intent_data[metadata][sku]", input.sku);
   }
+  let nextLine = 1;
+  if (input.rushLine && input.rushLine.amountCents > 0) {
+    body.set(`line_items[${nextLine}][quantity]`, "1");
+    body.set(`line_items[${nextLine}][price_data][currency]`, "usd");
+    body.set(`line_items[${nextLine}][price_data][unit_amount]`, String(input.rushLine.amountCents));
+    body.set(`line_items[${nextLine}][price_data][product_data][name]`, input.rushLine.name);
+    nextLine += 1;
+  }
   if (input.taxLine && input.taxLine.amountCents > 0) {
-    body.set("line_items[1][quantity]", "1");
-    body.set("line_items[1][price_data][currency]", "usd");
-    body.set("line_items[1][price_data][unit_amount]", String(input.taxLine.amountCents));
-    body.set("line_items[1][price_data][product_data][name]", input.taxLine.name);
+    body.set(`line_items[${nextLine}][quantity]`, "1");
+    body.set(`line_items[${nextLine}][price_data][currency]`, "usd");
+    body.set(`line_items[${nextLine}][price_data][unit_amount]`, String(input.taxLine.amountCents));
+    body.set(`line_items[${nextLine}][price_data][product_data][name]`, input.taxLine.name);
+  }
+  if (input.personalization != null) {
+    body.set("metadata[personalization]", input.personalization);
+    body.set("payment_intent_data[metadata][personalization]", input.personalization);
+  }
+  if (input.rush != null) {
+    body.set("metadata[rush]", input.rush ? "1" : "0");
+    body.set("payment_intent_data[metadata][rush]", input.rush ? "1" : "0");
+  }
+  if (input.seller) {
+    body.set("metadata[seller]", input.seller);
+    body.set("payment_intent_data[metadata][seller]", input.seller);
   }
   if (input.prefilledShipping) {
     const ship = input.prefilledShipping;

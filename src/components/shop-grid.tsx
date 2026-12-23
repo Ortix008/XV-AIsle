@@ -12,6 +12,7 @@ import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { nightWorlds, nightWorldVars, type NightWorld } from "@/lib/night-worlds";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { isAmericanDogSku } from "@/lib/american-dog-ids";
+import { isElaverixSku } from "@/lib/elaverix-ids";
 import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
@@ -48,7 +49,8 @@ function eyebrow(listing: ShopCard) {
 
 export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCard; showPrices?: boolean }) {
   const label = eyebrow(listing);
-  const pricesOn = showPrices || isPricedTeakSku(listing.productId) || isAmericanDogSku(listing.productId);
+  const pricesOn =
+    showPrices || isPricedTeakSku(listing.productId) || isAmericanDogSku(listing.productId) || isElaverixSku(listing.productId);
   return (
     <div className="shop-card-text">
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}

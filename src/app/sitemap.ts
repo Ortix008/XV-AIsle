@@ -6,6 +6,7 @@ import { appOrigin } from "@/lib/server/stripe";
 import { listPublished } from "@/lib/server/store";
 import { liveAislePaths } from "@/lib/amazon-aisles";
 import { americanDogSitemapPaths } from "@/lib/american-dog";
+import { elaverixSitemapPaths, isElaverixSku } from "@/lib/elaverix";
 import { andersonSitemapPaths } from "@/lib/anderson-teak";
 import { HOW_WE_JUDGE_PATH } from "@/lib/aisle-pages";
 import { publicGridListings } from "@/lib/server/shop-catalog";
@@ -38,6 +39,7 @@ export function sitemapListsProduct(listing: {
   if (isAndersonTeakSku(listing.productId)) return false;
   if (isDirectBrandSku(listing.productId)) return false;
   if (isAmericanDogSku(listing.productId)) return false;
+  if (isElaverixSku(listing.productId)) return false;
   if (isQaCheckoutListing(listing)) return false;
   if (!visibleOnShop(listing)) return false;
   if (listing.kind === "bundle") return false;
@@ -57,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...andersonSitemapPaths().map((path) => `${origin}${path}`),
     ...directBrandSitemapPaths().map((path) => `${origin}${path}`),
     ...americanDogSitemapPaths().map((path) => `${origin}${path}`),
+    ...elaverixSitemapPaths().map((path) => `${origin}${path}`),
   ];
   const products = listPublished()
     .filter(sitemapListsProduct)

@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { withoutAssembledInUsa } from "../order-facts";
 import { ensureAmericanDogListings } from "./american-dog-shelf";
+import { ensureElaverixListings } from "./elaverix-shelf";
 import { ensureAndersonListings } from "./anderson-shelf";
 import { ensureDirectBrandListings } from "./direct-brand-shelf";
 import { ensureStockSchema } from "../stock-caps";
@@ -256,6 +257,9 @@ export function getDb() {
   addColumn(next, "orders", "ship_county", "TEXT");
   addColumn(next, "orders", "county_source", "TEXT");
   addColumn(next, "orders", "checkout_fingerprint", "TEXT");
+  addColumn(next, "orders", "personalization", "TEXT");
+  addColumn(next, "orders", "rush", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(next, "orders", "rush_cents", "INTEGER NOT NULL DEFAULT 0");
   addColumn(next, "orders", "placed_at", "INTEGER");
   addColumn(next, "orders", "place_reminded_at", "INTEGER");
   addColumn(next, "orders", "tracking_updated_at", "INTEGER");
@@ -280,6 +284,7 @@ export function getDb() {
   addColumn(next, "listings", "price_live", "INTEGER NOT NULL DEFAULT 0");
   ensureAndersonListings(next);
   ensureAmericanDogListings(next);
+  ensureElaverixListings(next);
   ensureDirectBrandListings(next);
   db = next;
   return next;

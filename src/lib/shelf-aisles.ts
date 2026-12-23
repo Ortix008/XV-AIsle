@@ -1,4 +1,5 @@
 import { visibleAmericanDogSkus } from "@/lib/american-dog";
+import { visibleElaverixSkus } from "@/lib/elaverix";
 import { visibleAndersonSkus } from "@/lib/anderson-teak";
 import { AMAZON_AISLES, aisleCardArt, type AisleArt } from "@/lib/amazon-aisles";
 
@@ -29,6 +30,7 @@ export type ShelfAisleSlug = (typeof SHELF_AISLE_ORDER)[number];
  * Visible products after Wait/Skip cards are left out of the aisle page.
  * - home-and-gifts: AmazonAisle.items plus all visible Anderson Teak SKUs
  * - pets: AmazonAisle.items plus the American Dog SKUs
+ * - events-party-crafts: AmazonAisle.items plus the Elaverix SKUs
  * - every other slug: AmazonAisle.items in AMAZON_AISLES (src/lib/amazon-aisles.ts)
  * An aisle whose guide picks are all Wait or Skip counts as zero and sorts last.
  */
@@ -39,6 +41,9 @@ export function shelfItemCount(slug: string) {
   }
   if (slug === "pets") {
     return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleAmericanDogSkus().length;
+  }
+  if (slug === "events-party-crafts") {
+    return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleElaverixSkus().length;
   }
   return AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0;
 }
