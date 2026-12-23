@@ -526,8 +526,13 @@ assert(
   "a page with Amazon picks keeps the disclosure wording",
 );
 assert(footerHtml.includes("xvaisle.com is run by XV-AIsle."), "the footer names who runs the site");
-assert(footerHtml.includes('href="/shop"') && footerHtml.includes(">Shop</a>"), "the footer Shop column lists Shop");
+assert(footerHtml.includes('href="/shop"') && footerHtml.includes(">All Products</a>"), "the footer Shop column lists All Products");
+assert(!footerHtml.includes(">Shop</a>"), "the footer Shop column does not repeat Shop");
 assert(footerHtml.includes('href="/aisles"') && footerHtml.includes(">All Aisles</a>"), "the footer Shop column lists All Aisles");
+assert(footerHtml.includes('class="footer-col-title"'), "footer column headings use the green accent class");
+const footerCss = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+const footerTitleCss = footerCss.slice(footerCss.indexOf(".shop-footer .footer-col-title"), footerCss.indexOf(".shop-footer .footer-col-title") + 280);
+assert(footerTitleCss.includes("color: var(--ap-em)") && footerTitleCss.includes("text-transform: uppercase"), "footer column headings use the green accent token");
 assert(!footerHtml.includes('href="/shop?aisle=home-and-gifts"'), "the footer Shop column does not list Home & Gifts");
 assert(
   renderToStaticMarkup(createElement(ShopFooter, { about: "Operator note for later." })).includes("Operator note for later."),

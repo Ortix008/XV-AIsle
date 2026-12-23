@@ -14,7 +14,7 @@ const columns = [
   {
     title: "Shop",
     links: [
-      { href: "/shop", label: "Shop" },
+      { href: "/shop", label: "All Products" },
       { href: "/aisles", label: "All Aisles" },
     ],
   },
@@ -76,7 +76,7 @@ export function ShopFooter({
           </div>
           {shown.map((column) => (
             <div key={column.title}>
-              <h2 className="font-heading text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+              <h2 className="footer-col-title">
                 {column.title}
               </h2>
               <ul className="link-row footer-links">
