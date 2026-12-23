@@ -201,7 +201,7 @@ describe("terms, copy hygiene, and holiday flag", () => {
     assert.equal(about.includes(">Xavier Ortiz<"), true);
     assert.equal(about.includes(">Xavier<"), false);
     assert.equal(about.includes(MISSION), true);
-    assert.equal(about.includes(VISION), true);
+    assert.equal(about.includes(VISION.replaceAll("'", "&#x27;")), true);
     assert.equal(String(aboutMeta.description ?? "").includes("founded by Xavier Ortiz"), true);
     assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
     assert.equal(sellers.includes("Anderson Teak"), true);
