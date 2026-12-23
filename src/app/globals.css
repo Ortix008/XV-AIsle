@@ -2413,10 +2413,11 @@ video.auth-plate-media {
     linear-gradient(#050807 0%, transparent 18%, transparent 80%, #050807),
     radial-gradient(40% 25% at 50% 70%, #bff5dc0a, transparent);
 }
-.vm-in { max-width: 1080px; margin: 0 auto; padding: 0 40px; }
+.vm-in { max-width: 1080px; margin: 0 auto; padding: 0 40px; text-align: center; }
 .vm-eye {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   color: #7fe0b6;
   font-size: 12px;
@@ -2426,8 +2427,8 @@ video.auth-plate-media {
 }
 .vm-eye::before { content: ""; width: 22px; height: 1px; background: #2ee59d; }
 .vm-title {
-  max-width: 36ch;
-  margin: 18px 0 28px;
+  max-width: 42ch;
+  margin: 18px auto 0;
   color: #f5f8f6;
   font-family: var(--font-sans);
   font-size: 26px;
@@ -2444,23 +2445,6 @@ video.auth-plate-media {
   line-height: 1.4;
 }
 .vm-body { max-width: 62ch; color: #c2cec8; font-size: 18px; line-height: 1.7; }
-.vm-vision {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 32px;
-  align-items: start;
-  margin-top: 64px;
-  padding-top: 34px;
-  border-top: 1px solid #2ee59d2a;
-}
-.vm-vision p {
-  max-width: 40ch;
-  color: #e6ece9;
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-}
 .vm-stand { margin-top: 72px; }
 .vm-vals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 20px; }
 .vm-card {
@@ -2488,10 +2472,8 @@ video.auth-plate-media {
 @media (max-width: 640px) {
   .vm { padding: 72px 0 64px; }
   .vm-in { padding: 0 22px; }
-  .vm-title { margin: 14px 0 20px; font-size: 20px; }
+  .vm-title { margin: 14px auto 0; font-size: 20px; }
   .vm-body { font-size: 16px; }
-  .vm-vision { grid-template-columns: 1fr; gap: 12px; margin-top: 44px; padding-top: 26px; }
-  .vm-vision p { font-size: 20px; }
   .vm-vals { grid-template-columns: 1fr 1fr; gap: 10px; }
   .vm-card { padding: 16px 14px; }
   .vm-card:last-child {
@@ -4029,7 +4011,7 @@ html.brand-font .vm-title {
   letter-spacing: -0.02em;
 }
 
-/* Mission matches the vision text on both brand and fallback fonts. */
+/* Mission keeps the same letter spacing on both brand and fallback fonts. */
 html:not(.brand-font) .vm-title,
 html.brand-font .vm-title {
   letter-spacing: -0.01em;
