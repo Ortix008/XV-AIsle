@@ -257,6 +257,43 @@ describe("Anderson Teak placement", () => {
   });
 });
 
+describe("aisle section order", () => {
+  it("opens every live aisle with the hero, then own products when present, then affiliates", async () => {
+    for (const aisle of liveAisles()) {
+      const html = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: aisle.slug }) }));
+      const headingAt = html.indexOf(aisle.heading);
+      const heroAt = html.indexOf("affiliate-hero");
+      const gridAt = html.indexOf("affiliate-grid");
+      assert.ok(headingAt >= 0, aisle.slug);
+      assert.ok(heroAt >= 0, aisle.slug);
+      assert.ok(heroAt < headingAt, aisle.slug);
+      if (gridAt >= 0) assert.ok(headingAt < gridAt, aisle.slug);
+      if (aisle.art?.src) {
+        const bannerAt = html.indexOf(aisle.art.src);
+        assert.ok(bannerAt >= 0, aisle.slug);
+        assert.ok(headingAt < bannerAt, aisle.slug);
+        if (gridAt >= 0) assert.ok(bannerAt < gridAt, aisle.slug);
+      }
+    }
+
+    const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
+    const kitchenHero = kitchen.indexOf("affiliate-hero");
+    const kitchenOwn = kitchen.indexOf("kitchen-teak");
+    const kitchenGrid = kitchen.indexOf("affiliate-grid");
+    assert.ok(kitchenHero < kitchenOwn);
+    assert.ok(kitchenOwn < kitchenGrid);
+
+    const pets = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "pets" }) }));
+    const petsHero = pets.indexOf("affiliate-hero");
+    const petsOwn = pets.indexOf("american-dog-heading");
+    const petsGrid = pets.indexOf("affiliate-grid");
+    const petsPartner = pets.indexOf("https://www.kqzyfj.com/click-101925111-15734938");
+    assert.ok(petsHero < petsOwn);
+    assert.ok(petsOwn < petsGrid);
+    assert.ok(petsGrid < petsPartner);
+  });
+});
+
 describe("aisle guide partner links", () => {
   it("sets nofollow on Amazon and Zazzle links", async () => {
     const html = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
