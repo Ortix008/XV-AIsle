@@ -8,6 +8,7 @@ import { PartnerAside } from "@/components/partner-aside";
 import { PrimeVideoCard } from "@/components/prime-video-card";
 import { ShopFrame } from "@/components/shop-frame";
 import { kitchenAndersonSkus } from "@/lib/anderson-teak";
+import { AmericanDogShelf } from "@/components/american-dog-shelf";
 import { DirectBrandBand } from "@/components/direct-brand-band";
 import { DirectBrandShelf } from "@/components/direct-brand-product";
 import { directBrandBySlug, directBrandShelfPath, publishedDirectBrands } from "@/lib/direct-brands";
@@ -109,10 +110,11 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
   }
   const cjAisle = slug === "car" || slug === "pets" ? slug : null;
   return (
-    <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure={aisle.items.length > 0}>
+    <ShopFrame showStorePayLine={false} showBrandBlock={false} showAmazonDisclosure={aisle.items.length > 0} livingNight={slug === "pets"}>
       <AisleDetail
         aisle={aisle}
         traffic={traffic}
+        lead={slug === "pets" ? <AmericanDogShelf /> : null}
         afterListings={
           <>
             <DirectBrandBand aisle={slug} />

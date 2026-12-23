@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { NightMotif } from "@/components/night-motif";
-import { ProductFrame } from "@/components/product-frame";
 import { Reveal } from "@/components/reveal";
+import { ShopperPhoto } from "@/components/shopper-photo";
 import { ShopBandArt } from "@/components/shop-band-art";
 import { aisleCardArt } from "@/lib/art";
 import { money } from "@/lib/money";
@@ -15,7 +15,6 @@ import { isAmericanDogSku } from "@/lib/american-dog-ids";
 import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
-import { productIsPackshot } from "@/lib/shop-packshot";
 
 export type ShopCard = {
   productId: string;
@@ -290,15 +289,12 @@ export function ShopGrid({
         {visible.map((listing, index) => {
           return (
             <Reveal key={listing.productId} as="li" index={index} pace={catalog ? "shop" : "page"}>
-              <Link href={`/shop/${listing.productId}`} className="product-card block border border-border bg-card p-2 sm:p-3">
-                <ProductFrame
+              <Link href={`/shop/${listing.productId}`} className="product-card h-full border border-border bg-card p-2 sm:p-3">
+                <ShopperPhoto
+                  productId={listing.productId}
                   src={listing.image}
                   alt={listing.title}
-                  sizes="(min-width: 1024px) 280px, 50vw"
-                  zoom
-                  packshot={productIsPackshot(listing.productId, listing)}
                   priority={index === 0}
-                  fetchPriority={index === 0 ? "high" : undefined}
                   loading={index === 0 ? undefined : catalog && index < 3 ? "eager" : "lazy"}
                 />
                 <ShopCardCopy listing={listing} showPrices={pricesOn} />

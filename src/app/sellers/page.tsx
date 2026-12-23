@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopFrame } from "@/components/shop-frame";
 import { catalogItemBySku, catalogPriceLabel } from "@/lib/agent-catalog";
+import { andersonCutoutSrc } from "@/lib/anderson-cutout";
 import { COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_NAME } from "@/lib/company";
 import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
@@ -88,12 +89,10 @@ export default function SellersPage() {
               <p className="sellers-preview-label">LIVE AISLE PREVIEW</p>
               <div className="sellers-preview-well">
                 <img
-                  src="/anderson/KC-033-800.webp"
-                  srcSet="/anderson/KC-033-400.webp 400w, /anderson/KC-033-800.webp 800w"
-                  sizes="(min-width: 1280px) 360px, 100vw"
+                  src={andersonCutoutSrc("KC-033", 1000)}
                   alt="Aston kitchen cart, front view"
-                  width={800}
-                  height={667}
+                  width={1000}
+                  height={1000}
                 />
               </div>
               <p className="sellers-origin-pill">US Brand · Ships Direct</p>

@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ShopScreen } from "../app/shop/page";
+import AislePage from "../app/aisles/[slug]/page";
 import { AmericanDogProduct } from "../components/american-dog-product";
 import {
   AMERICAN_DOG_DELIVERY_ESTIMATE,
@@ -110,15 +111,17 @@ describe("American Dog catalog", () => {
 });
 
 describe("American Dog shop surfaces", () => {
-  it("lists all six SKUs on the shop index and Home and Gifts aisle", () => {
+  it("lists all six SKUs on the shop index and Pets aisle", () => {
     const previous = process.env.SHOW_PRICES;
     delete process.env.SHOW_PRICES;
     try {
       const shop = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [] }));
+      const pets = renderToStaticMarkup(createElement(ShopScreen, { slug: "pets", listings: [] }));
       const gifts = renderToStaticMarkup(createElement(ShopScreen, { slug: "home-and-gifts", listings: [] }));
       for (const sku of visibleAmericanDogSkus()) {
         assert.equal(shop.includes(`/shop/${sku.sku}`), true, sku.sku);
-        assert.equal(gifts.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(pets.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(gifts.includes(`/shop/${sku.sku}`), false, sku.sku);
         assert.equal(htmlHas(shop, sku.shortTitle), true, sku.sku);
         assert.equal(shop.includes(sku.image.src), true, sku.sku);
         assert.equal(shop.includes('width="1000"'), true);
@@ -128,6 +131,28 @@ describe("American Dog shop surfaces", () => {
         assert.equal(shop.includes(`/aisles/anderson-teak/${sku.sku}`), true, sku.sku);
       }
       assert.equal(shop.includes("Direct US Furniture Collection"), true);
+    } finally {
+      restore("SHOW_PRICES", previous);
+    }
+  });
+
+  it("puts all six American Dog cards at the top of the Pets aisle", async () => {
+    const previous = process.env.SHOW_PRICES;
+    delete process.env.SHOW_PRICES;
+    try {
+      const html = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "pets" }) }));
+      const affiliateAt = html.indexOf("affiliate-grid");
+      assert.ok(affiliateAt > 0);
+      for (const sku of visibleAmericanDogSkus()) {
+        const cardAt = html.indexOf(`/shop/${sku.sku}`);
+        assert.ok(cardAt >= 0, sku.sku);
+        assert.ok(cardAt < affiliateAt, sku.sku);
+        assert.equal(html.includes(sku.image.src), true, sku.sku);
+        assert.equal(html.includes("dark-well"), true, sku.sku);
+      }
+      assert.equal(html.includes("product-plate"), false);
+      assert.equal(html.includes("product-frame"), false);
+      assert.ok(html.indexOf("american-dog-heading") < html.indexOf("affiliate-hero"));
     } finally {
       restore("SHOW_PRICES", previous);
     }
@@ -222,7 +247,7 @@ describe("American Dog catalog.json and checkout", () => {
       assert.ok(listing);
       assert.equal(listing.published, true);
       assert.equal(listing.priceCents, 19000);
-      assert.equal(listing.aisle, "home-and-gifts");
+      assert.equal(listing.aisle, "pets");
       const { POST } = await import("../app/api/store/cart/route");
       const cart = await POST(
         new Request("http://localhost/api/store/cart", {

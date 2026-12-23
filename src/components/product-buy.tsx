@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { CountyField } from "@/components/county-field";
-import { ProductFrame } from "@/components/product-frame";
+import { ShopperPhoto } from "@/components/shopper-photo";
 import { Prop65Warning } from "@/components/prop65-warning";
 import { ShareToX } from "@/components/share-to-x";
 import { useReveal } from "@/components/reveal";
@@ -22,7 +22,6 @@ import { RETURN_WINDOW_DAYS } from "@/lib/policies";
 import { SOLD_OUT_LABEL } from "@/lib/sold-out-label";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
-import { productIsPackshot } from "@/lib/shop-packshot";
 
 export type ProductListing = {
   productId: string;
@@ -219,13 +218,7 @@ export function ProductBuy({
       ) : null}
       <div className="product-photo">
         <div className="product-stage" data-world={world?.slug} style={worldStyle}>
-          <ProductFrame
-            src={listing.image}
-            alt={listing.title}
-            sizes="(min-width: 1024px) 560px, 100vw"
-            priority
-            packshot={productIsPackshot(listing.productId, listing)}
-          />
+          <ShopperPhoto productId={listing.productId} src={listing.image} alt={listing.title} hero priority />
         </div>
       </div>
       <div className="product-copy">

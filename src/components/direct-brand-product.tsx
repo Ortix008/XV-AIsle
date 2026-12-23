@@ -59,10 +59,8 @@ export function DirectBrandProduct({
     <article className="ap-product-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <div className="ap-product-plate">
-        <div className="ap-plate">
-          <div className="product-plate">
-            <img src={sku.image.src} alt={sku.image.alt} width={800} height={800} decoding="async" />
-          </div>
+        <div className="dark-well sku-hero-well">
+          <img src={sku.image.src} alt={sku.image.alt} width={800} height={800} decoding="async" />
         </div>
       </div>
       <div className="ap-product-details">

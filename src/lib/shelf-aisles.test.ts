@@ -121,7 +121,8 @@ describe("buy cards and returns lines", () => {
     assert.equal(shelfItemCount("kitchen"), 4);
     assert.equal(shelfHiddenCount("holiday"), 0);
     assert.equal(shelfItemCount("holiday"), 4);
-    assert.equal(shelfItemCount("home-and-gifts"), 14);
+    assert.equal(shelfItemCount("home-and-gifts"), 8);
+    assert.equal(shelfItemCount("pets") >= 6, true);
     assert.equal(shelfItemCount("anderson-teak"), 8);
     const kitchen = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) }));
     const holiday = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
@@ -137,6 +138,12 @@ describe("buy cards and returns lines", () => {
     assert.equal(kitchen.includes("Dec 1, 2026"), false);
     assert.equal(holiday.includes("Dec 1, 2026"), false);
     assert.ok(kitchen.indexOf("kitchen-teak") < kitchen.indexOf("Lodge Pre-Seasoned Cast Iron Skillet"));
+    for (const sku of kitchenAndersonSkus()) {
+      assert.equal(kitchen.includes(`/anderson/cutouts/${sku.sku}-cutout-600.webp`), true, sku.sku);
+      assert.equal(kitchen.includes(`/anderson/${sku.sku}-800.webp`), false, sku.sku);
+    }
+    assert.equal(kitchen.includes("product-plate"), false);
+    assert.equal(kitchen.includes("product-frame"), false);
     assert.ok(holiday.indexOf("Corelle Vitrelle 38-Piece") < holiday.indexOf("Custom Coffee Mug"));
     assert.ok(holiday.indexOf("Custom Photo Fleece Throw") < holiday.indexOf("Your next movie night starts here"));
     assert.equal(holiday.includes("https://www.zazzle.com/?rf=238672294015858667"), false);

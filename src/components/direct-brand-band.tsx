@@ -24,10 +24,8 @@ export function DirectBrandBand({
         {rows.map(({ brand, sku }) => (
           <li key={`${brand.slug}-${sku.sku}`}>
             <article className="ap-teak">
-              <div className="ap-plate">
-                <div className="product-plate">
-                  <img src={sku.image.src} alt={sku.image.alt} width={800} height={800} loading="lazy" decoding="async" />
-                </div>
+              <div className="dark-well flagship-well">
+                <img src={sku.image.src} alt={sku.image.alt} width={800} height={800} loading="lazy" decoding="async" />
               </div>
               <p className="ap-sold-chip">{brand.sellerLine}</p>
               <h3 className="ap-name">

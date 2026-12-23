@@ -7,10 +7,8 @@ import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { ShelfCards } from "@/components/shelf-fill-cards";
 import { shopperShelfCards } from "@/lib/shelf-fill";
 import { shopperMaySeePrice } from "@/lib/server/price-visibility";
-import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
 import { showShopPrices } from "@/lib/shop-prices";
-import { isPricedTeakSku } from "@/lib/sku-price";
-import { holidayShipNote, TEAK_DELIVERY_LINE } from "@/lib/teak-copy";
+import { andersonCutoutSrc } from "@/lib/anderson-cutout";
 import {
   AMAZON_BUTTON,
   AMAZON_PAGE_NOTICE,
@@ -41,14 +39,7 @@ import {
 import {
   ANDERSON_BAND_HEADING,
   ANDERSON_BAND_INTRO,
-  andersonReturnsFee,
-  ANDERSON_HOLIDAY_NOTE,
-  ANDERSON_RECALL_HREF,
-  ANDERSON_RECALL_LINE,
-  ANDERSON_RETURN_WINDOW,
-  ANDERSON_SELLER_LINE,
   andersonProductPath,
-  deliveryEstimate,
   formatMapPrice,
   kitchenAndersonSkus,
   visibleAndersonSkus,
@@ -129,83 +120,47 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
   const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
   const locked = showPrices && !pricesOn;
   return (
-    <article className={sku.manufacturedWood ? "ap-teak ap-wood" : "ap-teak"} aria-labelledby={`teak-${sku.sku}`}>
-      <div className="ap-plate">
-        <div className="product-plate">
-          <img
-            src={sku.image.src}
-            srcSet={sku.image.srcSet}
-            sizes="(min-width: 1280px) 360px, 100%"
-            alt={sku.image.alt}
-            width={sku.image.width}
-            height={sku.image.height}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-      </div>
-      <div className="ap-chip-row">
-        <p className="ap-sold-chip">
-          <img src="/aisle-pages/xv-aisle-mark.svg" alt="" width={18} height={18} />
-          {ANDERSON_SELLER_LINE}
-        </p>
-        <p className="ap-sku">{sku.sku}</p>
-      </div>
-      <h3 id={`teak-${sku.sku}`} className="ap-name">
-        <Link href={andersonProductPath(sku.sku)}>{sku.name}</Link>
-      </h3>
-      {pricesOn ? <p className="ap-price">{formatMapPrice(sku.mapCents)}</p> : locked ? <p className="shop-card-price" aria-hidden="true">{PRICE_NOT_AVAILABLE}</p> : null}
-      {isPricedTeakSku(sku.sku) ? <p className="ap-facts">{TEAK_DELIVERY_LINE}</p> : null}
-      {holidayShipNote() ? <p className="ap-facts">{holidayShipNote()}</p> : null}
-      <p className="ap-facts">
-        {sku.dimensions} · {sku.weightLb} lb
-      </p>
-      <ul className="ap-benefit-rows">
-        {sku.benefits.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <div className="ap-terms">
-        {typeof sku.leadBusinessDays === "number" ? <p>{deliveryEstimate(sku.leadBusinessDays)}</p> : null}
-        <p>{ANDERSON_HOLIDAY_NOTE}</p>
-        <p>{andersonReturnsFee(sku.shippingCents)}</p>
-        <p>{ANDERSON_RETURN_WINDOW}</p>
-      </div>
-      <dl className="ap-receipt">
-        <div>
-          <dt>Sold by</dt>
-          <dd>{ANDERSON_SELLER_LINE}</dd>
-        </div>
-        <div>
-          <dt>Recall check</dt>
-          <dd>
-            {ANDERSON_RECALL_LINE}{" "}
-            <a className="ap-cpsc" href={ANDERSON_RECALL_HREF}>
-              View CPSC search
-            </a>
-          </dd>
-        </div>
-      </dl>
-      {sku.shippingCents != null && !shopperSkuCheckoutRefused({ productId: sku.sku }) ? (
-        <Link className="ap-buy" href={andersonProductPath(sku.sku)}>
-          Add to cart
-        </Link>
-      ) : (
-        <button type="button" className="ap-buy" disabled aria-disabled="true">
+    <Link
+      href={andersonProductPath(sku.sku)}
+      className="sku-card flagship-card"
+      aria-labelledby={`teak-${sku.sku}`}
+    >
+      <span className="dark-well flagship-well" style={{ viewTransitionName: `sku-stage-${sku.sku}` }}>
+        <img
+          src={andersonCutoutSrc(sku.sku, 600)}
+          alt={sku.image.alt}
+          width={600}
+          height={600}
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
+      <span className="flagship-pill">Shipping included</span>
+      <span id={`teak-${sku.sku}`} className="flagship-title">
+        {sku.name}
+      </span>
+      {pricesOn ? (
+        <span className="flagship-price">{formatMapPrice(sku.mapCents)}</span>
+      ) : locked ? (
+        <span className="shop-card-price" aria-hidden="true">
           {PRICE_NOT_AVAILABLE}
-        </button>
-      )}
-    </article>
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
 export function TeakBand({ skus, headingId }: { skus: readonly AndersonSku[]; headingId: string }) {
   if (skus.length === 0) return null;
   return (
-    <section className="ap-band" aria-labelledby={headingId}>
+    <section className="flagship-shelf" aria-labelledby={headingId}>
+      <p className="flagship-eyebrow">
+        <span className="flagship-dot" aria-hidden="true" />
+        SOLD BY XV-AISLE
+      </p>
       <h2 id={headingId}>{ANDERSON_BAND_HEADING}</h2>
-      <p className="ap-band-intro">{ANDERSON_BAND_INTRO}</p>
-      <ul className="ap-grid">
+      <p className="flagship-sub">{ANDERSON_BAND_INTRO}</p>
+      <ul className="flagship-grid">
         {skus.map((sku) => (
           <li key={sku.sku}>
             <TeakCard sku={sku} />
@@ -295,7 +250,7 @@ export function AndersonShelf() {
           return (
             <div key={aisle} className="ap-group">
               <h3>{aisle}</h3>
-              <ul className="ap-grid">
+              <ul className="flagship-grid">
                 {rows.map((sku) => (
                   <li key={sku.sku}>
                     <TeakCard sku={sku} />
