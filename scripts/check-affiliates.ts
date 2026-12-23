@@ -271,9 +271,9 @@ async function main() {
       homeLive.includes('href="/aisles/kitchen"') &&
       homeLive.includes('href="/aisles/home-and-cozy"') &&
       homeLive.includes('href="/aisles/holiday"') &&
-      homeLive.includes('href="/aisles/on-the-go"') &&
+      homeLive.includes('href="/aisles/pets"') &&
       homeLive.includes('href="/aisles/tickets-and-events"'),
-    "the homepage aisle set is Home & Gifts, Kitchen, Home & Cozy, Holiday, On the Go, and Tickets",
+    "the homepage aisle set is Home & Gifts, Kitchen, Home & Cozy, Holiday, Pets, and Tickets",
   );
   const previousAisles = process.env.SHOW_HOME_AISLES;
   process.env.SHOW_HOME_AISLES = "1";

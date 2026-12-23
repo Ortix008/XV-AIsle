@@ -52,7 +52,7 @@ export function shopStallTabs<T extends StallListing>(listings: readonly T[], of
   return gifts ? [...tabs, gifts] : tabs;
 }
 
-const HOME_STEP_SLUGS = ["home-and-gifts", "kitchen", "home-and-cozy", "holiday", "on-the-go", "tickets-and-events"] as const;
+const HOME_STEP_SLUGS = ["home-and-gifts", "kitchen", "home-and-cozy", "holiday", "pets", "tickets-and-events"] as const;
 
 /** Names and blurbs come from the same aisle records the /aisles index uses. */
 export function homeStepTiles() {

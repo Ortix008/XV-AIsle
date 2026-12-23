@@ -37,7 +37,7 @@ describe("homepage featured prices", () => {
         createElement(ShopGrid, {
           kicker: "Featured",
           title: "In the store",
-          lede: "Prices, shipping and returns are set by the store you buy from.",
+          lede: "Sold by XV-AIsle. Shipping is included in the price.",
           query: "",
           empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
           limit: 4,
@@ -76,7 +76,7 @@ describe("homepage featured prices", () => {
         createElement(ShopGrid, {
           kicker: "Featured",
           title: "In the store",
-          lede: "Prices, shipping and returns are set by the store you buy from.",
+          lede: "Sold by XV-AIsle. Shipping is included in the price.",
           query: "",
           empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
           limit: 4,
@@ -91,7 +91,7 @@ describe("homepage featured prices", () => {
         createElement(ShopGrid, {
           kicker: "Featured",
           title: "In the store",
-          lede: "Prices, shipping and returns are set by the store you buy from.",
+          lede: "Sold by XV-AIsle. Shipping is included in the price.",
           query: "",
           empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
           limit: 4,

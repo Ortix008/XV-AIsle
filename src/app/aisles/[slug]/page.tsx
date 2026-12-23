@@ -114,7 +114,7 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
       <AisleDetail
         aisle={aisle}
         traffic={traffic}
-        belowHero={slug === "pets" ? <AmericanDogShelf /> : null}
+        lead={slug === "pets" ? <AmericanDogShelf /> : null}
         afterListings={
           <>
             <DirectBrandBand aisle={slug} />

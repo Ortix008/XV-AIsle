@@ -114,7 +114,7 @@ export function JoinScreen({
           showBuying={showBuying}
           listings={listings}
           nightSlugs={nightSlugs}
-          lede="Prices, shipping and returns are set by the store you buy from."
+          lede="Sold by XV-AIsle. Shipping is included in the price."
         />
       </main>
       </div>
