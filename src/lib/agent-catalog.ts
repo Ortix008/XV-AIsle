@@ -410,7 +410,7 @@ export function catalogBreadcrumbJsonLd(item: AgentCatalogItem) {
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: `${CATALOG_ORIGIN}/` },
         { "@type": "ListItem", position: 2, name: "Shop", item: `${CATALOG_ORIGIN}/shop` },
-        { "@type": "ListItem", position: 3, name: "Home & Gifts", item: `${CATALOG_ORIGIN}/shop?aisle=home-and-gifts` },
+        { "@type": "ListItem", position: 3, name: "Pets", item: `${CATALOG_ORIGIN}/aisles/pets` },
         { "@type": "ListItem", position: 4, name: item.name, item: item.url },
       ],
     };
@@ -448,7 +448,7 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
   for (const item of items.filter((row) => !isAmericanDogSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
   lines.push("");
   lines.push(
-    `- [American Dog](${CATALOG_ORIGIN}/shop?aisle=home-and-gifts): Dog beds and crate pads sold by XV-AIsle and shipped from American Dog in Denver, CO.`,
+    `- [American Dog](${CATALOG_ORIGIN}/aisles/pets): Dog beds and crate pads sold by XV-AIsle and shipped from American Dog in Denver, CO.`,
   );
   for (const item of items.filter((row) => isAmericanDogSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
   lines.push("");

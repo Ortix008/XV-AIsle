@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -63,6 +63,13 @@ describe("homepage featured prices", () => {
           assert.equal(card.includes(SHOP_CARD_STATUS), true, listing.productId);
           assert.equal(/\$\d/.test(card), false, listing.productId);
         }
+        assert.equal(card.includes("dark-well"), true, listing.productId);
+        assert.equal(card.includes("product-plate"), false, listing.productId);
+        assert.equal(card.includes("product-frame"), false, listing.productId);
+        if (pricedTeakCents(listing.productId) != null) {
+          assert.equal(card.includes(`/anderson/cutouts/${listing.productId}-cutout-600.webp`), true, listing.productId);
+          assert.equal(card.includes(`/anderson/${listing.productId}-800.webp`), false, listing.productId);
+        }
       }
 
       const heldCard = renderToStaticMarkup(
@@ -94,6 +101,11 @@ describe("homepage featured prices", () => {
       );
       assert.equal(liveCard.includes(money((live.priceCents ?? 0) / 100)), true);
       assert.equal(liveCard.includes(SHOP_CARD_STATUS), false);
+
+      const css = readFileSync("src/app/globals.css", "utf8");
+      assert.equal(css.includes("--shop-plate: transparent;"), true);
+      assert.equal(/\.product-plate \{[\s\S]*?background: #ffffff;/.test(css), false);
+      assert.equal(/\.product-plate \{[\s\S]*?background: transparent;/.test(css), true);
     } finally {
       if (previous === undefined) delete process.env.SHOW_PRICES;
       else process.env.SHOW_PRICES = previous;

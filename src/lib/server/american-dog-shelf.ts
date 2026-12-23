@@ -24,7 +24,7 @@ function ownStoreAccountId(database: DatabaseSync) {
   return OWN_STORE_ACCOUNT;
 }
 
-/** Register American Dog SKUs as Home & Gifts listings. Price comes from the catalog. */
+/** Register American Dog SKUs as Pets listings. Price comes from the catalog. */
 export function ensureAmericanDogListings(database: DatabaseSync) {
   const accountId = ownStoreAccountId(database);
   const upsert = database.prepare(
@@ -37,7 +37,7 @@ export function ensureAmericanDogListings(database: DatabaseSync) {
        ?, ?, ?, ?, ?, ?, ?,
        'American Dog', 'United States', 5, 7, ?,
        ?, 0, 0,
-       1, 'Denver, CO', ?, ?, ?, 'single', 'home-and-gifts'
+       1, 'Denver, CO', ?, ?, ?, 'single', 'pets'
      )
      ON CONFLICT(product_id) DO UPDATE SET
        account_id = excluded.account_id,

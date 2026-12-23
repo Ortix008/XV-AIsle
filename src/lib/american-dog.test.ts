@@ -110,15 +110,17 @@ describe("American Dog catalog", () => {
 });
 
 describe("American Dog shop surfaces", () => {
-  it("lists all six SKUs on the shop index and Home and Gifts aisle", () => {
+  it("lists all six SKUs on the shop index and Pets aisle", () => {
     const previous = process.env.SHOW_PRICES;
     delete process.env.SHOW_PRICES;
     try {
       const shop = renderToStaticMarkup(createElement(ShopScreen, { slug: "", listings: [] }));
+      const pets = renderToStaticMarkup(createElement(ShopScreen, { slug: "pets", listings: [] }));
       const gifts = renderToStaticMarkup(createElement(ShopScreen, { slug: "home-and-gifts", listings: [] }));
       for (const sku of visibleAmericanDogSkus()) {
         assert.equal(shop.includes(`/shop/${sku.sku}`), true, sku.sku);
-        assert.equal(gifts.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(pets.includes(`/shop/${sku.sku}`), true, sku.sku);
+        assert.equal(gifts.includes(`/shop/${sku.sku}`), false, sku.sku);
         assert.equal(htmlHas(shop, sku.shortTitle), true, sku.sku);
         assert.equal(shop.includes(sku.image.src), true, sku.sku);
         assert.equal(shop.includes('width="1000"'), true);
@@ -222,7 +224,7 @@ describe("American Dog catalog.json and checkout", () => {
       assert.ok(listing);
       assert.equal(listing.published, true);
       assert.equal(listing.priceCents, 19000);
-      assert.equal(listing.aisle, "home-and-gifts");
+      assert.equal(listing.aisle, "pets");
       const { POST } = await import("../app/api/store/cart/route");
       const cart = await POST(
         new Request("http://localhost/api/store/cart", {

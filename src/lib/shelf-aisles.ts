@@ -46,7 +46,8 @@ export type ShelfAisleSlug = (typeof SHELF_AISLE_ORDER)[number];
  * Visible products after Wait/Skip cards are left out of the aisle page.
  * - kitchen / holiday: AmazonAisle.items plus kitchen own-store SKUs and Holiday Zazzle gift cards.
  * - anderson-teak: visibleAndersonSkus() in src/lib/anderson-teak.ts
- * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS plus the non-kitchen Anderson Teak SKUs and American Dog SKUs
+ * - home-and-gifts: HOME_AND_GIFTS_AMAZON_PICKS plus the non-kitchen Anderson Teak SKUs
+ * - pets: AmazonAisle.items plus the American Dog SKUs
  * - every other slug: AmazonAisle.items in AMAZON_AISLES (src/lib/amazon-aisles.ts)
  * An aisle whose guide picks are all Wait or Skip counts as zero and sorts last.
  */
@@ -59,7 +60,10 @@ export function shelfItemCount(slug: string) {
   }
   if (slug === "anderson-teak") return visibleAndersonSkus().length;
   if (slug === "home-and-gifts") {
-    return HOME_AND_GIFTS_AMAZON_PICKS.length + giftsAndersonSkus().length + visibleAmericanDogSkus().length;
+    return HOME_AND_GIFTS_AMAZON_PICKS.length + giftsAndersonSkus().length;
+  }
+  if (slug === "pets") {
+    return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleAmericanDogSkus().length;
   }
   return AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0;
 }

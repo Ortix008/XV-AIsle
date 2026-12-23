@@ -1,11 +1,12 @@
 /**
- * American Dog Home & Gifts shelf. Shopper-facing facts only.
+ * American Dog Pets shelf. Shopper-facing facts only.
  * Cost and wholesale figures are never stored here.
  */
 
 export { AMERICAN_DOG_SKU_IDS, isAmericanDogSku } from "./american-dog-ids";
 
 export const AMERICAN_DOG_BRAND = "American Dog";
+export const AMERICAN_DOG_AISLE = "pets";
 
 export const AMERICAN_DOG_SHIPPING_LINE = "Shipping is included in the price.";
 

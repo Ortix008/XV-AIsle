@@ -65,6 +65,11 @@ export const aisles: Aisle[] = [
     slug: "home-and-gifts",
     sections: [{ name: "Gifts" }, { name: "For the house" }],
   },
+  {
+    title: "Pets",
+    slug: "pets",
+    sections: [{ name: "Beds" }, { name: "Pads" }],
+  },
 ];
 
 const sectionAisle = new Map<string, string>(
