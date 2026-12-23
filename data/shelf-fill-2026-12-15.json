@@ -2,8 +2,8 @@
   "count": 58,
   "rows": [
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Luggage Tag (acrylic, leather strap)",
@@ -14,8 +14,8 @@
       "priceLive": false
     },
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful All-Over Print Utility Crossbody Bag",
@@ -26,8 +26,8 @@
       "priceLive": false
     },
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful All-Over Print Drawstring Bag",
@@ -38,8 +38,8 @@
       "priceLive": false
     },
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Fanny Pack (sublimation, 100% polyester)",
@@ -50,8 +50,8 @@
       "priceLive": false
     },
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Accessory Pouch (small to large)",
@@ -62,8 +62,8 @@
       "priceLive": false
     },
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "BAGSMART Toiletry Bag, Hanging Travel Organizer (TSA-approved bottles)",
@@ -75,8 +75,8 @@
       "priceLive": false
     },
     {
-      "aisle": "on-the-go",
-      "aisleName": "On the Go",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Owala FreeSip Insulated Stainless Steel Water Bottle, 32 oz",
@@ -88,8 +88,8 @@
       "priceLive": false
     },
     {
-      "aisle": "beauty-and-self-care",
-      "aisleName": "Beauty & Self-Care",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Compact Travel Mirror (metal case, dual glass mirrors)",
@@ -100,8 +100,8 @@
       "priceLive": false
     },
     {
-      "aisle": "beauty-and-self-care",
-      "aisleName": "Beauty & Self-Care",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Makeup Bag (PU faux leather, 6.3x9.4x3.3 in)",
@@ -112,8 +112,8 @@
       "priceLive": false
     },
     {
-      "aisle": "beauty-and-self-care",
-      "aisleName": "Beauty & Self-Care",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Wet Brush Original Detangler Hair Brush, Black Frost",
@@ -125,8 +125,8 @@
       "priceLive": false
     },
     {
-      "aisle": "beauty-and-self-care",
-      "aisleName": "Beauty & Self-Care",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "e.l.f. Pro Eyelash Curler, stainless steel",
@@ -138,8 +138,8 @@
       "priceLive": false
     },
     {
-      "aisle": "fitness-and-outdoors",
-      "aisleName": "Fitness & Outdoors",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Kensington Tritan Sport Water Bottle, 20 oz",
@@ -150,8 +150,8 @@
       "priceLive": false
     },
     {
-      "aisle": "fitness-and-outdoors",
-      "aisleName": "Fitness & Outdoors",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Enamel Camping Mug, 12 oz",
@@ -162,8 +162,8 @@
       "priceLive": false
     },
     {
-      "aisle": "fitness-and-outdoors",
-      "aisleName": "Fitness & Outdoors",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Cascade Mountain Tech Aluminum Trekking Poles",
@@ -175,8 +175,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful All-Over Print 5-Color Strap Apron (workshop or garage apron)",
@@ -187,8 +187,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Chef's Apron, 5-color straps (AOP)",
@@ -199,8 +199,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "CRAFTSMAN Magnetic Torpedo Level, 9 inch (CMHT43191)",
@@ -212,8 +212,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "IRWIN General Purpose 16 oz Fiberglass Claw Hammer (1954889)",
@@ -225,8 +225,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "The Original StudBuddy Magnetic Stud Finder",
@@ -238,8 +238,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Mechanix Wear Original Work Gloves (touchscreen), Large",
@@ -251,8 +251,8 @@
       "priceLive": false
     },
     {
-      "aisle": "tools-and-diy",
-      "aisleName": "Tools & DIY",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "dropship",
       "sourceType": "Brand-direct page (nocry.com), not Amazon",
       "title": "NOCRY EyeArmor+ Adjustable Anti-Fog Clear Safety Glasses",
@@ -263,8 +263,8 @@
       "priceLive": false
     },
     {
-      "aisle": "car",
-      "aisleName": "Car",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "dropship",
       "sourceType": "Faire hold-and-ship",
       "title": "Designs by Mysh Ceramic Car Coasters, set of 2 (breed designs)",
@@ -275,8 +275,8 @@
       "priceLive": false
     },
     {
-      "aisle": "car",
-      "aisleName": "Car",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Soapstone Car Coaster",
@@ -287,8 +287,8 @@
       "priceLive": false
     },
     {
-      "aisle": "car",
-      "aisleName": "Car",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Car Sun Shades",
@@ -299,8 +299,8 @@
       "priceLive": false
     },
     {
-      "aisle": "car",
-      "aisleName": "Car",
+      "aisle": "auto-tools-gear",
+      "aisleName": "Auto, Tools & Gear",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Chemical Guys Workhorse Plush Microfiber Towels, 16x16 in, 3-pack",
@@ -422,8 +422,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Wooden Ornaments (UV print, 2-sided)",
@@ -434,8 +434,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Acrylic Ornaments",
@@ -446,8 +446,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Ceramic Ornament",
@@ -458,8 +458,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Rustic Christmas Stocking",
@@ -470,8 +470,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Greeting Card",
@@ -482,8 +482,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Christmas Stockings (#380)",
@@ -494,8 +494,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Personalized Gift Wrap Papers (#1100)",
@@ -506,8 +506,8 @@
       "priceLive": false
     },
     {
-      "aisle": "holiday",
-      "aisleName": "Holiday",
+      "aisle": "events-party-crafts",
+      "aisleName": "Events, Party & Crafts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Ceramic Ornament, 1 pc (#1632)",
@@ -518,8 +518,8 @@
       "priceLive": false
     },
     {
-      "aisle": "games-and-hobbies",
-      "aisleName": "Games & Hobbies",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Custom Poker Playing Cards, 52 + 2 jokers (#675)",
@@ -530,8 +530,8 @@
       "priceLive": false
     },
     {
-      "aisle": "games-and-hobbies",
-      "aisleName": "Games & Hobbies",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Jigsaw Puzzle with Tin",
@@ -542,8 +542,8 @@
       "priceLive": false
     },
     {
-      "aisle": "games-and-hobbies",
-      "aisleName": "Games & Hobbies",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "CGE Codenames Board Game (2nd Edition)",
@@ -555,8 +555,8 @@
       "priceLive": false
     },
     {
-      "aisle": "games-and-hobbies",
-      "aisleName": "Games & Hobbies",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Stonemaier Games Wingspan",
@@ -568,8 +568,8 @@
       "priceLive": false
     },
     {
-      "aisle": "games-and-hobbies",
-      "aisleName": "Games & Hobbies",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Bicycle Playing Cards, 2-pack, poker size",
@@ -581,8 +581,8 @@
       "priceLive": false
     },
     {
-      "aisle": "office-and-desk",
-      "aisleName": "Office & Desk",
+      "aisle": "tech-desk",
+      "aisleName": "Tech & Desk",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Desk Mat",
@@ -593,8 +593,8 @@
       "priceLive": false
     },
     {
-      "aisle": "office-and-desk",
-      "aisleName": "Office & Desk",
+      "aisle": "tech-desk",
+      "aisleName": "Tech & Desk",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Mouse Pad",
@@ -605,8 +605,8 @@
       "priceLive": false
     },
     {
-      "aisle": "office-and-desk",
-      "aisleName": "Office & Desk",
+      "aisle": "tech-desk",
+      "aisleName": "Tech & Desk",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful White Ceramic Mug with Color Inside",
@@ -617,8 +617,8 @@
       "priceLive": false
     },
     {
-      "aisle": "electronics",
-      "aisleName": "Electronics",
+      "aisle": "tech-desk",
+      "aisleName": "Tech & Desk",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Laptop Sleeve (water resistant, 7 to 17 in)",
@@ -629,8 +629,8 @@
       "priceLive": false
     },
     {
-      "aisle": "electronics",
-      "aisleName": "Electronics",
+      "aisle": "tech-desk",
+      "aisleName": "Tech & Desk",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Laptop Sleeve",
@@ -641,8 +641,8 @@
       "priceLive": false
     },
     {
-      "aisle": "electronics",
-      "aisleName": "Electronics",
+      "aisle": "tech-desk",
+      "aisleName": "Tech & Desk",
       "type": "amazon",
       "sourceType": "Amazon paid link",
       "title": "Eaton Tripp Lite TLP606B 6-Outlet Surge Protector, 6 ft cord",
@@ -654,8 +654,8 @@
       "priceLive": false
     },
     {
-      "aisle": "home-and-cozy",
-      "aisleName": "Home & Cozy",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful All-Over Print Basic Pillow",
@@ -666,8 +666,8 @@
       "priceLive": false
     },
     {
-      "aisle": "home-and-cozy",
-      "aisleName": "Home & Cozy",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful All-Over Print Basic Pillow Case",
@@ -678,8 +678,8 @@
       "priceLive": false
     },
     {
-      "aisle": "home-and-cozy",
-      "aisleName": "Home & Cozy",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Cork-Back Coaster",
@@ -690,8 +690,8 @@
       "priceLive": false
     },
     {
-      "aisle": "home-and-cozy",
-      "aisleName": "Home & Cozy",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printful Microfiber Tea Towel",
@@ -702,8 +702,8 @@
       "priceLive": false
     },
     {
-      "aisle": "home-and-cozy",
-      "aisleName": "Home & Cozy",
+      "aisle": "home-and-gifts",
+      "aisleName": "Home & Gifts",
       "type": "pod",
       "sourceType": "POD",
       "title": "Printify Polyester Doormat (#1601)",

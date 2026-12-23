@@ -77,7 +77,7 @@ const EXPECTED_BLURBS: Record<string, string> = {
   B0CY3HKGHH: "Two burnt orange chenille pillow covers, 22 by 22 inches, for a cozy sofa refresh.",
   B0BQZ9K23L: "A 40 oz Quencher tumbler in Fog, for long days when your drink never leaves your hand.",
   B0CYQHK92G: "A 16 oz travel mug in Crystal Sake, a handy pick for your morning commute.",
-  B0119IOLQU: "A 38-piece white dinnerware set that serves 12, ready for a full holiday table.",
+  B0119IOLQU: "A 38-piece white dinnerware set that serves 12, ready for a full table of guests.",
   B07QSXHZPF: "A 40-inch gift wrap organizer in red, with pockets for bows, tags and ribbon.",
   B07HJTKJBF: "A hanging gift wrap organizer that keeps rolls and ribbon in one tidy spot.",
   B00O3GZHZ0: "A red ornament box with 64 slots, so each one has its own spot until next year.",
@@ -113,19 +113,19 @@ const EXPECTED_BLURBS: Record<string, string> = {
 };
 
 const LIVE_SLUGS = [
-  "kitchen",
-  "home-and-cozy",
-  "on-the-go",
-  "holiday",
-  "electronics",
-  "beauty-and-self-care",
-  "fitness-and-outdoors",
+  "home-and-gifts",
   "pets",
-  "tools-and-diy",
-  "car",
-  "office-and-desk",
-  "games-and-hobbies",
+  "tech-desk",
+  "auto-tools-gear",
+  "events-party-crafts",
 ];
+const ART_FILE: Record<string, string> = {
+  "home-and-gifts": "home-and-gifts",
+  pets: "pets",
+  "tech-desk": "office-and-desk",
+  "auto-tools-gear": "tools-and-diy",
+  "events-party-crafts": "events-party-crafts",
+};
 
 function walk(value: unknown, visit: (key: string, value: unknown) => void) {
   if (!value || typeof value !== "object") return;
@@ -189,8 +189,8 @@ function assertJsonLd(data: unknown, expectedCount: number, label: string) {
 
 const live = liveAisles();
 const asins = live.flatMap((aisle) => aisle.items.map((item) => item.asin));
-assert(asins.length === 48, "the live aisles hold 48 picks");
-assert(new Set(asins).size === 48, "every ASIN is in exactly one aisle");
+assert(asins.length === 50, "the live aisles hold 50 picks");
+assert(new Set(asins).size === 50, "every ASIN is in exactly one aisle");
 assert(
   Object.keys(EXPECTED_BLURBS).length === 57,
   "the approved blurb list covers the live aisles and Home & Gifts",
@@ -198,7 +198,7 @@ assert(
 assert(HOME_AND_GIFTS_AMAZON_PICKS.length === 2, "Home & Gifts lists two Amazon picks");
 for (const item of HOME_AND_GIFTS_AMAZON_PICKS) {
   assert(item.blurb === EXPECTED_BLURBS[item.asin], `${item.asin} blurb matches the approved copy`);
-  assert(!asins.includes(item.asin), `${item.asin} is not already on another aisle`);
+  assert(asins.includes(item.asin), `${item.asin} is listed on Home & Gifts`);
 }
 
 for (const aisle of live) {
@@ -224,21 +224,18 @@ for (const aisle of live) {
 }
 
 assert(live.map((aisle) => aisle.slug).join() === LIVE_SLUGS.join(), "live aisle order");
-assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Kitchen to Car. Each pick links to the store where you buy it.", "index meta description");
-assert(LLMS_SUMMARY === "XV-AIsle LLC (xvaisle.com) is a US online shop. Items sold by XV-AIsle can be purchased on xvaisle.com, with shipping included in the price. Other aisles at xvaisle.com/aisles, from Kitchen and Home & Cozy to Pets and Games & Hobbies, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.", "llms summary paragraph");
-assert(live[0]?.heading === "Kitchen tools for everyday meals.", "kitchen heading");
-assert(live[1]?.heading === "Make home a little cozier.", "home heading");
-assert(live[2]?.heading === "Take it with you.", "on the go heading");
-assert(live[3]?.heading === "Ready for the holidays.", "holiday heading");
+assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Each pick links to the store where you buy it.", "index meta description");
+assert(LLMS_SUMMARY === "XV-AIsle LLC (xvaisle.com) is a US online shop. Items sold by XV-AIsle can be purchased on xvaisle.com, with shipping included in the price. Other aisles at xvaisle.com/aisles, from Home & Gifts and Pets to Tech & Desk, Auto, Tools & Gear, and Events, Party & Crafts, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.", "llms summary paragraph");
+assert(live[0]?.heading === "Pieces for the house and the people you gather with.", "home and gifts heading");
+assert(live[1]?.heading === "For the pets in the family.", "pets heading");
+assert(live[2]?.heading === "Everyday tech and a desk that works.", "tech desk heading");
+assert(live[3]?.name === "Auto, Tools & Gear", "auto tools gear name");
+assert(live[3]?.heading === "Gear for the drive, the job, and the day out.", "auto tools gear heading");
+assert(live[4]?.heading === "Ready for hosting, parties, and handmade gifts.", "events heading");
 assert(AISLE_INDEX_COPY.heading === "Find your aisle.", "index heading");
 assert(AISLE_INDEX_COPY.title === "Shop the Aisles | XV-AIsle", "index meta title");
 
-const hiddenNames = ["Tickets & Events"];
-for (const name of hiddenNames) {
-  const aisle = AMAZON_AISLES.find((entry) => entry.name === name);
-  assert(aisle && aisle.items.length === 0, `${name} is in the data with no picks`);
-  assert(!live.some((entry) => entry.name === name), `${name} is not live`);
-}
+const hiddenNames: string[] = [];
 
 const AMAZON_MEDIA_HOSTS = ["m.media-amazon.com", "images-na.ssl-images-amazon.com", "images-amazon.com"];
 const ART_BYTE_LIMIT = 80 * 1024;
@@ -285,9 +282,11 @@ for (const aisle of AMAZON_AISLES) {
   } else {
     const expectedAlt = AISLE_CARD_ALT[aisle.slug as keyof typeof AISLE_CARD_ALT];
     assert(aisle.art, `${aisle.slug} has art`);
-    assert(aisle.art.src === `/art/aisle-card-${aisle.slug}.webp`, `${aisle.slug} art path`);
+    const artFile = ART_FILE[aisle.slug];
+    assert(artFile, `${aisle.slug} art file`);
+    assert(aisle.art.src.split("?")[0] === `/art/aisle-card-${artFile}.webp`, `${aisle.slug} art path`);
     assert(aisle.art.alt === expectedAlt && aisle.art.alt.trim().length > 0, `${aisle.slug} alt`);
-    const file = join(process.cwd(), "public", aisle.art.src);
+    const file = join(process.cwd(), "public", aisle.art.src.split("?")[0] ?? "");
     const bytes = readFileSync(file);
     assert(bytes.length > 0 && bytes.length < ART_BYTE_LIMIT, `${aisle.slug} art is under 80KB`);
     const size = webpSize(bytes);
@@ -428,7 +427,7 @@ assert(indexLd.length === 1, "the index has one json-ld block");
 assertJsonLd(indexLd[0], LIVE_SLUGS.length, "index");
 const indexItems = (indexLd[0]?.itemListElement ?? []) as { item?: { name?: string; url?: string } }[];
 assert(indexItems.map((entry) => entry.item?.url).join() === LIVE_SLUGS.map((slug) => `https://xvaisle.com/aisles/${slug}`).join(), "index json-ld urls");
-assert(indexItems[0]?.item?.url === "https://xvaisle.com/aisles/kitchen", "index json-ld url");
+assert(indexItems[0]?.item?.url === "https://xvaisle.com/aisles/home-and-gifts", "index json-ld url");
 
 for (const aisle of live) {
   const html = renderToStaticMarkup(createElement(AisleDetail, { aisle }));
@@ -456,7 +455,7 @@ for (const aisle of live) {
   assert(html.includes(AMAZON_PAID_LINK_LABEL), `${aisle.slug} shows the paid link label`);
   assert(!/<a\b[^>]*>[^<]*\(paid link\)/.test(html), `${aisle.slug} keeps the paid label outside the link`);
   const noted = aisle.items.filter((item) => item.note);
-  if (aisle.slug === "tools-and-diy") {
+  if (aisle.slug === "auto-tools-gear") {
     assert(noted.length === 1 && noted[0]?.note === "Adults 18+ only.", "the Leatherman card keeps its note");
     assert(text.includes("Adults 18+ only."), "the Leatherman note renders");
   } else {
@@ -578,8 +577,8 @@ assert(publishedLlms.includes("https://xvaisle.com/aisles)"), "llms.txt lists th
 for (const aisle of live) {
   assert(publishedLlms.includes(`https://xvaisle.com/aisles/${aisle.slug}`), `llms.txt lists ${aisle.slug}`);
 }
-assert(publishedLlms.includes("https://xvaisle.com/aisles/tickets-and-events"), "llms.txt lists tickets when the aisle is listed");
-assert(publishedLlms.includes("Tours and things to do for days out with family and friends."), "llms.txt uses the tickets blurb");
+assert(publishedLlms.includes("https://xvaisle.com/aisles/events-party-crafts"), "llms.txt lists Events, Party & Crafts");
+assert(!publishedLlms.includes("https://xvaisle.com/aisles/tickets-and-events"), "llms.txt drops the retired tickets aisle");
 assert(!publishedLlms.includes("Tickets and events for nights out with family and friends."), "llms.txt drops the old tickets blurb");
 assert(publishedLlms.includes(LLMS_AGENTS_LINE), "llms.txt links the assistants page");
 assert(publishedLlms.includes(LLMS_NOTE), "llms.txt includes the assistants note");
@@ -594,7 +593,7 @@ assert(publishedLlms.includes(`> ${LLMS_SUMMARY}`), "llms.txt quotes the approve
 assert(!publishedLlms.includes("$"), "llms.txt has no prices");
 
 const rows = qaPickRows();
-assert(rows.length === 48, "the QA table has 48 rows");
+assert(rows.length === 50, "the QA table has 50 rows");
 assert(
   rows.every((row) => {
     const slash = row.asin in NEW_PICK_COPY.amazon ? "/" : "";
@@ -613,7 +612,7 @@ assert(giftsArt?.srcSet?.includes("390w"), "the Home & Gifts tile has a 390 vari
 assert(storeNav[0]?.label === "Shop" && storeNav[1]?.label === "Aisles", "Aisles sits next to Shop");
 assert(storeNav[1]?.href === "/aisles", "Aisles points at /aisles");
 assert(storeNavCurrent("/aisles", "/aisles"), "the index marks Aisles current");
-assert(storeNavCurrent("/aisles/kitchen", "/aisles"), "an aisle page marks Aisles current");
+assert(storeNavCurrent("/aisles/home-and-gifts", "/aisles"), "an aisle page marks Aisles current");
 assert(!storeNavCurrent("/shop", "/aisles"), "shop does not mark Aisles current");
 assert(!storeNavCurrent("/aisles", "/shop"), "aisles does not mark Shop current");
 const headerSource = readFileSync(join(process.cwd(), "src/components/store-header.tsx"), "utf8");
@@ -678,11 +677,23 @@ async function main() {
     for (const phrase of ["Our mission", "What we stand for", "visible pricing"]) {
       assert(!html.includes(phrase), `${slug} omits ${phrase}`);
     }
-    if (slug === "car") {
-      assert(html.includes("https://www.tkqlhce.com/click-101925111-15767014"), "Car renders the Mavis tracking URL");
-      assert(html.includes("View Mavis (paid link)"), "Car uses the approved Mavis button");
-      assert(html.includes("These partner links are paid links. We may earn a commission when you buy through them."), "Car shows the partner strip note");
-      assert(html.indexOf("affiliate-grid") < html.indexOf("https://www.tkqlhce.com/click-101925111-15767014"), "Car keeps the Mavis card below the products");
+    if (slug === "home-and-gifts") {
+      assert(html.includes("gifts-teak"), "Home & Gifts renders the Sold by XV-AIsle teak band");
+      assert(html.indexOf("affiliate-hero") < html.indexOf("gifts-teak"), "Home & Gifts keeps teak below the hero");
+      assert(html.indexOf("gifts-teak") < html.indexOf("affiliate-grid"), "Home & Gifts keeps affiliate picks below teak");
+      for (const sku of ["CT-4320", "TVL-059", "TB-020MS", "DS-3026", "TBF-5080R", "PL-001", "KC-033", "LS-024"]) {
+        assert(html.includes(`/aisles/anderson-teak/${sku}`), `Home & Gifts lists ${sku}`);
+      }
+    }
+    if (slug === "auto-tools-gear") {
+      assert(html.includes("https://www.tkqlhce.com/click-101925111-15767014"), "Rig gear renders the Mavis tracking URL");
+      assert(html.includes("View Mavis (paid link)"), "Rig gear uses the approved Mavis button");
+      assert(html.includes("These partner links are paid links. We may earn a commission when you buy through them."), "Rig gear shows the partner strip note");
+      assert(html.indexOf("affiliate-grid") < html.indexOf("https://www.tkqlhce.com/click-101925111-15767014"), "Rig gear keeps the Mavis card below the products");
+    }
+    if (slug === "events-party-crafts") {
+      assert(html.includes("/art/aisle-card-events-party-crafts.webp"), "Events uses the new aisle art");
+      assert(!/christmas|ornament|\bbanquet/i.test(html), "Events stays year-round");
     }
     if (slug === "pets") {
       assert(html.includes("https://www.kqzyfj.com/click-101925111-15734938"), "Pets renders the Best Vet Care tracking URL");
@@ -697,17 +708,43 @@ async function main() {
       assert(!/\bbest\b/i.test(withoutBrand), "Pets allows Best only in the partner name Best Vet Care");
     }
   }
-  const ticketsPage = await aislePage.default({ params: Promise.resolve({ slug: "tickets-and-events" }) });
-  const ticketsHtml = renderToStaticMarkup(ticketsPage);
-  assert(ticketsHtml.includes("Tours and things to do for days out with family and friends."), "Tickets & Events uses the approved blurb");
-  assert(!ticketsHtml.includes("Tickets and events for nights out with family and friends."), "Tickets & Events drops the old blurb");
-  assert(!ticketsHtml.includes("https://www.viator.com/?pid=P00330828&amp;mcid=42383&amp;medium=link"), "Tickets & Events does not render the Viator homepage link");
-  assert(!ticketsHtml.includes("https://www.getyourguide.com/?partner_id=YEH3QKQ"), "Tickets & Events does not render the GetYourGuide homepage link");
-  assert(ticketsHtml.includes('rel="sponsored nofollow noopener"'), "Tickets & Events partner links are sponsored");
-  assert(ticketsHtml.includes("We may earn a commission when you buy through these links."), "Tickets & Events shows the short disclosure");
-  assert(!ticketsHtml.includes("New finds landing soon") && !ticketsHtml.includes("Our current picks live in the aisles."), "Tickets hides the empty-aisle panel");
-  assert(!ticketsHtml.includes("Our mission") && !ticketsHtml.includes(PAY_LINE), "Tickets hides the mission block and the buyers-pay line");
-  for (const slug of ["no-such-aisle", "gifts"]) {
+  const eventsPage = await aislePage.default({ params: Promise.resolve({ slug: "events-party-crafts" }) });
+  const eventsHtml = renderToStaticMarkup(eventsPage);
+  assert(!eventsHtml.includes("https://www.viator.com/?pid=P00330828&amp;mcid=42383&amp;medium=link"), "Events does not render the Viator homepage link");
+  assert(!eventsHtml.includes("https://www.getyourguide.com/?partner_id=YEH3QKQ"), "Events does not render the GetYourGuide homepage link");
+  assert(eventsHtml.includes('rel="sponsored nofollow noopener"'), "Events partner links are sponsored");
+  assert(eventsHtml.includes("We may earn a commission when you buy through these links."), "Events shows the short disclosure");
+  assert(!eventsHtml.includes("New finds landing soon") && !eventsHtml.includes("Our current picks live in the aisles."), "Events hides the empty-aisle panel");
+  assert(!eventsHtml.includes("Our mission") && !eventsHtml.includes(PAY_LINE), "Events hides the mission block and the buyers-pay line");
+  const redirects = readFileSync(join(process.cwd(), "next.config.ts"), "utf8");
+  for (const [from, to] of [
+    ["/aisles/home-gifts", "/aisles/home-and-gifts"],
+    ["/aisles/kitchen", "/aisles/home-and-gifts"],
+    ["/aisles/home-cozy", "/aisles/home-and-gifts"],
+    ["/aisles/home-and-cozy", "/aisles/home-and-gifts"],
+    ["/aisles/beauty", "/aisles/home-and-gifts"],
+    ["/aisles/beauty-and-self-care", "/aisles/home-and-gifts"],
+    ["/aisles/games", "/aisles/home-and-gifts"],
+    ["/aisles/games-and-hobbies", "/aisles/home-and-gifts"],
+    ["/aisles/tech-and-desk", "/aisles/tech-desk"],
+    ["/aisles/electronics", "/aisles/tech-desk"],
+    ["/aisles/office-desk", "/aisles/tech-desk"],
+    ["/aisles/office-and-desk", "/aisles/tech-desk"],
+    ["/aisles/rig-gear", "/aisles/auto-tools-gear"],
+    ["/aisles/car", "/aisles/auto-tools-gear"],
+    ["/aisles/tools-diy", "/aisles/auto-tools-gear"],
+    ["/aisles/tools-and-diy", "/aisles/auto-tools-gear"],
+    ["/aisles/on-the-go", "/aisles/auto-tools-gear"],
+    ["/aisles/fitness-outdoors", "/aisles/auto-tools-gear"],
+    ["/aisles/fitness-and-outdoors", "/aisles/auto-tools-gear"],
+    ["/aisles/build-your-rig", "/aisles/auto-tools-gear"],
+    ["/aisles/holiday", "/aisles/events-party-crafts"],
+    ["/aisles/tickets-events", "/aisles/events-party-crafts"],
+    ["/aisles/tickets-and-events", "/aisles/events-party-crafts"],
+  ] as const) {
+    assert(redirects.includes(`source: "${from}"`) && redirects.includes(`destination: "${to}"`), `${from} redirects to ${to}`);
+  }
+  for (const slug of ["no-such-aisle", "gifts", "kitchen", "holiday", "tickets-and-events"]) {
     try {
       await aislePage.default({ params: Promise.resolve({ slug }) });
       throw new Error(`${slug} rendered a page`);

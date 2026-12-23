@@ -20,8 +20,8 @@ const LANES = [
     body: "Workspace organization, wood and leather desk goods, and everyday carry.",
   },
   {
-    title: "Rig & Practical Gear",
-    body: "Car care, home organization, and straightforward tools for daily use.",
+    title: "Auto, Tools & Gear",
+    body: "Car care, home organization, tools, and everyday carry for daily use.",
   },
   {
     title: "Events, Party & Crafts",

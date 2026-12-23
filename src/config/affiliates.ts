@@ -173,13 +173,6 @@ function zazzleProductHref(path: string) {
  */
 export const ZAZZLE_GIFT_PICKS: readonly AffiliatePick[] = [
   {
-    id: "ornament",
-    name: "Custom Photo Ornament",
-    why: "Add a favorite photo to a ceramic ornament for the tree this year.",
-    href: zazzleProductHref("https://www.zazzle.com/create_your_own_custom_ceramic_ornament-175607631410889940"),
-    label: AFFILIATE_COPY.zazzleLink,
-  },
-  {
     id: "mug",
     name: "Custom Coffee Mug",
     why: "Put a name, photo or note on a mug, an easy gift for family.",
@@ -211,21 +204,21 @@ export type AffiliateItem = {
 export const AFFILIATE_PLACEMENTS = [
   {
     spot: "books" as const,
-    route: "/shop?aisle=home-and-gifts",
+    route: "/aisles/home-and-gifts",
     section: "Gift a book",
     component: "AffiliateSpot",
     partners: ["bookshop"] as const,
   },
   {
     spot: "experiences" as const,
-    route: "/aisles/tickets-and-events",
+    route: "/aisles/events-party-crafts",
     section: "Tours and things to do",
     component: "AffiliateSpot",
     partners: ["viator", "getyourguide"] as const,
   },
   {
     spot: "gifts" as const,
-    route: "/aisles/holiday",
+    route: "/aisles/events-party-crafts",
     section: "Gift ideas",
     component: "AffiliateSpot",
     partners: ["zazzle"] as const,

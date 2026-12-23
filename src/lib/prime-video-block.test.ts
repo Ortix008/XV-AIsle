@@ -23,11 +23,9 @@ describe("Prime Video block", () => {
     assert.match(html, /rel="sponsored nofollow noopener"/);
     assert.equal(llmsTxt().includes(PRIME_VIDEO_BOUNTY_URL), false);
 
-    const holiday = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
-    const tickets = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "tickets-and-events" }) }));
-    assert.equal(holiday.includes(BOUNTY_URL), true);
-    assert.equal(tickets.includes(BOUNTY_URL), true);
-    assert.ok(holiday.indexOf("affiliate-grid") < holiday.indexOf(BOUNTY_URL));
-    assert.ok(tickets.indexOf("partner-spot-experiences") < tickets.indexOf(BOUNTY_URL));
+    const events = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "events-party-crafts" }) }));
+    assert.equal(events.includes(BOUNTY_URL), true);
+    assert.ok(events.indexOf("affiliate-grid") < events.indexOf(BOUNTY_URL));
+    assert.ok(events.indexOf("partner-spot-experiences") < events.indexOf(BOUNTY_URL));
   });
 });

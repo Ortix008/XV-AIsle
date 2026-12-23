@@ -63,20 +63,20 @@ describe("per-page descriptions and canonicals", () => {
     const homeImages = home.openGraph && "images" in home.openGraph ? home.openGraph.images : undefined;
     assert.ok(homeImages);
     assert.equal(home.twitter && "card" in home.twitter ? home.twitter.card : "", "summary_large_image");
-    const holiday = aisleSeo("holiday");
-    assert.ok(holiday);
-    const meta = describedMetadata(holiday.description, holiday.title, canonicalUrl("/aisles/holiday"));
+    const events = aisleSeo("events-party-crafts");
+    assert.ok(events);
+    const meta = describedMetadata(events.description, events.title, canonicalUrl("/aisles/events-party-crafts"));
     assert.equal(meta.description, meta.openGraph && "description" in meta.openGraph ? meta.openGraph.description : "");
     assert.equal(meta.description, meta.twitter && "description" in meta.twitter ? meta.twitter.description : "");
-    assert.equal(holiday.title, "Holiday Dinnerware and Custom Gifts · XV-AIsle");
-    assert.equal(aisleSeo("kitchen")?.title, "Cast Iron and Teak Kitchen Picks · XV-AIsle");
+    assert.equal(events.title, "Events, Party and Crafts · XV-AIsle");
+    assert.equal(aisleSeo("home-and-gifts")?.title, "Home and Gift Picks · XV-AIsle");
   });
 
   it("sets absolute public canonicals", () => {
     assert.equal(canonicalUrl("/"), "https://xvaisle.com/");
     assert.equal(canonicalUrl("/shop"), "https://xvaisle.com/shop");
     assert.equal(canonicalUrl("/aisles/anderson-teak"), "https://xvaisle.com/aisles/anderson-teak");
-    assert.equal(canonicalUrl("/aisles/holiday"), "https://xvaisle.com/aisles/holiday");
+    assert.equal(canonicalUrl("/aisles/events-party-crafts"), "https://xvaisle.com/aisles/events-party-crafts");
   });
 
   it("keeps homepage structured data to Organization and WebSite", () => {

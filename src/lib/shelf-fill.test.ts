@@ -56,7 +56,7 @@ describe("shelf fill rows", () => {
       if (amazonAt < 0) continue;
       assert.equal(shown.slice(0, amazonAt).some((row) => row.type === "amazon"), false, slug);
     }
-    const tools = shelfDisplayOrder("tools-and-diy");
+    const tools = shelfDisplayOrder("auto-tools-gear");
     const nocry = tools.findIndex((row) => row.title.includes("NOCRY"));
     const firstAmazon = tools.findIndex((row) => row.type === "amazon");
     assert.equal(nocry >= 0 && nocry < firstAmazon, true);
@@ -66,8 +66,8 @@ describe("shelf fill rows", () => {
     const domains = ["print" + "ify.com", "print" + "ful.com", "faire.com"] as const;
     const pages = [
       ...AMAZON_AISLES.map((aisle) => renderToStaticMarkup(createElement(AisleDetail, { aisle }))),
-      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) })),
-      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "kitchen" }) })),
+      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "events-party-crafts" }) })),
+      renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "home-and-gifts" }) })),
       llmsTxt(),
     ].join("\n");
     for (const domain of domains) assert.equal(pages.toLowerCase().includes(domain), false, domain);

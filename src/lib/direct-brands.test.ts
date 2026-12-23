@@ -34,7 +34,7 @@ function fixtureBrand(overrides: Partial<DirectBrandConfig> = {}): DirectBrandCo
         hook: "A solid oak board for weeknight meals.",
         priceCents: 4800,
         shippingCents: 0,
-        aisles: ["kitchen"],
+        aisles: ["home-and-gifts"],
         image: { src: "/anderson/KC-033-800.webp", alt: "Oak serving board on a kitchen counter" },
         visible: true,
         checkoutEligible: true,
@@ -57,9 +57,9 @@ describe("direct brand registry", () => {
     const brand = fixtureBrand();
     assert.deepEqual(validateDirectBrandConfig(brand), []);
     assert.deepEqual(validateDirectBrandRegistry([brand]), []);
-    const kitchen = visibleDirectBrandSkusByAisle("kitchen", [brand]);
-    assert.equal(kitchen.length, 1);
-    assert.equal(kitchen[0]?.sku.sku, "NL-100");
+    const gifts = visibleDirectBrandSkusByAisle("home-and-gifts", [brand]);
+    assert.equal(gifts.length, 1);
+    assert.equal(gifts[0]?.sku.sku, "NL-100");
     assert.equal(visibleDirectBrandSkusByAisle("pets", [brand]).length, 0);
     assert.deepEqual(directBrandSitemapPaths([brand]), ["/aisles/northline-goods", "/aisles/northline-goods/NL-100"]);
     assert.equal(directBrandProductPath("northline-goods", "NL-100"), "/aisles/northline-goods/NL-100");

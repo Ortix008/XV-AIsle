@@ -16,7 +16,7 @@ export type GuidePick = {
 };
 
 export const AISLE_PAGES_EYEBROW = "Aisle Pages";
-export const AISLE_PAGES_HEADING = "Handpicked goods for everyday meals and holiday tables.";
+export const AISLE_PAGES_HEADING = "Handpicked goods for everyday meals and hosted tables.";
 export const AISLE_PAGES_INTRO =
   "Each pick links to the store where you buy it, with the details you need before you go.";
 export const AISLE_PAGES_NOTICE =
@@ -117,23 +117,12 @@ export const HOLIDAY_GUIDE_PICKS: readonly GuidePick[] = [
     id: "B0119IOLQU",
     name: "38-piece white glass dinnerware set (service for 12)",
     verdict: "Buy",
-    why: "Fits a host who needs a full table set for holiday gatherings now. Skip it if you already have enough plates for your guests.",
+    why: "Fits a host who needs a full table set for gatherings. Skip it if you already have enough plates for your guests.",
     partner: "Amazon",
     href: amazon("B0119IOLQU"),
     soldBy: "Sold and shipped by Amazon.com",
     returns: AMAZON_RETURNS,
     query: "Corelle Winter Frost White",
-  }),
-  pick({
-    id: "ornament",
-    name: "Custom Photo Ornament",
-    verdict: "Buy",
-    why: "Add a favorite photo to a ceramic ornament for the tree this year.",
-    partner: "Zazzle",
-    href: zazzleHref("ornament"),
-    soldBy: "Sold and shipped by Zazzle",
-    returns: ZAZZLE_RETURNS,
-    query: "ceramic photo ornament",
   }),
   pick({
     id: "mug",

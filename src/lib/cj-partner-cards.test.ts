@@ -29,15 +29,15 @@ describe("CJ partner cards", () => {
     assert.equal(html.includes("Visit Mavis Tire"), false);
     assert.equal(html.includes("Mavis Tire"), false);
 
-    const car = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "car" }) }));
+    const rig = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "auto-tools-gear" }) }));
     const pets = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "pets" }) }));
-    const holiday = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "holiday" }) }));
-    assert.equal(car.includes(card.href), true);
-    assert.equal(car.includes(CJ_PARTNER_STRIP_NOTE), true);
-    assert.equal(car.includes(card.button), true);
-    assert.ok(car.indexOf("affiliate-grid") < car.indexOf(card.href));
+    const events = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "events-party-crafts" }) }));
+    assert.equal(rig.includes(card.href), true);
+    assert.equal(rig.includes(CJ_PARTNER_STRIP_NOTE), true);
+    assert.equal(rig.includes(card.button), true);
+    assert.ok(rig.indexOf("affiliate-grid") < rig.indexOf(card.href));
     assert.equal(pets.includes(card.href), false);
-    assert.equal(holiday.includes(card.href), false);
+    assert.equal(events.includes(card.href), false);
   });
 
   it("renders Best Vet Care on the pets aisle only, below the products", async () => {
@@ -56,11 +56,11 @@ describe("CJ partner cards", () => {
     assert.equal(html.includes("Visit Best Vet Care"), false);
 
     const pets = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "pets" }) }));
-    const car = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "car" }) }));
+    const rig = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "auto-tools-gear" }) }));
     assert.equal(pets.includes(card.href), true);
     assert.equal(pets.includes(CJ_PARTNER_STRIP_NOTE), true);
     assert.equal(pets.includes(card.disclosure), true);
     assert.ok(pets.indexOf("affiliate-grid") < pets.indexOf(card.href));
-    assert.equal(car.includes(card.href), false);
+    assert.equal(rig.includes(card.href), false);
   });
 });

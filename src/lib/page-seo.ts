@@ -18,53 +18,25 @@ const AISLE_SEO: Record<string, { title: string; description: string }> = {
     description:
       "Anderson Teak tables and kitchen carts sold by XV-AIsle, picked for the patio, the kitchen and the people you gather with.",
   },
-  holiday: {
-    title: "Holiday Dinnerware and Custom Gifts · XV-AIsle",
-    description: "Handpicked dinnerware for a full table, plus custom gifts for the people you gather with.",
-  },
-  kitchen: {
-    title: "Cast Iron and Teak Kitchen Picks · XV-AIsle",
-    description: "Handpicked cast iron for everyday meals, plus teak pieces sold by XV-AIsle.",
-  },
-  car: {
-    title: "Car Accessories for the Road Ahead · XV-AIsle",
-    description: "Handpicked gear for your car and the road ahead.",
+  "home-and-gifts": {
+    title: "Home and Gift Picks · XV-AIsle",
+    description: "Anderson Teak tables sold by XV-AIsle, plus handpicked goods for home, meals, and gifts.",
   },
   pets: {
     title: "Everyday Pet Supplies · XV-AIsle",
     description: "Handpicked everyday supplies for the furry members of the family.",
   },
-  "on-the-go": {
-    title: "Tumblers and Travel Mugs · XV-AIsle",
-    description: "Handpicked tumblers and travel mugs for the commute, the car and the long day ahead.",
+  "tech-desk": {
+    title: "Tech and Desk Picks · XV-AIsle",
+    description: "Handpicked tech for home and work, plus gear for a tidy desk.",
   },
-  "home-and-cozy": {
-    title: "Throws and Pillow Covers for a Cozy Home · XV-AIsle",
-    description: "Handpicked throws and pillow covers for movie nights and lazy Sundays.",
+  "auto-tools-gear": {
+    title: "Auto, Tools and Gear · XV-AIsle",
+    description: "Handpicked gear for the car, everyday tools, travel, and weekends outside.",
   },
-  electronics: {
-    title: "Everyday Tech for Home and Work · XV-AIsle",
-    description: "Handpicked tech for home, work and everything in between.",
-  },
-  "beauty-and-self-care": {
-    title: "Beauty and Self-Care Picks · XV-AIsle",
-    description: "Handpicked everyday care for your routine.",
-  },
-  "fitness-and-outdoors": {
-    title: "Fitness and Outdoor Gear · XV-AIsle",
-    description: "Handpicked gear for workouts, walks and weekends outside.",
-  },
-  "tools-and-diy": {
-    title: "Tools for Projects Around the House · XV-AIsle",
-    description: "Handpicked tools for projects around the house.",
-  },
-  "office-and-desk": {
-    title: "Office and Desk Picks for a Smoother Workday · XV-AIsle",
-    description: "Handpicked gear for a tidy desk and a smoother workday.",
-  },
-  "games-and-hobbies": {
-    title: "Games and Hobbies for Family Nights · XV-AIsle",
-    description: "Handpicked games and hobby gear for family nights and slow weekends.",
+  "events-party-crafts": {
+    title: "Events, Party and Crafts · XV-AIsle",
+    description: "Handpicked dinnerware, custom gifts, and hosting picks for gatherings and celebrations.",
   },
 };
 
