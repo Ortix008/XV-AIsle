@@ -299,7 +299,7 @@ assert(
   !mission.includes("vm-body") && !mission.includes("trust that is earned") && !mission.includes("reviewed"),
   "the mission paragraph is hidden for launch",
 );
-assert(mission.includes("Our mission") && mission.includes("Our vision"), "the mission block still renders without that paragraph");
+assert(mission.includes("Our mission") && !mission.includes("Our vision"), "the homepage mission block renders without the vision paragraph");
 setAppUrl(saved.appUrl);
 if (saved.site == null) delete process.env.PUBLIC_SITE_URL;
 else process.env.PUBLIC_SITE_URL = saved.site;

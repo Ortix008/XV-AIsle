@@ -1,4 +1,4 @@
-import { MISSION, VISION } from "@/lib/mission-vision";
+import { MISSION } from "@/lib/mission-vision";
 
 const missionBody =
   "We connect established brands, independent resellers and everyday shoppers in one trusted US marketplace. Brands reach customers beyond their own channels. Resellers build a business on curation and service, not inventory. Every listing, order and partnership is held to the same standard: trust that is earned, not\u00A0assumed.";
@@ -31,10 +31,6 @@ export function MissionValues() {
         <h2 className="vm-title" id="mission">
           {keepBrand(MISSION)}
         </h2>
-        <div className="vm-vision">
-          <div className="vm-eye">Our vision</div>
-          <p>{keepBrand(VISION)}</p>
-        </div>
       </div>
     </section>
   );

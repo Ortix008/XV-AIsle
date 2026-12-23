@@ -54,13 +54,19 @@ function repoTextFiles() {
 }
 
 describe("shared Mission and Vision", () => {
-  it("renders the approved copy on the homepage block and /about", () => {
+  it("renders OUR MISSION on the homepage and both statements on /about", () => {
     const home = renderToStaticMarkup(createElement(MissionValues));
     const about = renderToStaticMarkup(createElement(AboutPage));
     assert.equal(MISSION.startsWith("We believe in the American dream."), true);
     assert.equal(VISION.startsWith("Where you come from shouldn't decide how far you go."), true);
+    assert.equal(home.includes("Our mission"), true);
     assert.equal(home.includes(renderedCopy(MISSION)), true);
-    assert.equal(home.includes(renderedCopy(VISION)), true);
+    assert.equal(home.includes("Our vision"), false);
+    assert.equal(home.includes("OUR VISION"), false);
+    assert.equal(home.includes(renderedCopy(VISION)), false);
+    assert.equal(home.includes(VISION), false);
+    assert.equal(home.includes('href="/about"'), false);
+    assert.equal(home.includes("href='/about'"), false);
     assert.equal(about.includes(renderedCopy(MISSION)), true);
     assert.equal(about.includes(renderedCopy(VISION)), true);
     for (const stale of STALE) {
@@ -71,7 +77,7 @@ describe("shared Mission and Vision", () => {
     }
   });
 
-  it("keeps homepage and about sourced from the shared constant", () => {
+  it("keeps homepage Mission and About Mission and Vision sourced from the shared constant", () => {
     const homeSource = readFileSync(join(process.cwd(), "src/components/mission-values.tsx"), "utf8");
     const aboutSource = readFileSync(join(process.cwd(), "src/app/about/page.tsx"), "utf8");
     const shared = readFileSync(join(process.cwd(), "src/lib/mission-vision.ts"), "utf8");
@@ -79,9 +85,14 @@ describe("shared Mission and Vision", () => {
     assert.equal(shared.includes(VISION), true);
     assert.equal(homeSource.includes('from "@/lib/mission-vision"'), true);
     assert.equal(aboutSource.includes('from "@/lib/mission-vision"'), true);
+    assert.equal(homeSource.includes("MISSION"), true);
+    assert.equal(homeSource.includes("VISION"), false);
+    assert.equal(homeSource.includes("Our vision"), false);
+    assert.equal(homeSource.includes("/about"), false);
+    assert.equal(aboutSource.includes("MISSION"), true);
+    assert.equal(aboutSource.includes("VISION"), true);
     assert.equal(homeSource.includes(MISSION), false);
     assert.equal(aboutSource.includes(MISSION), false);
-    assert.equal(homeSource.includes(VISION), false);
     assert.equal(aboutSource.includes(VISION), false);
   });
 

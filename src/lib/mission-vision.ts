@@ -1,4 +1,4 @@
-/** Approved Mission and Vision. Homepage and About both render these strings. */
+/** Approved Mission and Vision. Homepage renders Mission. About renders both. */
 export const MISSION =
   "We believe in the American dream. Our mission is to make buying practical US goods simple and honest: we vet every supplier and product detail before it hits our shelves, state the full price with shipping included, and back every order with real human support.";
 

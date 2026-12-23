@@ -517,8 +517,8 @@ for (const phrase of ["Our mission", "What we stand for", "visible pricing"]) {
 }
 const missionSource = readFileSync(join(process.cwd(), "src/components/mission-values.tsx"), "utf8");
 assert(
-  missionSource.includes("Our mission") && missionSource.includes("Our vision") && missionSource.includes("What we stand for"),
-  "the mission section text stays in the source",
+  missionSource.includes("Our mission") && !missionSource.includes("Our vision") && missionSource.includes("What we stand for"),
+  "the homepage mission section keeps the mission heading and omits vision",
 );
 assert(!footerHtml.includes(AMAZON_ASSOCIATE_DISCLOSURE), "a page with no Amazon picks omits the disclosure");
 assert(
