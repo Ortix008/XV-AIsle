@@ -30,6 +30,7 @@ import { sitemapPagePaths } from "./sitemap-paths";
 import AboutPage, { metadata as aboutMeta } from "@/app/about/page";
 import SellersPage, { metadata as sellersMeta } from "@/app/sellers/page";
 import { VerifiedFacts } from "@/components/verified-facts";
+import { MISSION, VISION } from "./mission-vision";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-agent-ready-")), "store.sqlite");
 
@@ -199,18 +200,8 @@ describe("terms, copy hygiene, and holiday flag", () => {
     assert.equal(about.includes("7901 4th St N, STE 300, St. Petersburg, FL 33702"), true);
     assert.equal(about.includes(">Xavier Ortiz<"), true);
     assert.equal(about.includes(">Xavier<"), false);
-    assert.equal(
-      about.includes(
-        "Make buying practical US goods simple and honest. We vet every supplier and product detail before it hits our shelves, state the full price with shipping included, and back every order with real human support.",
-      ),
-      true,
-    );
-    assert.equal(
-      about.includes(
-        "We are building a trusted marketplace of real, verified companies for the age of shopping agents, where people and their assistants can find dependable goods without wading through junk. Just as important, we want opportunity that does not depend on your background or on whether you can afford inventory, so anyone can sell great products without buying stock up front.",
-      ),
-      true,
-    );
+    assert.equal(about.includes(MISSION), true);
+    assert.equal(about.includes(VISION), true);
     assert.equal(String(aboutMeta.description ?? "").includes("founded by Xavier Ortiz"), true);
     assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
     assert.equal(sellers.includes("Anderson Teak"), true);

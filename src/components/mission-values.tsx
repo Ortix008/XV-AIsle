@@ -1,10 +1,8 @@
-const mission =
-  "We believe in the American dream: where you come from shouldn't decide how far you go. XV-AIsle is building toward a trusted marketplace of real, verified companies, where anyone will be able to sell great products without buying inventory.";
+import { MISSION, VISION } from "@/lib/mission-vision";
+
 const missionBody =
   "We connect established brands, independent resellers and everyday shoppers in one trusted US marketplace. Brands reach customers beyond their own channels. Resellers build a business on curation and service, not inventory. Every listing, order and partnership is held to the same standard: trust that is earned, not\u00A0assumed.";
 export { missionBody };
-const vision =
-  "Great businesses shouldn't depend on where you start. XV-AIsle is building toward a trusted marketplace where every product comes from a real, verified company, and where opportunity doesn't depend on your background or on whether you can afford inventory. We want anyone to have a fair, real starting point to build a business of their own.";
 
 /** Values cards stay out of the DOM. The heading stays in source for the existing check. */
 const valuesHeading = "What we stand for";
@@ -31,11 +29,11 @@ export function MissionValues() {
       <div className="vm-in">
         <div className="vm-eye">Our mission</div>
         <h2 className="vm-title" id="mission">
-          {keepBrand(mission)}
+          {keepBrand(MISSION)}
         </h2>
         <div className="vm-vision">
           <div className="vm-eye">Our vision</div>
-          <p>{keepBrand(vision)}</p>
+          <p>{keepBrand(VISION)}</p>
         </div>
       </div>
     </section>

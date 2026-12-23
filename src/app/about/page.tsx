@@ -8,6 +8,7 @@ import {
   COMPANY_NAME,
   COMPANY_STORE,
 } from "@/lib/company";
+import { MISSION, VISION } from "@/lib/mission-vision";
 import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
 export const metadata: Metadata = describedMetadata(
@@ -15,12 +16,6 @@ export const metadata: Metadata = describedMetadata(
   "About Us · XV-AIsle",
   canonicalUrl("/about"),
 );
-
-const MISSION =
-  "Make buying practical US goods simple and honest. We vet every supplier and product detail before it hits our shelves, state the full price with shipping included, and back every order with real human support.";
-
-const VISION =
-  "We are building a trusted marketplace of real, verified companies for the age of shopping agents, where people and their assistants can find dependable goods without wading through junk. Just as important, we want opportunity that does not depend on your background or on whether you can afford inventory, so anyone can sell great products without buying stock up front.";
 
 const HOW_WE_RUN = [
   {
