@@ -292,7 +292,7 @@ export const AISLE_CARD_ALT = {
   "tech-desk": "Brass desk lamp lighting an open blank notebook, a ceramic pen cup and a small leather tray on a dark desk",
   "auto-tools-gear": "Wooden-handled hammer, gunmetal tape measure, screwdrivers and work gloves on a wooden workbench",
   "events-party-crafts":
-    "A wrapped gift, stacked plates, ribbon, and craft paper on a dark wood table under an emerald studio glow",
+    "A tiered white-and-gold celebration cake with a gold topper, emerald and gold balloons, a gold banner, gift boxes, craft scissors, and ribbon spools on a dark wood table under an emerald studio glow",
   "anderson-teak": "Anderson Teak Amalfi side table in warm natural teak",
 } as const;
 
