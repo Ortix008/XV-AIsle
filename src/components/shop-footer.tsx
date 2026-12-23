@@ -5,7 +5,6 @@ import { BrandMark } from "@/components/brand-mark";
 import { MissionValues } from "@/components/mission-values";
 import { useOptionalAccount } from "@/lib/account-store";
 import { AMAZON_ASSOCIATE_DISCLOSURE } from "@/lib/amazon-aisles";
-import { visibleAffiliateOffers } from "@/config/affiliates";
 import { OPERATOR_ABOUT } from "@/config/operator-about";
 import { RETURN_WINDOW_DAYS } from "@/lib/policies";
 
@@ -16,6 +15,7 @@ const columns = [
     title: "Shop",
     links: [
       { href: "/shop", label: "Shop" },
+      { href: "/aisles", label: "All Aisles" },
     ],
   },
   {
@@ -59,12 +59,7 @@ export function ShopFooter({
   const operator = showReseller ?? signedInOperator;
   const shown = columns.map((column) => ({
     ...column,
-    links: [
-      ...(operator ? column.links : column.links.filter((link) => !RESELLER_LINKS.has(link.href))),
-      ...(column.title === "Shop" && visibleAffiliateOffers("books").length > 0
-        ? [{ href: "/shop?aisle=home-and-gifts", label: "Home & Gifts" }]
-        : []),
-    ],
+    links: operator ? column.links : column.links.filter((link) => !RESELLER_LINKS.has(link.href)),
   }));
   return (
     <footer className="shop-footer mt-auto bg-[var(--footer)] pb-9" data-buy-end="">

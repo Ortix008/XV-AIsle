@@ -1,9 +1,6 @@
-/* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopFrame } from "@/components/shop-frame";
-import { catalogItemBySku, catalogPriceLabel } from "@/lib/agent-catalog";
-import { andersonCutoutSrc } from "@/lib/anderson-cutout";
 import { COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_NAME } from "@/lib/company";
 import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 
@@ -16,7 +13,7 @@ export const metadata: Metadata = describedMetadata(
 const LANES = [
   {
     title: "Home & Gifts",
-    body: "Everyday furniture, patio and kitchen pieces, pet gear, and practical gifts built to last.",
+    body: "Everyday furniture, patio and kitchen pieces, and practical gifts built to last.",
   },
   {
     title: "Tech & Desk",
@@ -29,6 +26,10 @@ const LANES = [
   {
     title: "Events, Party & Crafts",
     body: "Custom party decor, weddings, birthdays, event styling, and handmade personalized crafts.",
+  },
+  {
+    title: "Pets",
+    body: "Durable US-made dog beds, crate pads, and everyday pet gear built to last.",
   },
 ] as const;
 
@@ -59,7 +60,6 @@ const LOOKING_FOR = [
 ] as const;
 
 export default function SellersPage() {
-  const preview = catalogItemBySku("KC-033");
   return (
     <ShopFrame showStorePayLine={false} showBrandBlock={false}>
       <div className="sellers-page">
@@ -84,56 +84,10 @@ export default function SellersPage() {
               </Link>
             </div>
           </div>
-          {preview ? (
-            <aside className="sellers-preview" aria-label="Live aisle preview">
-              <p className="sellers-preview-label">LIVE AISLE PREVIEW</p>
-              <div className="sellers-preview-well">
-                <img
-                  src={andersonCutoutSrc("KC-033", 1000)}
-                  alt="Aston kitchen cart, front view"
-                  width={1000}
-                  height={1000}
-                />
-              </div>
-              <p className="sellers-origin-pill">US Brand · Ships Direct</p>
-              <h2>{preview.name}</h2>
-              <p className="sellers-preview-price">
-                {catalogPriceLabel(preview)}
-                <span> Shipping is included in the price.</span>
-              </p>
-              <Link className="sellers-preview-link" href="/aisles/anderson-teak/KC-033">
-                View the live product page
-              </Link>
-            </aside>
-          ) : null}
-        </section>
-
-        <section className="sellers-section" aria-labelledby="founding-partners">
-          <h2 id="founding-partners">Founding Partner Showcase</h2>
-          <div className="sellers-partner-grid">
-            <article className="sellers-partner-card">
-              <div className="sellers-monogram" aria-hidden="true">
-                AT
-              </div>
-              <p className="sellers-origin-pill">Ships Direct from US</p>
-              <h3>Anderson Teak</h3>
-              <p>Anderson Teak tables, carts, and patio pieces sold by XV-AIsle from their US warehouse.</p>
-              <Link className="sellers-text-link" href="/aisles/anderson-teak">
-                View partner aisle
-              </Link>
-            </article>
-            <article className="sellers-partner-card sellers-partner-join">
-              <h3>Become a Founding Partner</h3>
-              <p>If your US brand makes durable goods and ships single orders from a US warehouse, we would like to hear from you.</p>
-              <a className="sellers-text-link" href="#partner-apply">
-                Start a conversation
-              </a>
-            </article>
-          </div>
         </section>
 
         <section className="sellers-section" aria-labelledby="focused-lanes">
-          <h2 id="focused-lanes">Our Four Focused Lanes</h2>
+          <h2 id="focused-lanes">Our Five Focused Lanes</h2>
           <div className="sellers-lane-grid sellers-focused-lanes">
             {LANES.map((lane) => (
               <article key={lane.title} className="sellers-tile">

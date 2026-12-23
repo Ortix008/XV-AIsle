@@ -526,6 +526,9 @@ assert(
   "a page with Amazon picks keeps the disclosure wording",
 );
 assert(footerHtml.includes("xvaisle.com is run by XV-AIsle."), "the footer names who runs the site");
+assert(footerHtml.includes('href="/shop"') && footerHtml.includes(">Shop</a>"), "the footer Shop column lists Shop");
+assert(footerHtml.includes('href="/aisles"') && footerHtml.includes(">All Aisles</a>"), "the footer Shop column lists All Aisles");
+assert(!footerHtml.includes('href="/shop?aisle=home-and-gifts"'), "the footer Shop column does not list Home & Gifts");
 assert(
   renderToStaticMarkup(createElement(ShopFooter, { about: "Operator note for later." })).includes("Operator note for later."),
   "the About slot shows a configured line",

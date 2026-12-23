@@ -203,10 +203,17 @@ describe("terms, copy hygiene, and holiday flag", () => {
     assert.equal(about.includes(MISSION), true);
     assert.equal(about.includes(VISION.replaceAll("'", "&#x27;")), true);
     assert.equal(String(aboutMeta.description ?? "").includes("founded by Xavier Ortiz"), true);
-    assert.equal(sellers.includes("LIVE AISLE PREVIEW"), true);
-    assert.equal(sellers.includes("Anderson Teak"), true);
-    assert.equal(sellers.includes("Our Four Focused Lanes"), true);
+    assert.equal(sellers.includes("LIVE AISLE PREVIEW"), false);
+    assert.equal(sellers.includes("Founding Partner Showcase"), false);
+    assert.equal(sellers.includes("Become a Founding Partner"), false);
+    assert.equal(sellers.includes("Our Five Focused Lanes"), true);
+    assert.equal(sellers.includes("Our Four Focused Lanes"), false);
     assert.equal(sellers.includes("Our Three Focused Lanes"), false);
+    assert.equal(
+      sellers.includes("Everyday furniture, patio and kitchen pieces, and practical gifts built to last."),
+      true,
+    );
+    assert.equal(sellers.includes("pet gear, and practical gifts"), false);
     assert.equal(sellers.includes("Events, Party &amp; Crafts"), true);
     assert.equal(
       sellers.includes(
@@ -214,9 +221,15 @@ describe("terms, copy hygiene, and holiday flag", () => {
       ),
       true,
     );
+    assert.equal(sellers.includes(">Pets<"), true);
+    assert.equal(
+      sellers.includes("Durable US-made dog beds, crate pads, and everyday pet gear built to last."),
+      true,
+    );
     assert.equal(/\bbanquet\b/i.test(sellers), false);
     assert.equal(llms.includes("Our Three Focused Lanes"), false);
     assert.equal(llms.includes("Our Four Focused Lanes"), false);
+    assert.equal(llms.includes("Our Five Focused Lanes"), false);
     assert.equal(llms.includes("https://xvaisle.com/catalog.json"), true);
     assert.equal(llms.includes("As an Amazon Associate I earn from qualifying purchases."), true);
     for (const sku of MANUFACTURED) {
