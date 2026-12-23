@@ -9,6 +9,7 @@ import { PrimeVideoCard } from "@/components/prime-video-card";
 import { ShopFrame } from "@/components/shop-frame";
 import { visibleAndersonSkus } from "@/lib/anderson-teak";
 import { AmericanDogShelf } from "@/components/american-dog-shelf";
+import { ElaverixShelf } from "@/components/elaverix-shelf";
 import { DirectBrandBand } from "@/components/direct-brand-band";
 import { DirectBrandShelf } from "@/components/direct-brand-product";
 import { directBrandBySlug, directBrandShelfPath, publishedDirectBrands } from "@/lib/direct-brands";
@@ -77,7 +78,12 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
         <AisleDetail
           aisle={aisle}
           traffic={traffic}
-          belowHero={<DirectBrandBand aisle="events-party-crafts" />}
+          belowHero={
+            <>
+              <ElaverixShelf />
+              <DirectBrandBand aisle="events-party-crafts" />
+            </>
+          }
           afterListings={
             <>
               <AffiliateSpot spot="gifts" traffic={traffic} />

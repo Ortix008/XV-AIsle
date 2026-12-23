@@ -18,6 +18,9 @@ type Receipt = {
   qty: number;
   amountCents: number;
   taxCents?: number | null;
+  rushCents?: number | null;
+  personalization?: string | null;
+  rush?: boolean | null;
   taxLabel?: string | null;
   shipsFrom: string | null;
   eta: string | null;

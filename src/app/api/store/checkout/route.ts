@@ -18,6 +18,18 @@ import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { pricedOwnStoreCents } from "@/lib/priced-own-store";
 import {
+  ELAVERIX_RUSH_CENTS,
+  ELAVERIX_RUSH_LINE_NAME,
+  elaverixBySku,
+  elaverixNeedsPersonalization,
+  elaverixPersonalizationIssue,
+  elaverixRushEligible,
+  isElaverixSku,
+  normalizeElaverixPersonalization,
+} from "@/lib/elaverix";
+import { elaverixRushEnabled } from "@/lib/server/elaverix-shelf";
+import { getDb } from "@/lib/server/db";
+import {
   isAndersonTeakSku,
   TEAK_EXCLUDED_ADDRESS,
   TEAK_PAYMENT_UNAVAILABLE_LINE,
@@ -116,6 +128,8 @@ type CheckoutBody = {
   country?: string;
   county?: string;
   token?: string;
+  personalization?: string;
+  rush?: boolean;
 };
 
 function hiddenNotFound() {
@@ -154,6 +168,8 @@ async function readCheckoutBody(request: Request): Promise<{ body: CheckoutBody 
         postal: text("postal"),
         country: text("country"),
         token: text("token"),
+        personalization: text("personalization"),
+        rush: text("rush") === "1" || text("rush") === "true" || text("rush") === "on",
       },
     };
   }
@@ -219,6 +235,18 @@ export async function POST(request: Request) {
     county: body.county,
   };
   const place = normalizeUsShipPlace(ship.city, ship.region, ship.postal);
+  const elaverix = elaverixBySku(productId);
+  const needsPersonalization = elaverixNeedsPersonalization(productId);
+  const personalizationIssue = elaverixPersonalizationIssue(
+    typeof body.personalization === "string" ? body.personalization : "",
+    needsPersonalization,
+  );
+  if (personalizationIssue) return checkoutError(personalizationIssue, 400, form);
+  const personalization = needsPersonalization
+    ? normalizeElaverixPersonalization(typeof body.personalization === "string" ? body.personalization : "")
+    : null;
+  const rushOn = Boolean(elaverix && elaverixRushEligible(productId) && elaverixRushEnabled(getDb()) && body.rush === true);
+  const rushCents = rushOn ? ELAVERIX_RUSH_CENTS : 0;
   const fingerprint = checkoutFingerprint({
     qty: body.qty ?? 1,
     variantId: typeof body.variantId === "string" ? body.variantId : null,
@@ -229,6 +257,8 @@ export async function POST(request: Request) {
     postal: ship.postal,
     country: normalizeCountry(ship.country.trim() || "US"),
     county: checkoutCountyKey(ship.postal, ship.county),
+    personalization,
+    rush: rushOn,
   });
   if (body.email && productId) {
     const prior = findRecentPendingCheckout(body.email, productId, fingerprint);
@@ -256,6 +286,9 @@ export async function POST(request: Request) {
         qty: body.qty ?? 1,
         variantId: typeof body.variantId === "string" ? body.variantId : null,
         ship,
+        personalization,
+        rush: rushOn,
+        rushCents,
       });
   if ("error" in created) return checkoutError(created.error ?? "That page is not on the store.", 400, form);
   attachReferrer(created.order.id, referralFromCookieHeader(request.headers.get("cookie")));
@@ -270,8 +303,18 @@ export async function POST(request: Request) {
       quantity: created.order.qty,
       ...(testSku ? { sku: TEST_SKU_ID } : {}),
       customerEmail: created.order.email,
+      ...(created.order.rushCents
+        ? { rushLine: { name: ELAVERIX_RUSH_LINE_NAME, amountCents: created.order.rushCents } }
+        : {}),
       ...(created.order.taxCents && created.order.shipCounty
         ? { taxLine: { name: floridaTaxLabel(created.order.shipCounty), amountCents: created.order.taxCents } }
+        : {}),
+      ...(isElaverixSku(created.listing.productId)
+        ? {
+            personalization: created.order.personalization ?? "",
+            rush: created.order.rush,
+            seller: "elaverix",
+          }
         : {}),
       prefilledShipping: {
         name: created.order.customerName,

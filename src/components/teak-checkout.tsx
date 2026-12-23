@@ -22,6 +22,11 @@ export function TeakCheckout({
   priceLabel = null,
   trustLine = true,
   afterBuy = null,
+  personalizationLabel = null,
+  personalizationHelper = null,
+  personalizationPlaceholder = null,
+  personalizationReminder = null,
+  rushLabel = null,
 }: {
   productId: string;
   closed: boolean;
@@ -38,6 +43,11 @@ export function TeakCheckout({
   priceLabel?: string | null;
   trustLine?: boolean;
   afterBuy?: ReactNode;
+  personalizationLabel?: string | null;
+  personalizationHelper?: string | null;
+  personalizationPlaceholder?: string | null;
+  personalizationReminder?: string | null;
+  rushLabel?: string | null;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -50,6 +60,8 @@ export function TeakCheckout({
   const [region, setRegion] = useState("");
   const [postal, setPostal] = useState(initialPostal);
   const [county, setCounty] = useState("");
+  const [personalization, setPersonalization] = useState("");
+  const [rush, setRush] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -74,7 +86,20 @@ export function TeakCheckout({
     const response = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId, qty, name, email, line1, city, region, postal, country: "US", county }),
+      body: JSON.stringify({
+        productId,
+        qty,
+        name,
+        email,
+        line1,
+        city,
+        region,
+        postal,
+        country: "US",
+        county,
+        ...(personalizationLabel ? { personalization } : {}),
+        ...(rushLabel ? { rush } : {}),
+      }),
     });
     const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
     setPending(false);
@@ -134,6 +159,27 @@ export function TeakCheckout({
             />
           </label>
         </div>
+        {personalizationLabel ? (
+          <label className="ap-personalization">
+            {personalizationLabel}
+            <input
+              value={personalization}
+              onChange={(event) => setPersonalization(event.target.value)}
+              maxLength={30}
+              placeholder={personalizationPlaceholder ?? undefined}
+              required
+              autoComplete="off"
+            />
+            {personalizationHelper ? <span className="ap-facts">{personalizationHelper}</span> : null}
+            {personalizationReminder ? <span className="ap-facts">{personalizationReminder}</span> : null}
+          </label>
+        ) : null}
+        {rushLabel ? (
+          <label className="ap-rush">
+            <input type="checkbox" checked={rush} onChange={(event) => setRush(event.target.checked)} />
+            {rushLabel}
+          </label>
+        ) : null}
         {details ? (
           <div className="ap-ship">
             <label>

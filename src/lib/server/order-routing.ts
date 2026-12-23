@@ -185,7 +185,7 @@ export async function acceptDelayRefund(token: string, now = Date.now()) {
       .run(now, dueAt, order.id);
   }
   voidResellerCommission(order.id, "return");
-  const charged = orderChargeCents(order.amountCents, order.taxCents);
+  const charged = orderChargeCents(order.amountCents, order.taxCents, order.rushCents);
   try {
     await createRefund({
       chargeId: order.chargeId,

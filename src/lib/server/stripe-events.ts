@@ -183,7 +183,7 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
       if ("error" in settled && settled.error === "The paid amount does not match this order.") {
         const orderId = session.metadata?.order_id;
         const order = orderId ? getOrder(orderId) : null;
-        const expected = order ? orderChargeCents(order.amountCents, order.taxCents) : null;
+        const expected = order ? orderChargeCents(order.amountCents, order.taxCents, order.rushCents) : null;
         const paid = session.amount_total;
         const alreadyPaid = order != null && !isUnpaidStatus(order.status);
         const outcome = alreadyPaid

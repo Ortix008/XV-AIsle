@@ -12,6 +12,9 @@ export type OrderCardFacts = {
   qty?: number | null;
   amountCents?: number | null;
   taxCents?: number | null;
+  rushCents?: number | null;
+  personalization?: string | null;
+  rush?: boolean | null;
   taxLabel?: string | null;
   shipsFrom?: string | null;
   eta?: string | null;
@@ -33,7 +36,8 @@ export function OrderCard({ facts, children }: { facts: OrderCardFacts; children
   const returns = facts.returnAddress?.trim() || RETURNS_EMAILED;
   const tax = facts.taxCents ?? 0;
   const subtotal = facts.amountCents;
-  const paid = subtotal != null ? orderChargeCents(subtotal, tax) : null;
+  const rushCents = facts.rushCents ?? 0;
+  const paid = subtotal != null ? orderChargeCents(subtotal, tax, rushCents) : null;
   return (
     <section className="order-sheet">
       <p className="font-mono text-xs tracking-wide text-primary">{facts.number}</p>
@@ -43,6 +47,24 @@ export function OrderCard({ facts, children }: { facts: OrderCardFacts; children
           <div>
             <dt className="text-xs tracking-wide text-muted-foreground">Qty</dt>
             <dd className="mt-1">{facts.qty}</dd>
+          </div>
+        ) : null}
+        {facts.personalization ? (
+          <div className="sm:col-span-2">
+            <dt className="text-xs tracking-wide text-muted-foreground">Personalization</dt>
+            <dd className="mt-1">{facts.personalization}</dd>
+          </div>
+        ) : null}
+        {facts.rush != null ? (
+          <div>
+            <dt className="text-xs tracking-wide text-muted-foreground">Rush</dt>
+            <dd className="mt-1">{facts.rush ? "YES" : "no"}</dd>
+          </div>
+        ) : null}
+        {rushCents > 0 ? (
+          <div>
+            <dt className="text-xs tracking-wide text-muted-foreground">Rush order</dt>
+            <dd className="mt-1">{money(rushCents)}</dd>
           </div>
         ) : null}
         {subtotal != null && tax > 0 ? (

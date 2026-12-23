@@ -31,6 +31,8 @@ import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "
 import { pricedOwnStoreCents } from "../priced-own-store";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
+import { ELAVERIX_RETURNS_LINE, isElaverixSku } from "../elaverix";
+import { supportAddress } from "../signup-copy";
 
 export type StoreListing = {
   productId: string;
@@ -94,6 +96,9 @@ export type StoreOrder = {
   qty: number;
   amountCents: number;
   taxCents: number | null;
+  personalization: string | null;
+  rush: boolean;
+  rushCents: number;
   shipLine1: string;
   shipCity: string;
   shipRegion: string;
@@ -207,6 +212,9 @@ type OrderRow = {
   qty: number;
   amount_cents: number;
   tax_cents?: number | null;
+  personalization?: string | null;
+  rush?: number | null;
+  rush_cents?: number | null;
   ship_line1: string;
   ship_city: string;
   ship_region: string;
@@ -391,6 +399,9 @@ function orderFrom(row: OrderRow, listing?: ListingRow): StoreOrder {
     qty: row.qty,
     amountCents: row.amount_cents,
     taxCents: row.tax_cents ?? null,
+    personalization: row.personalization?.trim() || null,
+    rush: row.rush === 1,
+    rushCents: row.rush_cents ?? 0,
     shipLine1: row.ship_line1,
     shipCity: row.ship_city,
     shipRegion: row.ship_region,
@@ -860,7 +871,15 @@ export type ShipTo = {
   county?: string | null;
 };
 
-export function createPendingOrder(input: { productId: string; qty: number; ship: ShipTo; variantId?: string | null }) {
+export function createPendingOrder(input: {
+  productId: string;
+  qty: number;
+  ship: ShipTo;
+  variantId?: string | null;
+  personalization?: string | null;
+  rush?: boolean;
+  rushCents?: number;
+}) {
   const listing = getDb()
     .prepare("SELECT * FROM listings WHERE product_id = ? AND published = 1 AND COALESCE(hidden_from_shop, 0) = 0")
     .get(input.productId) as
@@ -1011,7 +1030,12 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
       const taxCents = "error" in taxed ? 0 : taxed.taxCents;
       const shipCounty = "error" in taxed ? null : taxed.county;
       const countySource = "error" in taxed || !taxed.florida ? null : taxed.countySource;
-      db.prepare("UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ? WHERE id = ?").run(
+      const personalization = input.personalization?.trim() || null;
+      const rush = input.rush === true;
+      const rushCents = rush ? Math.max(0, input.rushCents ?? 0) : 0;
+      db.prepare(
+        "UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ?, personalization = ?, rush = ?, rush_cents = ? WHERE id = ?",
+      ).run(
         taxCents,
         shipCounty,
         countySource,
@@ -1025,7 +1049,12 @@ export function createPendingOrder(input: { productId: string; qty: number; ship
           postal: ship.postal,
           country,
           county: checkoutCountyKey(ship.postal, ship.county),
+          personalization,
+          rush,
         }),
+        personalization,
+        rush ? 1 : 0,
+        rushCents,
         id,
       );
       db.exec("COMMIT");
@@ -1325,12 +1354,15 @@ export function ordersForAccount(accountId: string) {
 }
 
 function paidNotice(order: StoreOrder, listing: StoreListing | null) {
+  const elaverix = isElaverixSku(order.productId);
   return {
     number: order.number,
     title: routedTitle(order, listing),
     sku: order.sku ?? listing?.sku ?? order.productId,
     qty: order.qty,
     supplierOrderUrl: isBlockedTestOrder(order.number) ? null : (listing?.supplierOrderUrl ?? null),
+    personalization: elaverix ? order.personalization : null,
+    rush: elaverix ? order.rush : null,
   };
 }
 
@@ -1372,6 +1404,8 @@ async function finishEmail(order: StoreOrder, listing: StoreListing | null) {
       postal: order.shipPostal,
       country: order.shipCountry,
     },
+    personalization: isElaverixSku(order.productId) ? order.personalization : null,
+    rush: isElaverixSku(order.productId) ? order.rush : null,
   });
   await sendOpsAlert({ kind: "email-copy", ...paidNotice(order, listing) });
 }
@@ -1457,6 +1491,9 @@ export async function fulfillPaidOrder(orderId: string) {
       qty: current.qty,
       amountCents: current.amountCents,
       taxCents: current.taxCents,
+      rushCents: current.rushCents,
+      personalization: isElaverixSku(current.productId) ? current.personalization : null,
+      rush: isElaverixSku(current.productId) ? current.rush : null,
       taxLabel: current.shipCounty && current.taxCents ? floridaTaxLabel(current.shipCounty) : null,
       shipsFrom: listing?.shipsFrom ?? null,
       eta: etaFromListing(listing),
@@ -1466,7 +1503,9 @@ export async function fulfillPaidOrder(orderId: string) {
       supplierUsConfirmed: listing?.supplierUsConfirmed ?? false,
       token,
       productId: current.productId,
-      returnAddress: formatOrderReturn(current),
+      returnAddress: isElaverixSku(current.productId)
+        ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
+        : formatOrderReturn(current),
     });
   }
   return getOrder(orderId);

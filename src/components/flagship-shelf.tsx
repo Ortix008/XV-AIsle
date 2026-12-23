@@ -27,7 +27,6 @@ export function FlagshipShelf() {
               <Link
                 href={andersonProductPath(sku.sku)}
                 className="sku-card flagship-card"
-                data-aisle-reveal={index >= 4 ? "" : undefined}
               >
                 <span
                   className="dark-well flagship-well"

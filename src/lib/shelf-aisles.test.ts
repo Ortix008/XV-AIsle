@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -98,6 +98,25 @@ describe("shelf aisles", () => {
     assert.match(petsImg, /loading="lazy"/);
     assert.doesNotMatch(petsImg, /fetchpriority/i);
     assert.ok(html.includes("aisle-card-events-party-crafts"));
+    const css = readFileSync("src/app/globals.css", "utf8");
+    assert.equal(css.includes("li:last-child:nth-child(odd)"), false);
+    assert.equal(css.includes("[data-aisle-reveal]:not(.is-in)"), false);
+    assert.equal(/html\.motion[\s\S]{0,80}\[data-reveal\]:not\(\.is-in\)[\s\S]{0,80}opacity:\s*0/.test(css), false);
+    assert.match(css, /\[data-aisle-reveal\] \{\s*opacity:\s*1;/);
+    assert.equal(html.includes("data-aisle-reveal"), false);
+    assert.equal(shop.includes("data-aisle-reveal"), false);
+    const tiles = [...html.matchAll(/<a class="affiliate-tile"[\s\S]*?<\/a>/g)].map((match) => match[0]);
+    assert.equal(tiles.length, 5);
+    for (const tile of tiles) {
+      assert.equal(tile.includes("affiliate-tile-art"), true);
+      assert.equal(tile.includes("affiliate-card-name"), true);
+      assert.equal(tile.includes("affiliate-tile-intro"), true);
+    }
+    const events = tiles.find((tile) => tile.includes("/aisles/events-party-crafts"));
+    const gifts = tiles.find((tile) => tile.includes("/aisles/home-and-gifts"));
+    assert.ok(events && gifts);
+    assert.equal(events.includes("affiliate-tile-badge"), gifts.includes("affiliate-tile-badge"));
+    assert.equal(events.includes("affiliate-tile-cue"), gifts.includes("affiliate-tile-cue"));
   });
 
   it("points every card at a page that is not a 404", () => {

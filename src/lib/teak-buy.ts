@@ -1,4 +1,5 @@
 import { americanDogCents, isAmericanDogSku } from "./american-dog";
+import { elaverixCents, isElaverixSku } from "./elaverix";
 import { checkoutOpen, shopperCheckoutRefused } from "./shop-buying";
 import { pricedTeakCents } from "./sku-price";
 import { isAndersonTeakSku } from "./teak-shopper-lines";
@@ -21,6 +22,10 @@ export function shopperSkuCheckoutRefused(subject?: {
   }
   if (subject && isAmericanDogSku(subject.productId ?? "")) {
     if (americanDogCents(subject.productId) == null) return true;
+    return !checkoutOpen();
+  }
+  if (subject && isElaverixSku(subject.productId ?? "")) {
+    if (elaverixCents(subject.productId) == null) return true;
     return !checkoutOpen();
   }
   if (subject && directBrandBySku(subject.productId ?? "")) {

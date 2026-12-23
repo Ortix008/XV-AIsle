@@ -1,9 +1,10 @@
 import { americanDogCents } from "./american-dog";
+import { elaverixCents } from "./elaverix";
 import { pricedTeakCents } from "./sku-price";
 
-/** Approved own-store cents for Anderson Teak and American Dog. */
+/** Approved own-store cents for Anderson Teak, American Dog, and Elaverix. */
 export function pricedOwnStoreCents(productId: string | null | undefined) {
-  return pricedTeakCents(productId) ?? americanDogCents(productId);
+  return pricedTeakCents(productId) ?? americanDogCents(productId) ?? elaverixCents(productId);
 }
 
 export function isPricedOwnStoreSku(productId: string | null | undefined) {

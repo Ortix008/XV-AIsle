@@ -99,6 +99,7 @@ const US_STATE_NAMES = new Set([
 ]);
 
 export type ShipSource = {
+  productId?: string | null;
   supplierName?: string | null;
   shipsFrom?: string | null;
   supplierUsConfirmed?: boolean | null;

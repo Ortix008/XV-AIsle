@@ -224,7 +224,7 @@ describe("American Dog catalog.json and checkout", () => {
     try {
       const { GET } = await import("../app/catalog.json/route");
       const doc = (await (await GET()).json()) as { items: { sku: string; availability: string; price: number; url: string }[] };
-      assert.equal(doc.items.length, 14);
+      assert.equal(doc.items.length, 21);
       for (const sku of visibleAmericanDogSkus()) {
         const item = catalogItemBySku(sku.sku);
         assert.ok(item, sku.sku);
@@ -240,7 +240,7 @@ describe("American Dog catalog.json and checkout", () => {
       }
       const catalog = agentCatalogDocument();
       assert.equal(catalog.items.filter((item) => item.sku.startsWith("AD-")).length, 6);
-      assert.equal(agentCatalogItems().length, 14);
+      assert.equal(agentCatalogItems().length, 21);
     } finally {
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("STRIPE_SECRET_KEY", previousKey);

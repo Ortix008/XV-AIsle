@@ -2,10 +2,9 @@
 
 import { useEffect } from "react";
 
-/** One compact client bundle for specular, mobile sweep, reveals, sticky buy, and the zoom dialog. */
+/** One compact client bundle for specular, mobile sweep, sticky buy, and the zoom dialog. */
 export function AisleLive() {
   useEffect(() => {
-    document.documentElement.classList.add("aisle-js");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const cards = () => document.querySelectorAll<HTMLElement>(".aisle-card, .sku-card, .partner-card");
@@ -37,23 +36,6 @@ export function AisleLive() {
       { rootMargin: "-35% 0px -35% 0px" },
     );
     if (window.matchMedia("(hover: none)").matches) cards().forEach((card) => sweep.observe(card));
-
-    const reveals = document.querySelectorAll<HTMLElement>("[data-aisle-reveal]");
-    const revealIo = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add("is-in");
-          revealIo.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.12 },
-    );
-    reveals.forEach((node, index) => {
-      node.style.setProperty("--stagger", `${Math.min(index % 4, 4) * 40}ms`);
-      if (reduce) node.classList.add("is-in");
-      else revealIo.observe(node);
-    });
 
     const buy = document.querySelector("[data-buy-cta]");
     const bar = document.querySelector<HTMLElement>("[data-sticky-buy]");
@@ -98,7 +80,6 @@ export function AisleLive() {
     return () => {
       document.removeEventListener("pointermove", onMove);
       sweep.disconnect();
-      revealIo.disconnect();
       stickyIo?.disconnect();
       opener?.removeEventListener("click", openZoom);
       closer?.removeEventListener("click", closeZoom);

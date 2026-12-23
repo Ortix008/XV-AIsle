@@ -91,8 +91,6 @@ function arm(node: HTMLElement, pace: RevealPace) {
     return;
   }
   if (pace === "shop") {
-    document.documentElement.classList.add("motion");
-    void document.documentElement.offsetWidth;
     shopMotionObserver().observe(node);
     const timer = window.setTimeout(() => show(node, "shop"), SHOP_FALLBACK_MS);
     timers.set(node, timer);
@@ -100,7 +98,6 @@ function arm(node: HTMLElement, pace: RevealPace) {
   }
   if (inViewport(node)) show(node);
   else motionObserver().observe(node);
-  document.documentElement.classList.add("motion");
   const timer = window.setTimeout(() => show(node), FALLBACK_MS);
   timers.set(node, timer);
 }

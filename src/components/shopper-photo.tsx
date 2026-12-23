@@ -1,12 +1,13 @@
 /* Local staged webp. next/image would rewrite sizes we already set. */
 /* eslint-disable @next/next/no-img-element */
 import { isAmericanDogSku } from "@/lib/american-dog-ids";
+import { isElaverixSku } from "@/lib/elaverix-ids";
 import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { shopperCardImage, shopperHeroImage } from "@/lib/shopper-card-image";
 
 function shopperPhotoSize(productId: string, hero: boolean) {
   if (isPricedTeakSku(productId)) return hero ? 1000 : 600;
-  if (isAmericanDogSku(productId)) return 1000;
+  if (isAmericanDogSku(productId) || isElaverixSku(productId)) return 1000;
   return hero ? 1000 : 800;
 }
 
