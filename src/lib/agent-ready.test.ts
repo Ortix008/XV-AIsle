@@ -126,7 +126,7 @@ describe("agent-ready catalog mismatch", () => {
 });
 
 describe("sitemap about and sellers", () => {
-  it("lists /about and /sellers, 41 unique URLs, and no duplicate Anderson SKUs", async () => {
+  it("lists /about and /sellers, 34 unique URLs, and no duplicate Anderson SKUs", async () => {
     const { sitemapListsProduct } = await import("../app/sitemap");
     const { listPublished } = await import("./server/store");
     const { ensureAndersonListings } = await import("./server/anderson-shelf");
@@ -149,7 +149,7 @@ describe("sitemap about and sellers", () => {
     assert.equal(urls.includes("https://xvaisle.com/about"), true);
     assert.equal(urls.includes("https://xvaisle.com/sellers"), true);
     assert.equal(new Set(urls).size, urls.length);
-    assert.equal(urls.length, 41);
+    assert.equal(urls.length, 34);
     for (const sku of visibleAmericanDogSkus()) {
       assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), true, sku.sku);
     }

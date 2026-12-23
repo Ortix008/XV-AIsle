@@ -75,7 +75,7 @@ const visible = [
 const banned = /\bfree\b|glare-free|Free cancellation|\bflannel\b/i;
 assert(!banned.test(visible), "new pick copy has no free, glare-free, Free cancellation, or flannel");
 
-for (const slug of ["kitchen", "electronics", "home-and-cozy", "games-and-hobbies"]) {
+for (const slug of ["home-and-gifts", "tech-desk", "pets", "events-party-crafts"]) {
   const aisle = liveAisleBySlug(slug);
   assert(aisle, slug);
   const html = renderToStaticMarkup(createElement(AisleDetail, { aisle }));

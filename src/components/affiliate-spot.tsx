@@ -73,7 +73,7 @@ export function AffiliateSpot({
   );
 }
 
-/** Bookshop stays on Home & Gifts. Zazzle gift cards live on the Holiday aisle. */
+/** Bookshop stays on Home & Gifts. Zazzle gift cards live on Events, Party & Crafts. */
 export function HomeGiftSpots({
   offers = AFFILIATE_OFFERS,
   traffic = null,

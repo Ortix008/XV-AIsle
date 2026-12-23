@@ -54,19 +54,11 @@ const RESERVED_AISLE_SLUGS = new Set([
 ]);
 
 const ASSIGNABLE_AISLES = new Set([
-  "kitchen",
   "home-and-gifts",
-  "holiday",
-  "home-and-cozy",
-  "on-the-go",
-  "electronics",
-  "beauty-and-self-care",
-  "fitness-and-outdoors",
   "pets",
-  "tools-and-diy",
-  "car",
-  "office-and-desk",
-  "games-and-hobbies",
+  "tech-desk",
+  "auto-tools-gear",
+  "events-party-crafts",
 ]);
 
 function wholeWordHit(text: string, word: string) {

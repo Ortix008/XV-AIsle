@@ -10,7 +10,6 @@ import {
   llmsTxt,
   type AmazonAisle,
 } from "./amazon-aisles";
-import { ticketsAisleListed } from "@/config/affiliates";
 import { catalogLlmsSection } from "./agent-catalog";
 
 /** Server-side llms.txt with catalog, policy, and partner-aisle sections. */
@@ -21,10 +20,6 @@ export function publishedLlmsTxt(aisles: readonly AmazonAisle[] = AMAZON_AISLES)
   for (const aisle of listed) {
     const detail = aisle.intro ? `: ${aisle.intro}` : "";
     lines.push(`- [${aisle.heading}](${aisleUrl(aisle.slug)})${detail}`);
-  }
-  const tickets = aisles.find((aisle) => aisle.slug === "tickets-and-events");
-  if (tickets && !listed.some((aisle) => aisle.slug === tickets.slug) && ticketsAisleListed(tickets.items.length)) {
-    lines.push(`- [${tickets.heading}](${aisleUrl(tickets.slug)}): ${tickets.intro}`);
   }
   lines.push(LLMS_AGENTS_LINE);
   lines.push("");

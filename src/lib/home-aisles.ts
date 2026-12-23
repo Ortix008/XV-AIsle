@@ -52,20 +52,11 @@ export function shopStallTabs<T extends StallListing>(listings: readonly T[], of
   return gifts ? [...tabs, gifts] : tabs;
 }
 
-const HOME_STEP_SLUGS = ["home-and-gifts", "kitchen", "home-and-cozy", "holiday", "pets", "tickets-and-events"] as const;
+const HOME_STEP_SLUGS = ["home-and-gifts", "pets", "tech-desk", "auto-tools-gear", "events-party-crafts"] as const;
 
 /** Names and blurbs come from the same aisle records the /aisles index uses. */
 export function homeStepTiles() {
   return HOME_STEP_SLUGS.map((slug) => {
-    if (slug === "home-and-gifts") {
-      const gifts = nightWorldBySlug("home-and-gifts");
-      return {
-        href: "/shop?aisle=home-and-gifts",
-        name: gifts?.title ?? "",
-        intro: gifts?.story ?? "",
-        src: aisleCardArt(slug)?.src ?? "",
-      };
-    }
     const aisle = AMAZON_AISLES.find((row) => row.slug === slug);
     return {
       href: `/aisles/${slug}`,
@@ -83,13 +74,13 @@ export function homepageMoreAisles(listings: readonly StallListing[], offers?: r
     if (!href || visibleItemCount(href, listings) === 0) continue;
     tiles.push({ title: dept.title, line: dept.line, src: dept.src, href });
   }
-  const tickets = AMAZON_AISLES.find((aisle) => aisle.slug === "tickets-and-events");
-  if (tickets && ticketsAisleListed(tickets.items.length, offers)) {
+  const events = AMAZON_AISLES.find((aisle) => aisle.slug === "events-party-crafts");
+  if (events && ticketsAisleListed(events.items.length, offers) && !tiles.some((tile) => tile.href === "/aisles/events-party-crafts")) {
     tiles.push({
-      title: tickets.name,
-      line: tickets.intro,
-      src: "",
-      href: "/aisles/tickets-and-events",
+      title: events.name,
+      line: events.intro,
+      src: aisleCardArt("events-party-crafts")?.src ?? "",
+      href: "/aisles/events-party-crafts",
     });
   }
   return tiles;

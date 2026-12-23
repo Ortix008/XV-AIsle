@@ -219,42 +219,45 @@ async function main() {
     }
     assert(!/<a\b[^>]*href=""/.test(giftsBody), "Home & Gifts has no empty href");
     assert(!giftsBody.includes("[WORDY"), "Home & Gifts has no pending copy marker");
-    const tickets = await fetch(base + "/aisles/tickets-and-events", { redirect: "manual" });
-    const ticketsBody = await tickets.text();
-    assert(tickets.status === 200, `Tickets & Events returned ${tickets.status}`);
-    assert(!ticketsBody.includes(viatorUrl.replaceAll("&", "&amp;")), "Tickets HTML does not render the Viator homepage URL");
-    assert(!ticketsBody.includes(guideUrl), "Tickets HTML does not render the GetYourGuide homepage URL");
+    const ticketsRedirect = await fetch(base + "/aisles/tickets-and-events", { redirect: "manual" });
+    assert(ticketsRedirect.status === 301, `Tickets & Events returned ${ticketsRedirect.status}`);
+    assert(ticketsRedirect.headers.get("location")?.endsWith("/aisles/events-party-crafts"), "Tickets & Events redirects to Events, Party & Crafts");
+    const events = await fetch(base + "/aisles/events-party-crafts", { redirect: "manual" });
+    const eventsBody = await events.text();
+    assert(events.status === 200, `Events, Party & Crafts returned ${events.status}`);
+    assert(!eventsBody.includes(viatorUrl.replaceAll("&", "&amp;")), "Events HTML does not render the Viator homepage URL");
+    assert(!eventsBody.includes(guideUrl), "Events HTML does not render the GetYourGuide homepage URL");
     assert(
-      ticketsBody.includes(
+      eventsBody.includes(
         "https://www.getyourguide.com/orlando-l191/kennedy-space-center-tour-t11881/?partner_id=YEH3QKQ&mkt_cmp=true".replaceAll("&", "&amp;"),
       ),
-      "Tickets HTML renders the Kennedy Space Center tour",
+      "Events HTML renders the Kennedy Space Center tour",
     );
     assert(
-      !ticketsBody.includes(
+      !eventsBody.includes(
         "https://www.getyourguide.com/orlando-l191/orlando-everglades-airboat-ride-and-wildlife-park-ticket-t20590/?partner_id=YEH3QKQ",
       ),
-      "Tickets HTML no longer uses the GetYourGuide Everglades URL",
+      "Events HTML no longer uses the GetYourGuide Everglades URL",
     );
     assert(
-      ticketsBody.includes("5467OHEP") && ticketsBody.includes("pid=P00330828"),
-      "Tickets HTML renders the Everglades tour on Viator",
+      eventsBody.includes("5467OHEP") && eventsBody.includes("pid=P00330828"),
+      "Events HTML renders the Everglades tour on Viator",
     );
-    assert(ticketsBody.includes("173028P2") && ticketsBody.includes("179637P1"), "Tickets HTML renders the new Viator tours");
-    assert(ticketsBody.includes('rel="sponsored nofollow noopener"'), "Tickets partner links are sponsored");
-    assert(ticketsBody.includes(disclosure) && !ticketsBody.includes("[WORDY"), "Tickets shows the short disclosure");
-    assert(ticketsBody.includes("Tours and things to do for days out with family and friends."), "Tickets HTML uses the approved blurb");
-    assert(!ticketsBody.includes("Tickets and events for nights out with family and friends."), "Tickets HTML drops the old blurb");
+    assert(eventsBody.includes("173028P2") && eventsBody.includes("179637P1"), "Events HTML renders the new Viator tours");
+    assert(eventsBody.includes('rel="sponsored nofollow noopener"'), "Events partner links are sponsored");
+    assert(eventsBody.includes(disclosure) && !eventsBody.includes("[WORDY"), "Events shows the short disclosure");
+    assert(eventsBody.includes("Tours and things to do"), "Events HTML uses the experiences heading");
+    assert(eventsBody.includes("Ready for hosting, parties, and handmade gifts."), "Events HTML uses the year-round heading");
+    assert(!eventsBody.includes("Tickets and events for nights out with family and friends."), "Events HTML drops the old tickets blurb");
+    assert(!eventsBody.includes("https://www.zazzle.com/?rf=238672294015858667") && !eventsBody.includes("https://www.zazzle.com/?rf=238672294015858667".replaceAll("&", "&amp;")), "Events HTML drops the generic Zazzle shop card");
+    assert(eventsBody.includes("168710004482190645") && eventsBody.includes("256136298078136813"), "Events HTML renders the two Zazzle product cards");
+    assert(!eventsBody.includes("175607631410889940") && !eventsBody.includes("Custom Photo Ornament"), "Events HTML drops the Christmas ornament card");
+    assert(eventsBody.includes("Gift ideas") && eventsBody.includes("Custom Coffee Mug") && eventsBody.includes("Browse gifts on Zazzle"), "Events HTML uses the approved Zazzle heading and gift cards");
+    assert(!/\bbanquet\b/i.test(eventsBody), "Events HTML never says banquet");
 
     const holiday = await fetch(base + "/aisles/holiday", { redirect: "manual" });
-    const holidayBody = await holiday.text();
-    assert(holiday.status === 200, `Holiday returned ${holiday.status}`);
-    assert(!holidayBody.includes("https://www.zazzle.com/?rf=238672294015858667") && !holidayBody.includes("https://www.zazzle.com/?rf=238672294015858667".replaceAll("&", "&amp;")), "Holiday HTML drops the generic Zazzle shop card");
-    assert(holidayBody.includes("175607631410889940") && holidayBody.includes("168710004482190645") && holidayBody.includes("256136298078136813"), "Holiday HTML renders the three Zazzle product cards");
-    assert(holidayBody.includes("Gift ideas") && holidayBody.includes("Custom Photo Ornament") && holidayBody.includes("Browse gifts on Zazzle"), "Holiday HTML uses the approved Zazzle heading and gift cards");
-    assert(holidayBody.includes('rel="sponsored nofollow noopener"'), "Holiday partner links are sponsored");
-    assert(holidayBody.includes(disclosure), "Holiday shows the short disclosure");
-    assert(!holidayBody.includes("[WORDY"), "Holiday has no pending copy marker");
+    assert(holiday.status === 301, `Holiday returned ${holiday.status}`);
+    assert(holiday.headers.get("location")?.endsWith("/aisles/events-party-crafts"), "Holiday redirects to Events, Party & Crafts");
 
     const llms = await fetch(base + "/llms.txt");
     const llmsBody = await llms.text();
@@ -268,7 +271,9 @@ async function main() {
       "llms.txt policy link",
     );
     assert(llmsBody.includes("Rate limits aren't set yet, so please keep requests light."), "llms.txt rate-limit sentence");
-    assert(llmsBody.includes("Tours and things to do for days out with family and friends."), "llms.txt tickets line");
+    assert(llmsBody.includes("https://xvaisle.com/aisles/events-party-crafts"), "llms.txt lists Events, Party & Crafts");
+    assert(llmsBody.includes("Year-round dinnerware, custom gifts, and picks for celebrations and gatherings."), "llms.txt events line");
+    assert(!llmsBody.includes("https://xvaisle.com/aisles/tickets-and-events"), "llms.txt drops the retired tickets aisle");
     assert(!llmsBody.includes("AI shopping agents"), "llms.txt does not say AI shopping agents");
 
     const robotsTxt = await fetch(base + "/robots.txt");

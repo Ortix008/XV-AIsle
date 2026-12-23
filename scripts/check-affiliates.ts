@@ -190,15 +190,14 @@ async function main() {
   assert(short.includes(affiliates.AFFILIATE_DISCLOSURE_SHORT), "a program can use the shorter disclosure");
   assert(!short.includes("at no extra cost to you"), "the shorter line replaces the default");
 
-  assert(visibleItemCount("/aisles/kitchen", []) === 2, "Kitchen shows two Amazon picks");
+  assert(visibleItemCount("/aisles/home-and-gifts", []) > 0, "Home & Gifts shows Amazon picks");
   for (const slug of ["clothing", "home", "sports", "health", "seasonal", "garden", "tech-and-desk", "everyday-finds", "home-and-gifts"]) {
     assert(visibleItemCount(`/shop?aisle=${slug}`, []) === 0, `${slug} shows no shopper-visible items in an empty prod-like shelf`);
   }
   const more = homepageMoreAisles([]);
   const closedMore = homepageMoreAisles([], closed);
-  assert(closedMore.map((tile) => tile.href).join() === "/aisles/kitchen", "More aisles keeps only Kitchen when the other targets are empty");
   assert(!closedMore.some((tile) => tile.href.includes("tickets")), "Tickets & Events is hidden while its links are empty");
-  assert(more.some((tile) => tile.href === "/aisles/kitchen") && more.some((tile) => tile.href === "/aisles/tickets-and-events"), "committed experiences links add the Tickets tile");
+  assert(more.some((tile) => tile.href === "/aisles/events-party-crafts"), "Events, Party & Crafts is listed when the aisle has picks");
   assert(homepageNightSlugs([], closed).length === 0, "empty night aisles are not linked when partner hrefs are blank");
   assert(homepageNightSlugs([]).includes("home-and-gifts"), "the Bookshop link shows the Home & Gifts tile");
   assert(!homeGiftsListed([], closed), "Home & Gifts is closed with no items and no partner links");
@@ -233,7 +232,7 @@ async function main() {
   assert(openGifts.includes("partner-card") && openGifts.includes("Bookshop.org"), "Home & Gifts renders the Bookshop card");
   assert(!openGifts.includes(">Zazzle<"), "a Bookshop-only config does not render a Zazzle card");
   const withLink = homepageMoreAisles([], filled);
-  assert(withLink.some((tile) => tile.href === "/aisles/tickets-and-events"), "a configured experiences link shows the Tickets tile");
+  assert(withLink.some((tile) => tile.href === "/aisles/events-party-crafts"), "a configured experiences link keeps the Events tile");
 
   const { JoinScreen } = await import("../src/components/home-screen");
   const homeEmpty = renderToStaticMarkup(
@@ -267,13 +266,12 @@ async function main() {
   );
   assert(!homeLive.includes(">Our aisles<") && !homeLive.includes("aisle-stall"), "the launch homepage hides the night-aisle block");
   assert(
-    homeLive.includes('href="/shop?aisle=home-and-gifts"') &&
-      homeLive.includes('href="/aisles/kitchen"') &&
-      homeLive.includes('href="/aisles/home-and-cozy"') &&
-      homeLive.includes('href="/aisles/holiday"') &&
+    homeLive.includes('href="/aisles/home-and-gifts"') &&
       homeLive.includes('href="/aisles/pets"') &&
-      homeLive.includes('href="/aisles/tickets-and-events"'),
-    "the homepage aisle set is Home & Gifts, Kitchen, Home & Cozy, Holiday, Pets, and Tickets",
+      homeLive.includes('href="/aisles/tech-desk"') &&
+      homeLive.includes('href="/aisles/auto-tools-gear"') &&
+      homeLive.includes('href="/aisles/events-party-crafts"'),
+    "the homepage aisle set is Home & Gifts, Pets, Tech & Desk, Auto, Tools & Gear, and Events, Party & Crafts",
   );
   const previousAisles = process.env.SHOW_HOME_AISLES;
   process.env.SHOW_HOME_AISLES = "1";
@@ -322,7 +320,7 @@ async function main() {
   assert(!shopRedirect, "a published listing keeps /shop from redirecting");
   const grid = renderToStaticMarkup(createElement(DepartmentGrid, { tiles: more }));
   const stalls = renderToStaticMarkup(createElement(NightStalls, { slugs: [] }));
-  assert(grid.includes('href="/aisles/kitchen"') && !grid.includes("<button"), "the Kitchen tile is a link");
+  assert(grid.includes('href="/aisles/events-party-crafts"') && !grid.includes("<button"), "the Events tile is a link");
   assert(!grid.includes("aisle=clothing") && !grid.includes("aisle=garden"), "empty department tiles are gone");
   assert(stalls === "", "an empty night-aisle list renders nothing");
   for (const word of ["Viator", "GetYourGuide", "Zazzle", "Bookshop", "[WORDY"]) {
@@ -337,9 +335,9 @@ async function main() {
   assert(amazonAisles.HOME_AND_GIFTS_AMAZON_PICKS.length === 2, "Home & Gifts lists two Amazon picks");
   assert(amazonAisles.homeGiftsAmazonPicksVisible(), "the Home & Gifts Amazon list is visible");
   assert(affiliates.VIATOR_TOUR_PICKS.length === 3, "Viator lists three tour cards");
-  assert(affiliates.ZAZZLE_GIFT_PICKS.length === 3, "Zazzle lists three product cards");
+  assert(affiliates.ZAZZLE_GIFT_PICKS.length === 2, "Zazzle lists two year-round product cards");
   assert(affiliates.visibleAffiliatePicks(affiliates.VIATOR_TOUR_PICKS).length === 3, "all Viator tour hrefs are present");
-  assert(affiliates.visibleAffiliatePicks(affiliates.ZAZZLE_GIFT_PICKS).length === 3, "all Zazzle product hrefs are present");
+  assert(affiliates.visibleAffiliatePicks(affiliates.ZAZZLE_GIFT_PICKS).length === 2, "all Zazzle product hrefs are present");
   assert(affiliates.visibleAffiliatePicks([{ id: "blank", name: "Blank", why: "Why", href: "  ", label: "Label" }]).length === 0, "a pick with a blank href is hidden");
   assert(affiliates.visibleAffiliatePicks(byId.get("bookshop")?.picks).length === 4, "Bookshop still lists four books");
   const liveViator = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "experiences" }));
@@ -358,7 +356,7 @@ async function main() {
   const liveZazzle = renderToStaticMarkup(createElement(AffiliateSpot, { spot: "gifts" }));
   assert(!renderedHrefs(liveZazzle).includes(approvedHrefs.zazzle), "the generic Zazzle shop card stays off the Gift ideas spot");
   assert(liveZazzle.includes(affiliates.AFFILIATE_COPY.zazzleLink), "Zazzle gift cards keep the approved link label");
-  assert(affiliates.AFFILIATE_PLACEMENTS.find((row) => row.spot === "gifts")?.route === "/aisles/holiday", "the Gift ideas spot is mounted on the Holiday aisle");
+  assert(affiliates.AFFILIATE_PLACEMENTS.find((row) => row.spot === "gifts")?.route === "/aisles/events-party-crafts", "the Gift ideas spot is mounted on Events, Party & Crafts");
   const zazzleLiveHrefs = renderedHrefs(liveZazzle);
   for (const pick of affiliates.ZAZZLE_GIFT_PICKS) {
     assert(liveZazzle.includes(pick.name) && liveZazzle.includes(pick.why) && zazzleLiveHrefs.includes(pick.href), `Zazzle renders ${pick.id}`);
@@ -403,10 +401,10 @@ async function main() {
 
   const aislePage = readFileSync(join(process.cwd(), "src/app/aisles/[slug]/page.tsx"), "utf8");
   assert(aislePage.includes("AisleDetail") && !aislePage.includes("AmazonPickGrid"), "aisle pages use AisleDetail, so the shop grid does not double the commission line");
-  const kitchenAisle = amazonAisles.AMAZON_AISLES.find((aisle) => aisle.slug === "kitchen");
-  assert(kitchenAisle, "the kitchen aisle is defined");
-  const kitchenHtml = renderToStaticMarkup(createElement(AisleDetail, { aisle: kitchenAisle }));
-  assert(kitchenHtml.split(affiliates.AFFILIATE_DISCLOSURE_SHORT).length - 1 === 1, "an Amazon aisle page shows the short commission line once");
+  const giftsAisle = amazonAisles.AMAZON_AISLES.find((aisle) => aisle.slug === "home-and-gifts");
+  assert(giftsAisle, "the Home & Gifts aisle is defined");
+  const giftsHtml = renderToStaticMarkup(createElement(AisleDetail, { aisle: giftsAisle }));
+  assert(giftsHtml.split(affiliates.AFFILIATE_DISCLOSURE_SHORT).length - 1 === 1, "an Amazon aisle page shows the short commission line once");
 
 
   const viatorPick = {
