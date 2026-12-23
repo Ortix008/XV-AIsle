@@ -293,7 +293,8 @@ async function main() {
     !/href="\/shop\?aisle=home-and-gifts"[^>]*stall-tab|stall-tab[^>]*href="\/shop\?aisle=home-and-gifts"/.test(giftsPageHtml),
     "Home & Gifts does not show a tile linking to itself",
   );
-  assert(giftsPageHtml.includes('href="/shop?aisle=home-and-gifts"'), "the footer nav still opens Home & Gifts");
+  assert(giftsPageHtml.includes('href="/aisles"') && giftsPageHtml.includes(">All Aisles<"), "the footer nav opens All Aisles");
+  assert(!giftsPageHtml.includes(">Home &amp; Gifts</a>"), "the footer Shop column no longer lists Home & Gifts");
   const soloGifts = renderToStaticMarkup(createElement(HomeGiftSpots));
   assert(soloGifts.includes("partner-spot-solo") && soloGifts.includes("Gift a book") && !soloGifts.includes("Gift ideas"), "Bookshop sits alone on Home & Gifts");
   const bothGifts = renderToStaticMarkup(createElement(HomeGiftSpots, { offers: filled }));
