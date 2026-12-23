@@ -95,9 +95,9 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
         <AisleDetail
           aisle={aisle}
           traffic={traffic}
+          belowHero={<DirectBrandBand aisle="holiday" />}
           afterListings={
             <>
-              <DirectBrandBand aisle="holiday" />
               <AffiliateSpot spot="gifts" traffic={traffic} />
               <PartnerAside>
                 <PrimeVideoCard />
@@ -114,16 +114,18 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
       <AisleDetail
         aisle={aisle}
         traffic={traffic}
-        lead={slug === "pets" ? <AmericanDogShelf /> : null}
-        afterListings={
+        belowHero={
           <>
+            {slug === "pets" ? <AmericanDogShelf /> : null}
             <DirectBrandBand aisle={slug} />
-            {cjAisle ? (
-              <PartnerAside note={CJ_PARTNER_STRIP_NOTE}>
-                <CjPartnerCard aisle={cjAisle} />
-              </PartnerAside>
-            ) : null}
           </>
+        }
+        afterListings={
+          cjAisle ? (
+            <PartnerAside note={CJ_PARTNER_STRIP_NOTE}>
+              <CjPartnerCard aisle={cjAisle} />
+            </PartnerAside>
+          ) : null
         }
       />
     </ShopFrame>

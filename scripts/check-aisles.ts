@@ -680,6 +680,10 @@ async function main() {
       assert(html.includes("https://www.kqzyfj.com/click-101925111-15734938"), "Pets renders the Best Vet Care tracking URL");
       assert(html.includes("View Best Vet Care (paid link)"), "Pets uses the approved Best Vet Care button");
       assert(html.includes("These partner links are paid links. We may earn a commission when you buy through them."), "Pets shows the partner strip note");
+      assert(html.indexOf("affiliate-hero") < html.indexOf("For the pets in the family."), "Pets opens with the hero heading");
+      assert(html.indexOf("For the pets in the family.") < html.indexOf("/art/aisle-card-pets.webp"), "Pets keeps the hero banner under the heading");
+      assert(html.indexOf("/art/aisle-card-pets.webp") < html.indexOf("american-dog-heading"), "Pets keeps the American Dog grid below the hero");
+      assert(html.indexOf("american-dog-heading") < html.indexOf("affiliate-grid"), "Pets keeps affiliate picks below American Dog");
       assert(html.indexOf("affiliate-grid") < html.indexOf("https://www.kqzyfj.com/click-101925111-15734938"), "Pets keeps the Best Vet Care card below the products");
       const withoutBrand = html.replaceAll("Best Vet Care", "");
       assert(!/\bbest\b/i.test(withoutBrand), "Pets allows Best only in the partner name Best Vet Care");

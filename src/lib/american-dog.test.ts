@@ -136,23 +136,38 @@ describe("American Dog shop surfaces", () => {
     }
   });
 
-  it("puts all six American Dog cards at the top of the Pets aisle", async () => {
+  it("puts the Pets hero first, then all six American Dog cards, then affiliate picks", async () => {
     const previous = process.env.SHOW_PRICES;
     delete process.env.SHOW_PRICES;
     try {
       const html = renderToStaticMarkup(await AislePage({ params: Promise.resolve({ slug: "pets" }) }));
+      const headingAt = html.indexOf("For the pets in the family.");
+      const heroAt = html.indexOf("affiliate-hero");
+      const bannerAt = html.indexOf("/art/aisle-card-pets.webp");
+      const ownAt = html.indexOf("american-dog-heading");
       const affiliateAt = html.indexOf("affiliate-grid");
+      const partnerAt = html.indexOf("https://www.kqzyfj.com/click-101925111-15734938");
+      assert.ok(headingAt >= 0);
+      assert.ok(heroAt >= 0);
+      assert.ok(bannerAt >= 0);
+      assert.ok(ownAt >= 0);
       assert.ok(affiliateAt > 0);
+      assert.ok(partnerAt > 0);
+      assert.ok(heroAt < headingAt);
+      assert.ok(headingAt < bannerAt);
+      assert.ok(bannerAt < ownAt);
+      assert.ok(ownAt < affiliateAt);
+      assert.ok(affiliateAt < partnerAt);
       for (const sku of visibleAmericanDogSkus()) {
         const cardAt = html.indexOf(`/shop/${sku.sku}`);
         assert.ok(cardAt >= 0, sku.sku);
+        assert.ok(ownAt < cardAt, sku.sku);
         assert.ok(cardAt < affiliateAt, sku.sku);
         assert.equal(html.includes(sku.image.src), true, sku.sku);
         assert.equal(html.includes("dark-well"), true, sku.sku);
       }
       assert.equal(html.includes("product-plate"), false);
       assert.equal(html.includes("product-frame"), false);
-      assert.ok(html.indexOf("american-dog-heading") < html.indexOf("affiliate-hero"));
     } finally {
       restore("SHOW_PRICES", previous);
     }

@@ -224,14 +224,12 @@ export function AisleIndex({
 
 export function AisleDetail({
   aisle,
-  lead = null,
   belowHero = null,
   afterListings = null,
   traffic = null,
 }: {
   aisle: AmazonAisle;
-  /** Own-store cards rendered at the top of the aisle, above the hero. */
-  lead?: ReactNode;
+  /** Own-store cards rendered immediately below the aisle hero. */
   belowHero?: ReactNode;
   /** Partner cards. Rendered after the aisle's own product list. */
   afterListings?: ReactNode;
@@ -239,7 +237,6 @@ export function AisleDetail({
 }) {
   return runWithTraffic(traffic, () => (
     <article className="affiliate-shell">
-      {lead}
       <header className="affiliate-hero">
         <div className="affiliate-hero-copy">
           <h1 className="page-title">{aisle.heading}</h1>
