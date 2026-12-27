@@ -1,6 +1,6 @@
 /* Local staged webp. next/image would rewrite sizes we already set. */
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import { FlagshipAssayCard } from "@/components/flagship-assay-card";
 import {
   AMERICAN_DOG_BRAND,
   americanDogProductPath,
@@ -26,25 +26,28 @@ export function AmericanDogShelf() {
           const pricesOn = shopperMaySeePrice(sku.sku, pricesFlag);
           return (
             <li key={sku.sku}>
-              <Link
+              <FlagshipAssayCard
+                sku={sku.sku}
                 href={americanDogProductPath(sku.sku)}
-                className="sku-card flagship-card"
+                cta="Add to bag"
+                well={
+                  <span className="dark-well flagship-well" style={{ viewTransitionName: `sku-stage-${sku.sku}` }}>
+                    <img
+                      src={sku.image.src}
+                      alt={sku.image.alt}
+                      width={1000}
+                      height={1000}
+                      loading={index < 4 ? undefined : "lazy"}
+                      decoding="async"
+                    />
+                  </span>
+                }
               >
-                <span className="dark-well flagship-well" style={{ viewTransitionName: `sku-stage-${sku.sku}` }}>
-                  <img
-                    src={sku.image.src}
-                    alt={sku.image.alt}
-                    width={1000}
-                    height={1000}
-                    loading={index < 4 ? undefined : "lazy"}
-                    decoding="async"
-                  />
-                </span>
                 <span className="flagship-pill">Shipping included</span>
                 <span className="flagship-title">{sku.shortTitle}</span>
                 <span className="flagship-sub">{sku.blurb}</span>
                 {pricesOn ? <span className="flagship-price">{formatAmericanDogPrice(sku.priceCents)}</span> : null}
-              </Link>
+              </FlagshipAssayCard>
             </li>
           );
         })}

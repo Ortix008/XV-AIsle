@@ -23,6 +23,7 @@ export const RETURNS_POLICY_LINES = [
   "To start a return, email us at {SUPPORT_EMAIL} with your order number. We'll email you the address to send it to.",
   "You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it.",
   DAMAGE_PHOTO_LINE,
+  "Some made-to-order or supplier items have their own return or damage rules, shown clearly on that product's page.",
   REFUND_LINE,
   LATE_OR_CANCELLED_REFUND_LINE,
 ] as const;

@@ -1,6 +1,6 @@
 /* Local cutout webp. next/image would rewrite sizes we already set. */
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import { FlagshipAssayCard } from "@/components/flagship-assay-card";
 import { andersonCutoutSrc } from "@/lib/anderson-cutout";
 import { andersonProductPath, formatMapPrice, visibleAndersonSkus } from "@/lib/anderson-teak";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
@@ -24,23 +24,26 @@ export function FlagshipShelf() {
           const locked = pricesFlag && !pricesOn;
           return (
             <li key={sku.sku}>
-              <Link
+              <FlagshipAssayCard
+                sku={sku.sku}
                 href={andersonProductPath(sku.sku)}
-                className="sku-card flagship-card"
+                cta="View piece"
+                well={
+                  <span
+                    className="dark-well flagship-well"
+                    style={{ viewTransitionName: `sku-stage-${sku.sku}` }}
+                  >
+                    <img
+                      src={andersonCutoutSrc(sku.sku, 600)}
+                      alt={sku.image.alt}
+                      width={600}
+                      height={600}
+                      loading={index < 4 ? undefined : "lazy"}
+                      decoding="async"
+                    />
+                  </span>
+                }
               >
-                <span
-                  className="dark-well flagship-well"
-                  style={{ viewTransitionName: `sku-stage-${sku.sku}` }}
-                >
-                  <img
-                    src={andersonCutoutSrc(sku.sku, 600)}
-                    alt={sku.image.alt}
-                    width={600}
-                    height={600}
-                    loading={index < 4 ? undefined : "lazy"}
-                    decoding="async"
-                  />
-                </span>
                 <span className="flagship-pill">Shipping included</span>
                 <span className="flagship-title">{sku.name}</span>
                 {pricesOn ? (
@@ -50,7 +53,7 @@ export function FlagshipShelf() {
                     {PRICE_NOT_AVAILABLE}
                   </span>
                 ) : null}
-              </Link>
+              </FlagshipAssayCard>
             </li>
           );
         })}

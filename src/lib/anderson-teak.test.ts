@@ -151,7 +151,7 @@ describe("delivery leads", () => {
     );
     assert.equal(html.includes("Delivery estimate"), false);
     assert.equal(html.includes("{LEAD}"), false);
-    assert.equal(html.includes("Leaves the warehouse"), false);
+    assert.equal(html.includes("to reach you"), false);
   });
 });
 
@@ -164,7 +164,7 @@ describe("TVL-059 product page", () => {
       .replaceAll("&#x27;", "'");
     assert.equal(html.includes("154 lb"), true);
     assert.equal(html.includes("Returns on this item must be unassembled and in the original box."), true);
-    assert.equal(html.includes("Arrived damaged? Reach out to us and we'll help."), true);
+    assert.equal(html.includes("For a damaged or defective item, email us a photo within 7 days of delivery."), true);
     assert.equal(html.includes("Return shipping is paid by the shopper."), false);
     const fee = "You pay return shipping, and the original delivery cost comes out of your refund.";
     assert.equal(html.includes(fee), false);
@@ -175,14 +175,14 @@ describe("TVL-059 product page", () => {
     const lines = [
       "Returns on this item must be unassembled and in the original box.",
       "Tax is refunded in full.",
-      "Arrived damaged? Reach out to us and we'll help.",
+      "For a damaged or defective item, email us a photo within 7 days of delivery.",
       "Once it's put together or glued, it can't come back.",
       "You have 14 days to start a return.",
       "Returns go back to Anderson Teak's US warehouse.",
     ];
-    let cursor = -1;
+    let cursor = html.indexOf(lines[0]) - 1;
     for (const line of lines) {
-      const at = html.indexOf(line);
+      const at = html.indexOf(line, cursor + 1);
       assert.equal(at > cursor, true, line);
       cursor = at;
     }
@@ -224,7 +224,7 @@ describe("Anderson returns page", () => {
     const lines = [
       "Returns on this item must be unassembled and in the original box.",
       "Tax is refunded in full.",
-      "Arrived damaged? Reach out to us and we'll help.",
+      "For a damaged or defective item, email us a photo within 7 days of delivery.",
       "Once it's put together or glued, it can't come back.",
       "You have 14 days to start a return.",
       "Returns go back to Anderson Teak's US warehouse.",

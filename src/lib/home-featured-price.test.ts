@@ -14,9 +14,13 @@ import { pricedOwnStoreCents } from "./priced-own-store";
 import { pricedTeakCents } from "./sku-price";
 
 function cardHtml(html: string, productId: string) {
-  const match = html.match(new RegExp(`href="/shop/${productId}"[\\s\\S]*?</a>`));
-  assert.ok(match, productId);
-  return match[0];
+  const href = `href="/shop/${productId}"`;
+  const at = html.indexOf(href);
+  assert.ok(at >= 0, productId);
+  const start = html.lastIndexOf("<li", at);
+  const end = html.indexOf("</li>", at);
+  assert.ok(start >= 0 && end > start, productId);
+  return html.slice(start, end);
 }
 
 describe("homepage featured prices", () => {

@@ -1,3 +1,4 @@
+import { MakersLedger } from "@/components/assay-well";
 import { TeakHolidayBanner } from "@/components/teak-holiday-banner";
 import { VerifiedFacts } from "@/components/verified-facts";
 import { Prop65Warning } from "@/components/prop65-warning";
@@ -34,6 +35,8 @@ import {
   type AndersonSku,
 } from "@/lib/anderson-teak";
 import { catalogItemBySku, catalogProductGraph } from "@/lib/agent-catalog";
+import { assayCheckoutPaused } from "@/lib/assay-live";
+import { ASSAY_PAUSED_CHECKOUT } from "@/lib/assay-records";
 
 function AndersonReturnsList({ shippingCents = null }: { shippingCents?: number | null }) {
   return (
@@ -93,7 +96,7 @@ export function AndersonProductTerms({
   shippingCents?: number | null;
   sku?: string | null;
 }) {
-  const deliveryLine = sku && isPricedTeakSku(sku) ? TEAK_DELIVERY_LINE : null;
+  const deliveryLine = sku && isPricedTeakSku(sku) && sku !== "CT-4320" ? TEAK_DELIVERY_LINE : null;
   const note = holidayShipNote();
   return (
     <>
@@ -153,7 +156,7 @@ export function AndersonProduct({
           <TeakCheckout
             productId={sku.sku}
             closed={checkoutClosed}
-            closedLine={ANDERSON_CHECKOUT_CLOSED_LINE}
+            closedLine={assayCheckoutPaused(sku.sku) ? ASSAY_PAUSED_CHECKOUT : ANDERSON_CHECKOUT_CLOSED_LINE}
             supportEmail={supportAddress()}
             canOrder={orderable}
             paymentNote={paymentNote === TEAK_CARD_CHARGE_LINE ? null : paymentNote}
@@ -165,6 +168,7 @@ export function AndersonProduct({
           />
           <Prop65Warning />
           {pricesOn && orderable && typeof sku.leadBusinessDays === "number" ? <VerifiedFacts sku={sku.sku} /> : null}
+          <MakersLedger sku={sku.sku} />
           <p className="ap-facts">
             {sku.dimensions} · {sku.weightLb} lb
           </p>

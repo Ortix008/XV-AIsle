@@ -37,12 +37,12 @@ test("Florida tax is 6% plus county surtax, capped, and $0 outside Florida", () 
     assert.equal(orlando.label, "Florida sales tax (Orange County, 6.5%)");
     assert.equal(orlando.taxCents, 2301);
   }
-  const kissimmee = quoteFloridaSalesTax({ region: "Florida", postal: "34741-0001", unitCents: 35400, qty: 1 });
-  assert.ok(!("error" in kissimmee));
-  if (!("error" in kissimmee)) {
-    assert.equal(kissimmee.county, "OSCEOLA");
-    assert.equal(kissimmee.label, "Florida sales tax (Osceola County, 7.5%)");
-    assert.equal(kissimmee.taxCents, 2655);
+  const osceolaQuote = quoteFloridaSalesTax({ region: "Florida", postal: "34741-0001", unitCents: 35400, qty: 1 });
+  assert.ok(!("error" in osceolaQuote));
+  if (!("error" in osceolaQuote)) {
+    assert.equal(osceolaQuote.county, "OSCEOLA");
+    assert.equal(osceolaQuote.label, "Florida sales tax (Osceola County, 7.5%)");
+    assert.equal(osceolaQuote.taxCents, 2655);
   }
   const atlanta = quoteFloridaSalesTax({ region: "GA", postal: "30303", unitCents: 35400, qty: 1 });
   assert.deepEqual(atlanta, { florida: false, taxCents: 0, county: null, label: null });

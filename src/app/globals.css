@@ -5401,7 +5401,9 @@ html.brand-font .hero-aisle h1 {
 }
 
 .flagship-pill {
+  display: block;
   justify-self: start;
+  width: fit-content;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--ap-direct-bg);
@@ -5423,7 +5425,8 @@ html.brand-font .hero-aisle h1 {
 }
 
 .flagship-price {
-  margin-top: auto;
+  display: block;
+  margin-top: 8px;
   color: var(--ap-ink);
   font-size: 16px;
   font-weight: 700;
@@ -5755,6 +5758,261 @@ html.brand-font .hero-aisle h1 {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+:root {
+  --assay-scrim: rgba(10, 13, 12, 0.88);
+}
+
+.assay-well {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-md);
+}
+
+.flagship-well-link,
+.flagship-copy-link,
+.shop-assay-photo {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.flagship-copy-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.flagship-copy-link .flagship-sub {
+  display: block;
+  margin: 0;
+}
+
+.flagship-copy-link .flagship-price {
+  margin-top: 2px;
+}
+
+.assay-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ap-direct-line, #2ee59d59);
+  background: rgba(15, 33, 26, 0.92);
+  color: #b8f7dc;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.assay-btn-review {
+  border-color: #f5c16c;
+  background: #2a1f16;
+  color: #f5c16c;
+}
+
+.assay-well.is-assay .assay-btn {
+  background: var(--ap-em);
+  color: var(--ap-em-ink);
+  border-color: var(--ap-em);
+}
+
+.assay-well.is-assay .assay-btn-review {
+  background: #f5c16c;
+  color: #1c1408;
+  border-color: #f5c16c;
+}
+
+.assay-btn:focus-visible {
+  outline: 2px solid var(--ap-em);
+  outline-offset: 2px;
+}
+
+.assay-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 6px;
+  padding: 56px 12px 10px;
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--aisle-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--aisle-grid-line) 1px, transparent 1px),
+    var(--assay-scrim);
+  background-size: 24px 24px, 24px 24px, auto;
+  color: var(--ap-ink);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: opacity 160ms ease-in, transform 160ms ease-in;
+}
+
+.assay-overlay > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.assay-well.is-assay .assay-overlay {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition: opacity 220ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.assay-kicker {
+  margin: 0;
+  color: var(--ap-em);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.assay-copy {
+  margin: 1px 0 0;
+  color: var(--ap-body);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.assay-stamp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ap-direct-bg);
+  color: #b8f7dc;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.assay-stamp-review {
+  background: #2a1f16;
+  color: #f5c16c;
+}
+
+.assay-stamp-line {
+  white-space: nowrap;
+}
+
+.assay-stamp-review .assay-stamp-line {
+  white-space: normal;
+}
+
+.assay-stamp-path {
+  white-space: nowrap;
+}
+
+.flagship-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--ap-em);
+  color: var(--ap-em-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.flagship-cta-paused {
+  background: #2a1f16;
+  color: #f5c16c;
+  border: 1px solid #f5c16c;
+}
+
+.makers-ledger {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.makers-ledger h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.makers-ledger dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.makers-ledger dt {
+  color: var(--ap-soft);
+  font-size: 12px;
+}
+
+.makers-ledger dd {
+  margin: 2px 0 0;
+  color: var(--ap-body);
+}
+
+.makers-ledger-footer {
+  margin: 0;
+  color: var(--ap-soft);
+  font-size: 12px;
+}
+
+@media (max-width: 639px) {
+  .flagship-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.flagship-card .assay-overlay {
+  gap: 2px;
+  padding: 48px 8px 4px;
+}
+
+.flagship-card .assay-copy {
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.flagship-card .assay-stamp,
+.assay-stamp {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+@media (max-width: 420px) {
+  .assay-overlay {
+    gap: 3px;
+    padding: 50px 8px 6px;
+  }
+
+  .assay-copy {
+    font-size: 11px;
+    line-height: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assay-overlay,
+  .assay-well.is-assay .assay-overlay {
+    transition: none;
+    transform: none;
   }
 }
 

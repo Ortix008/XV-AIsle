@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { DirectBrandProduct } from "@/components/direct-brand-product";
 import { ShopFrame } from "@/components/shop-frame";
+import { canonicalAisleSkuPath } from "@/lib/aisle-sku-route";
 import { directBrandProductPath, directBrandSku, visibleDirectBrandSkus } from "@/lib/direct-brands";
 import { canonicalUrl, describedMetadata } from "@/lib/page-seo";
 import { appOrigin } from "@/lib/server/stripe";
+
+export const dynamic = "force-dynamic";
+export const dynamicParams = true;
 
 export function generateStaticParams() {
   return visibleDirectBrandSkus().map(({ brand, sku }) => ({ slug: brand.slug, sku: sku.sku }));
@@ -29,6 +33,8 @@ export default async function DirectBrandProductPage({
 }) {
   await connection();
   const { slug, sku } = await params;
+  const canonical = canonicalAisleSkuPath(slug, sku);
+  if (canonical) redirect(canonical);
   const row = directBrandSku(slug, sku);
   if (!row) notFound();
   return (

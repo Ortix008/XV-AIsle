@@ -56,7 +56,7 @@ export { ANDERSON_RETURN_BOX } from "./anderson-copy";
 export const ANDERSON_RETURNS_NOTE =
   "Returns go back to Anderson Teak's US warehouse. We'll email you the return address when you start a return.";
 
-export const ANDERSON_DAMAGE_LINE = "Arrived damaged? Reach out to us and we'll help.";
+export const ANDERSON_DAMAGE_LINE = "For a damaged or defective item, email us a photo within 7 days of delivery.";
 
 /** Closed checkout line. The address is filled from SUPPORT_EMAIL at render time. */
 export const ANDERSON_CHECKOUT_CLOSED_LINE =

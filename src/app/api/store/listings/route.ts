@@ -9,6 +9,7 @@ import { ensureStarterShelf, isSampleListing, listedOnGrid } from "@/lib/server/
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { shopperPriceView } from "@/lib/shop-prices";
+import { assayCardView } from "@/lib/assay-live";
 import { listPublished } from "@/lib/server/store";
 
 export async function GET(request: Request) {
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
       shopperPriceView({
         ...publicListing(listing, isSampleListing(listing)),
         ...(soldOut.get(listing.productId) ? { soldOut: true } : {}),
+        ...(assayCardView(listing.productId) ? { assay: assayCardView(listing.productId) } : {}),
       }),
     ),
   });
