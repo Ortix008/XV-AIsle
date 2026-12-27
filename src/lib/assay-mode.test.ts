@@ -46,6 +46,11 @@ describe("Phase 1 assay records", () => {
       assert.equal(/\b30-day\b/i.test(blob), false, row.sku);
       assert.equal(blob.includes("@"), false, row.sku);
     }
+    for (const row of ASSAY_RECORDS) {
+      if (row.sku.startsWith("AD-")) assert.equal(row.shipFrom, "Denver, CO", row.sku);
+      else if (row.sku.startsWith("EL-")) assert.equal(row.shipFrom, "Elaverix Party Studio (US studio)", row.sku);
+      else assert.equal(row.shipFrom, "Anderson Teak's US warehouse", row.sku);
+    }
   });
 });
 
@@ -80,6 +85,9 @@ describe("signed assay endpoints", () => {
       assert.equal(verifyAssaySignature(unsigned, signature, key.public_key), true, sku);
       assert.equal(body.sku, sku);
       assert.equal(signedAssayDocument(sku)?.sku, sku);
+      if (sku.startsWith("AD-")) assert.equal(body.ship_from, "Denver, CO", sku);
+      else if (sku.startsWith("EL-")) assert.equal(body.ship_from, "Elaverix Party Studio (US studio)", sku);
+      else assert.equal(body.ship_from, "Anderson Teak's US warehouse", sku);
     }
   });
 
@@ -112,10 +120,88 @@ describe("assay pause gate", () => {
     assert.equal(shopperSkuCheckoutRefused({ productId: "AD-RALG" }), false);
   });
 
-  it("treats expiry as a pause", async () => {
+  it("keeps checkout open during the 72-hour re-verifying window", async () => {
     const live = await import("./assay-live");
-    assert.equal(live.assayCheckoutPaused("KC-033", new Date("2027-01-03T00:00:00Z")), true);
-    assert.equal(live.assayLiveStatus("KC-033", new Date("2027-01-03T00:00:00Z")), "paused");
+    const grace = new Date("2027-01-03T00:00:00Z");
+    const stillGrace = new Date("2027-01-05T23:59:59.999Z");
+    assert.equal(live.assayLiveStatus("KC-033", new Date("2027-01-02T23:59:59.999Z")), "VERIFIED");
+    assert.equal(live.assayLiveStatus("AD-CP36", new Date("2027-01-02T23:59:59.999Z")), "Needs review");
+    assert.equal(live.assayLiveStatus("KC-033", grace), "re_verifying");
+    assert.equal(live.assayLiveStatus("AD-CP36", stillGrace), "re_verifying");
+    assert.equal(live.assayCheckoutPaused("KC-033", grace), false);
+    assert.equal(live.assayCheckoutPaused("AD-CP36", stillGrace), false);
+    const doc = live.signedAssayDocument("KC-033", grace);
+    const view = live.assayCardView("KC-033", grace);
+    assert.equal(doc?.status, "re_verifying");
+    assert.equal(doc?.overlay.stamp, "Re-verifying (last checked Dec 26)");
+    assert.equal(view?.status, "re_verifying");
+    assert.equal(view?.paused, false);
+    assert.equal(view?.stamp, "Re-verifying (last checked Dec 26)");
+    live.setAssayClockForTests(grace);
+    try {
+      assert.equal(shopperSkuCheckoutRefused({ productId: "KC-033" }), false);
+      const { POST } = await import("../app/api/store/checkout/route");
+      const response = await POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            productId: "KC-033",
+            qty: 1,
+            name: "Test Buyer",
+            email: "buyer@example.com",
+            line1: "100 Example Street",
+            city: "Denver",
+            region: "CO",
+            postal: "80202",
+            country: "US",
+          }),
+        }),
+      );
+      assert.notEqual(response.status, 409);
+    } finally {
+      live.setAssayClockForTests(null);
+    }
+  });
+
+  it("pauses checkout after the 72-hour cutoff", async () => {
+    const live = await import("./assay-live");
+    const cutoff = new Date("2027-01-06T00:00:00Z");
+    assert.equal(live.assayCheckoutPaused("KC-033", cutoff), true);
+    assert.equal(live.assayLiveStatus("KC-033", cutoff), "paused");
+    const doc = live.signedAssayDocument("KC-033", cutoff);
+    const view = live.assayCardView("KC-033", cutoff);
+    assert.equal(doc?.status, "paused");
+    assert.equal(doc?.overlay.stamp, "Paused while re-verifying");
+    assert.equal(view?.paused, true);
+    assert.equal(view?.stamp, "Paused while re-verifying");
+    live.setAssayClockForTests(cutoff);
+    try {
+      assert.equal(shopperSkuCheckoutRefused({ productId: "KC-033" }), true);
+      const { POST } = await import("../app/api/store/checkout/route");
+      const response = await POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            productId: "KC-033",
+            qty: 1,
+            name: "Test Buyer",
+            email: "buyer@example.com",
+            line1: "100 Example Street",
+            city: "Denver",
+            region: "CO",
+            postal: "80202",
+            country: "US",
+          }),
+        }),
+      );
+      assert.equal(response.status, 409);
+      const body = (await response.json()) as { error?: string };
+      assert.equal(body.error, "This item is paused while we re-check its facts. Please check back soon.");
+    } finally {
+      live.setAssayClockForTests(null);
+    }
     assert.equal(live.assayPriceDrifted("KC-033", 1), true);
     assert.equal(live.assayPriceDrifted("KC-033"), false);
   });

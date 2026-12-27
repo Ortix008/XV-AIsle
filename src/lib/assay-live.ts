@@ -1,6 +1,7 @@
 /**
  * Live assay status, pause gate, and public signed documents.
- * Needs review stays buyable unless expiry, price drift, or a manual override pauses the SKU.
+ * Needs review stays buyable unless a stamp is more than 72 hours past expiry,
+ * the live price drifts, or a manual override pauses the SKU.
  */
 
 import { pricedOwnStoreCents } from "./priced-own-store";
@@ -8,9 +9,12 @@ import { getDb } from "./server/db";
 import {
   ASSAY_CHECKED_AT,
   ASSAY_KEY_PATH,
+  ASSAY_CHECKED_ON,
   ASSAY_PAUSED_CTA,
   ASSAY_PAUSED_STAMP,
   ASSAY_RECORDS,
+  ASSAY_REVERIFY_GRACE_MS,
+  assayReverifyStamp,
   assayPath,
   assayRecordBySku,
   type AssayLiveStatus,
@@ -27,17 +31,36 @@ export type AssayOverrideRow = {
   reason: string | null;
 };
 
-function todayUtc(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+let assayClockNow: Date | null = null;
+
+/** Test-only clock so expiry windows can be checked without waiting. */
+export function setAssayClockForTests(now: Date | null) {
+  assayClockNow = now;
 }
 
-function expired(record: AssayRecord, now = new Date()) {
-  const today = todayUtc(now);
-  return (
-    today > record.expiresAt.price_stock ||
-    today > record.expiresAt.lead_time ||
-    today > record.expiresAt.maker_materials_returns_safety
-  );
+function assayNow(now?: Date) {
+  return now ?? assayClockNow ?? new Date();
+}
+
+function earliestExpiryDay(record: AssayRecord) {
+  return [
+    record.expiresAt.price_stock,
+    record.expiresAt.lead_time,
+    record.expiresAt.maker_materials_returns_safety,
+  ].sort()[0];
+}
+
+/** Date-only stamps stay valid through that UTC day. Grace starts at the next midnight. */
+function expiresAtMs(record: AssayRecord) {
+  return Date.parse(`${earliestExpiryDay(record)}T00:00:00.000Z`) + 24 * 60 * 60 * 1000;
+}
+
+function expiryPhase(record: AssayRecord, now = assayNow()) {
+  const start = expiresAtMs(record);
+  const t = now.getTime();
+  if (t < start) return "fresh" as const;
+  if (t < start + ASSAY_REVERIFY_GRACE_MS) return "grace" as const;
+  return "stale" as const;
 }
 
 export function assayPriceDrifted(sku: string, liveCents = pricedOwnStoreCents(sku)) {
@@ -66,52 +89,62 @@ export function assayManualOverride(sku: string) {
   return Boolean(row && row.paused === 1);
 }
 
-export function assayPauseReason(sku: string, now = new Date()) {
+export function assayPauseReason(sku: string, now?: Date) {
   const record = assayRecordBySku(sku);
   if (!record) return null;
+  const at = assayNow(now);
   if (assayManualOverride(sku)) return "manual";
   if (priceDrifted(record)) return "price-drift";
-  if (expired(record, now)) return "expired";
+  if (expiryPhase(record, at) === "stale") return "expired";
   return null;
 }
 
-export function assayCheckoutPaused(sku: string | null | undefined, now = new Date()) {
+export function assayCheckoutPaused(sku: string | null | undefined, now?: Date) {
   if (!sku) return false;
   return assayPauseReason(sku, now) != null;
 }
 
-export function assayLiveStatus(sku: string, now = new Date()): AssayLiveStatus | null {
+export function assayLiveStatus(sku: string, now?: Date): AssayLiveStatus | null {
   const record = assayRecordBySku(sku);
   if (!record) return null;
-  if (assayCheckoutPaused(sku, now)) return "paused";
+  const at = assayNow(now);
+  if (assayCheckoutPaused(sku, at)) return "paused";
+  if (expiryPhase(record, at) === "grace") return "re_verifying";
   return record.ledgerStatus;
 }
 
-export function assayCardView(sku: string, now = new Date()): AssayCardView | null {
+function liveStamp(record: AssayRecord, status: AssayLiveStatus) {
+  if (status === "paused") return ASSAY_PAUSED_STAMP;
+  if (status === "re_verifying") return assayReverifyStamp(record.checkedAt.slice(0, 10) || ASSAY_CHECKED_ON);
+  return record.overlay.stamp;
+}
+
+export function assayCardView(sku: string, now?: Date): AssayCardView | null {
   const record = assayRecordBySku(sku);
   if (!record) return null;
   const status = assayLiveStatus(sku, now) ?? record.ledgerStatus;
-  const paused = status === "paused" || status === "re_verifying";
-  const needsReview = record.ledgerStatus === "Needs review" || paused;
+  const paused = status === "paused";
+  const needsReview = record.ledgerStatus === "Needs review" || paused || status === "re_verifying";
+  const stamp = liveStamp(record, status);
   return {
     sku,
     status,
     paused,
     pillClosed: needsReview ? "Needs review" : "Assay",
     pillOpen: needsReview ? "Needs review" : "Assay On",
-    overlay: record.overlay,
-    stamp: paused ? ASSAY_PAUSED_STAMP : record.overlay.stamp,
+    overlay: stamp === record.overlay.stamp ? record.overlay : { ...record.overlay, stamp },
+    stamp,
     assayPath: assayPath(sku),
     ctaPaused: ASSAY_PAUSED_CTA,
   };
 }
 
-export function assayPublicPayload(sku: string, now = new Date()) {
+export function assayPublicPayload(sku: string, now?: Date) {
   const record = assayRecordBySku(sku);
   if (!record) return null;
   const status = assayLiveStatus(sku, now) ?? record.ledgerStatus;
-  const overlay =
-    status === "paused" ? { ...record.overlay, stamp: ASSAY_PAUSED_STAMP } : record.overlay;
+  const stamp = liveStamp(record, status);
+  const overlay = stamp === record.overlay.stamp ? record.overlay : { ...record.overlay, stamp };
   return {
     sku: record.sku,
     title: record.title,
@@ -137,7 +170,7 @@ export function assayPublicPayload(sku: string, now = new Date()) {
   };
 }
 
-export function signedAssayDocument(sku: string, now = new Date()) {
+export function signedAssayDocument(sku: string, now?: Date) {
   const payload = assayPublicPayload(sku, now);
   if (!payload) return null;
   const signed = signAssayPayload(payload);
@@ -150,7 +183,7 @@ export function signedAssayDocument(sku: string, now = new Date()) {
   };
 }
 
-export function catalogAssayFields(sku: string, now = new Date()) {
+export function catalogAssayFields(sku: string, now?: Date) {
   const record = assayRecordBySku(sku);
   if (!record) return null;
   return {

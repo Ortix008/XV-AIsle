@@ -13,6 +13,15 @@ export const ASSAY_LEDGER_FOOTER =
   "Facts checked against maker records on Dec 26, 2026. Every claim is sourced, never guessed.";
 export const ASSAY_PAUSED_CTA = "Paused while re-verifying";
 export const ASSAY_PAUSED_STAMP = "Paused while re-verifying";
+export const ASSAY_REVERIFY_GRACE_MS = 72 * 60 * 60 * 1000;
+
+export function assayReverifyStamp(checkedOn = ASSAY_CHECKED_ON) {
+  const month = Number(checkedOn.slice(5, 7));
+  const day = Number(checkedOn.slice(8, 10));
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `Re-verifying (last checked ${months[month - 1]} ${day})`;
+}
+
 export const ASSAY_PAUSED_CHECKOUT =
   "This item is paused while we re-check its facts. Please check back soon.";
 
@@ -143,7 +152,7 @@ function anderson(partial: {
     ledgerStatus: "VERIFIED",
     needsReviewReasons: ANDERSON_NEEDS,
     maker: "Anderson Teak",
-    shipFrom: "Canoga Park, CA",
+    shipFrom: "Anderson Teak's US warehouse",
     materials: partial.materials,
     dimensions: partial.dimensions,
     priceCents: partial.priceCents,
@@ -238,7 +247,7 @@ function elaverix(partial: {
     ledgerStatus: "Needs review",
     needsReviewReasons: EL_NEEDS,
     maker: "Elaverix Party Studio",
-    shipFrom: "Kissimmee, FL",
+    shipFrom: "Elaverix Party Studio (US studio)",
     materials: partial.materials,
     dimensions: partial.dimensions,
     priceCents: partial.priceCents,
