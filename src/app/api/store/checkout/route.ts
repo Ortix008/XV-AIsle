@@ -14,6 +14,8 @@ import { isUnpaidStatus } from "@/lib/order-status";
 import { QA_TEST_BANNER } from "@/lib/shelf-copy";
 import { checkoutGate } from "@/lib/checkout-gate";
 import { shopperSkuCheckoutRefused } from "@/lib/teak-buy";
+import { assayCheckoutPaused } from "@/lib/assay-live";
+import { ASSAY_PAUSED_CHECKOUT } from "@/lib/assay-records";
 import { teakOrderBlock } from "@/lib/teak-order-lock";
 import { shopperCheckoutClosed } from "@/lib/shop-checkout";
 import { pricedOwnStoreCents } from "@/lib/priced-own-store";
@@ -196,6 +198,9 @@ export async function POST(request: Request) {
   const refused = shopperSkuCheckoutRefused({ productId: body?.productId, token: body?.token });
   if (refused) {
     if (testSku) return hiddenNotFound();
+    if (assayCheckoutPaused(body?.productId)) {
+      return Response.json({ error: ASSAY_PAUSED_CHECKOUT }, { status: 409 });
+    }
     return Response.json({ error: "Card checkout isn't open yet." }, { status: 503 });
   }
   const productId = body?.productId;

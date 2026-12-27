@@ -1,6 +1,7 @@
 /* Local SVG and self-hosted webp. next/image would rewrite sizes we already set. */
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { FlagshipAssayCard } from "@/components/flagship-assay-card";
 import { GuideReply } from "@/components/guide-reply";
 import { supportAddress } from "@/lib/signup-copy";
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
@@ -120,21 +121,24 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
   const pricesOn = shopperMaySeePrice(sku.sku, showPrices);
   const locked = showPrices && !pricesOn;
   return (
-    <Link
+    <FlagshipAssayCard
+      sku={sku.sku}
       href={andersonProductPath(sku.sku)}
-      className="sku-card flagship-card"
-      aria-labelledby={`teak-${sku.sku}`}
+      titleId={`teak-${sku.sku}`}
+      cta="View piece"
+      well={
+        <span className="dark-well flagship-well" style={{ viewTransitionName: `sku-stage-${sku.sku}` }}>
+          <img
+            src={andersonCutoutSrc(sku.sku, 600)}
+            alt={sku.image.alt}
+            width={600}
+            height={600}
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+      }
     >
-      <span className="dark-well flagship-well" style={{ viewTransitionName: `sku-stage-${sku.sku}` }}>
-        <img
-          src={andersonCutoutSrc(sku.sku, 600)}
-          alt={sku.image.alt}
-          width={600}
-          height={600}
-          loading="lazy"
-          decoding="async"
-        />
-      </span>
       <span className="flagship-pill">Shipping included</span>
       <span id={`teak-${sku.sku}`} className="flagship-title">
         {sku.name}
@@ -146,7 +150,7 @@ export function TeakCard({ sku, showPrices = showShopPrices() }: { sku: Anderson
           {PRICE_NOT_AVAILABLE}
         </span>
       ) : null}
-    </Link>
+    </FlagshipAssayCard>
   );
 }
 

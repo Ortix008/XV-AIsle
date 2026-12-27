@@ -107,6 +107,12 @@ export function getDb() {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS assay_overrides (
+      sku TEXT PRIMARY KEY,
+      paused INTEGER NOT NULL DEFAULT 0,
+      reason TEXT,
+      updated_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS connected_accounts (
       account_id TEXT PRIMARY KEY,
       stripe_account_id TEXT NOT NULL UNIQUE,

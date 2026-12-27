@@ -41,6 +41,8 @@ import { shopperMaySeePrice } from "./server/price-visibility";
 import { shopperCardCharge } from "./server/stripe";
 import { shopperSkuCheckoutRefused } from "./teak-buy";
 import { LOWER_48_REGIONS } from "./teak-offer";
+import { catalogAssayFields, catalogAssayKeyUrl } from "./assay-live";
+import type { AssayLiveStatus } from "./assay-records";
 
 export const CATALOG_ORIGIN = COMPANY_STORE;
 export const CATALOG_CURRENCY = "USD";
@@ -94,7 +96,16 @@ export type AgentCatalogItem = {
 export type AgentCatalogDocument = {
   generated_at: string;
   currency: typeof CATALOG_CURRENCY;
-  items: Array<Omit<AgentCatalogItem, "priceCents" | "gtin" | "manufacturedWood" | "material"> & { gtin?: string }>;
+  assayKeyUrl: string;
+  items: Array<
+    Omit<AgentCatalogItem, "priceCents" | "gtin" | "manufacturedWood" | "material"> & {
+      gtin?: string;
+      assayUrl?: string;
+      assayStatus?: AssayLiveStatus;
+      checkedAt?: string;
+      expiresAt?: string;
+    }
+  >;
 };
 
 const RETURNS: AgentCatalogReturns = {
@@ -292,6 +303,13 @@ function publicCatalogItem(item: AgentCatalogItem) {
   };
   if (item.gtin) row.gtin = item.gtin;
   if (!item.recall_check) delete row.recall_check;
+  const assay = catalogAssayFields(item.sku);
+  if (assay) {
+    row.assayUrl = assay.assayUrl;
+    row.assayStatus = assay.assayStatus;
+    row.checkedAt = assay.checkedAt;
+    row.expiresAt = assay.expiresAt;
+  }
   return row;
 }
 
@@ -303,6 +321,7 @@ export function agentCatalogDocument(
   return {
     generated_at: generatedAt,
     currency: CATALOG_CURRENCY,
+    assayKeyUrl: catalogAssayKeyUrl(),
     items: agentCatalogItems(soldOutSkus, extraItems).map(publicCatalogItem),
   };
 }

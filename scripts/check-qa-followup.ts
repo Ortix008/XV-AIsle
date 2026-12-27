@@ -396,6 +396,7 @@ async function main() {
     "To start a return, email us at support@example.test with your order number. We'll email you the address to send it to.",
     "You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it.",
     "For a damaged or defective item, email us a photo within 7 days of delivery.",
+    "Some made-to-order or supplier items have their own return or damage rules, shown clearly on that product's page.",
     "Refunds are issued once the supplier receives the item.",
     "If your order is late and you cancel before it ships, or if we cancel it, we'll send your full refund within 7 working days. It's a refund, not store credit.",
   ].join("\n");

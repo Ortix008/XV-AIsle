@@ -16,6 +16,8 @@ import { isElaverixSku } from "@/lib/elaverix-ids";
 import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
+import { AssayWellView } from "@/components/assay-well-view";
+import type { AssayCardView } from "@/lib/assay-card";
 
 export type ShopCard = {
   productId: string;
@@ -37,6 +39,7 @@ export type ShopCard = {
   aisle?: string | null;
   soldOut?: boolean;
   packshot?: boolean | null;
+  assay?: AssayCardView | null;
 };
 
 function eyebrow(listing: ShopCard) {
@@ -291,6 +294,35 @@ export function ShopGrid({
         {visible.map((listing, index) => {
           return (
             <Reveal key={listing.productId} as="li" index={index} pace={catalog ? "shop" : "page"}>
+              {listing.assay ? (
+                <article className="product-card h-full border border-border bg-card p-2 sm:p-3">
+                  <AssayWellView view={listing.assay}>
+                    <Link href={`/shop/${listing.productId}`} className="shop-assay-photo">
+                      <ShopperPhoto
+                        productId={listing.productId}
+                        src={listing.image}
+                        alt={listing.title}
+                        priority={index === 0}
+                        loading={index === 0 ? undefined : catalog && index < 3 ? "eager" : "lazy"}
+                      />
+                    </Link>
+                  </AssayWellView>
+                  <Link href={`/shop/${listing.productId}`}>
+                    <ShopCardCopy listing={listing} showPrices={pricesOn} />
+                  </Link>
+                  {listing.assay.paused ? (
+                    <span className="flagship-cta flagship-cta-paused">{listing.assay.ctaPaused}</span>
+                  ) : listing.priceUnavailable ? (
+                    <button type="button" className="product-pay" disabled aria-disabled="true">
+                      {PRICE_NOT_AVAILABLE}
+                    </button>
+                  ) : (
+                    <Link href={`/shop/${listing.productId}`} className="flagship-cta">
+                      View piece
+                    </Link>
+                  )}
+                </article>
+              ) : (
               <Link href={`/shop/${listing.productId}`} className="product-card h-full border border-border bg-card p-2 sm:p-3">
                 <ShopperPhoto
                   productId={listing.productId}
@@ -306,6 +338,7 @@ export function ShopGrid({
                   </button>
                 ) : null}
               </Link>
+              )}
             </Reveal>
           );
         })}

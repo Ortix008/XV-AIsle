@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/assay/", "/.well-known/"],
         disallow: PRIVATE_PREFIXES,
       },
       ...AGENT_TOKENS.map((userAgent) => group(userAgent)),

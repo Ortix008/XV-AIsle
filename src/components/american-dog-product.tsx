@@ -1,3 +1,4 @@
+import { MakersLedger } from "@/components/assay-well";
 import { VerifiedFacts } from "@/components/verified-facts";
 import { TeakCheckout } from "@/components/teak-checkout";
 import { AmericanDogStage } from "@/components/american-dog-stage";
@@ -17,6 +18,8 @@ import {
   type AmericanDogSku,
 } from "@/lib/american-dog";
 import { catalogItemBySku, catalogProductGraph } from "@/lib/agent-catalog";
+import { assayCheckoutPaused } from "@/lib/assay-live";
+import { ASSAY_PAUSED_CHECKOUT } from "@/lib/assay-records";
 
 export function AmericanDogProduct({
   sku,
@@ -56,7 +59,7 @@ export function AmericanDogProduct({
           <TeakCheckout
             productId={sku.sku}
             closed={checkoutClosed}
-            closedLine={AMERICAN_DOG_CHECKOUT_CLOSED_LINE}
+            closedLine={assayCheckoutPaused(sku.sku) ? ASSAY_PAUSED_CHECKOUT : AMERICAN_DOG_CHECKOUT_CLOSED_LINE}
             supportEmail={supportAddress()}
             canOrder
             paymentNote={paymentNote === TEAK_CARD_CHARGE_LINE ? null : paymentNote}
@@ -67,6 +70,7 @@ export function AmericanDogProduct({
             priceLabel={pricesOn ? formatAmericanDogPrice(sku.priceCents) : null}
           />
           {pricesOn ? <VerifiedFacts sku={sku.sku} /> : null}
+          <MakersLedger sku={sku.sku} />
           <p className="ap-facts">{sku.description}</p>
           <ul className="ap-benefit-rows">
             {sku.specs.map((line) => (

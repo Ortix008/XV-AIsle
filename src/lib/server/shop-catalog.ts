@@ -5,6 +5,7 @@ import { listPublished } from "@/lib/server/store";
 import { shopperListingOmitted } from "@/lib/shop-public";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
 import { withShopperPrice } from "@/lib/server/price-visibility";
+import { assayCardView } from "@/lib/assay-live";
 
 /** The same public cards the shop grid used to load from /api/store/listings. */
 export function publicGridListings(aisle?: string) {
@@ -18,6 +19,7 @@ export function publicGridListings(aisle?: string) {
     withShopperPrice({
       ...publicListing(listing, isSampleListing(listing)),
       ...(soldOut.get(listing.productId) ? { soldOut: true as const } : {}),
+      ...(assayCardView(listing.productId) ? { assay: assayCardView(listing.productId)! } : {}),
     }),
   );
 }
