@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ASSAY_RECORDS, assaySkus } from "./assay-records";
-import { assayKeyDocument, signedAssayDocument } from "./assay-live";
+import { assayCardView, assayKeyDocument, signedAssayDocument } from "./assay-live";
 import { verifyAssaySignature } from "./assay-signing";
 import { canonicalAisleSkuPath } from "./aisle-sku-route";
 import { shopperSkuCheckoutRefused } from "./teak-buy";
@@ -118,6 +118,21 @@ describe("assay pause gate", () => {
     assert.equal(live.assayLiveStatus("KC-033", new Date("2027-01-03T00:00:00Z")), "paused");
     assert.equal(live.assayPriceDrifted("KC-033", 1), true);
     assert.equal(live.assayPriceDrifted("KC-033"), false);
+  });
+
+  it("uses a paused stamp that does not say Valid until", () => {
+    getDb()
+      .prepare("INSERT INTO assay_overrides (sku, paused, reason, updated_at) VALUES (?, 1, ?, ?)")
+      .run("KC-033", "manual pause", Date.now());
+    const doc = signedAssayDocument("KC-033");
+    const view = assayCardView("KC-033");
+    assert.equal(doc?.status, "paused");
+    assert.equal(String(doc?.overlay.stamp).includes("Valid until"), false);
+    assert.equal(doc?.overlay.stamp, "Paused while re-verifying");
+    assert.equal(view?.stamp.includes("Valid until"), false);
+    assert.equal(view?.stamp, "Paused while re-verifying");
+    getDb().prepare("DELETE FROM assay_overrides WHERE sku = ?").run("KC-033");
+    assert.equal(signedAssayDocument("KC-033")?.overlay.stamp.includes("Valid until"), true);
   });
 });
 

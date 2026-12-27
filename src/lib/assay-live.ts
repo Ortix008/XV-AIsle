@@ -9,6 +9,7 @@ import {
   ASSAY_CHECKED_AT,
   ASSAY_KEY_PATH,
   ASSAY_PAUSED_CTA,
+  ASSAY_PAUSED_STAMP,
   ASSAY_RECORDS,
   assayPath,
   assayRecordBySku,
@@ -99,7 +100,7 @@ export function assayCardView(sku: string, now = new Date()): AssayCardView | nu
     pillClosed: needsReview ? "Needs review" : "Assay",
     pillOpen: needsReview ? "Needs review" : "Assay On",
     overlay: record.overlay,
-    stamp: paused ? "Needs review · Re-checking facts" : record.overlay.stamp,
+    stamp: paused ? ASSAY_PAUSED_STAMP : record.overlay.stamp,
     assayPath: assayPath(sku),
     ctaPaused: ASSAY_PAUSED_CTA,
   };
@@ -109,6 +110,8 @@ export function assayPublicPayload(sku: string, now = new Date()) {
   const record = assayRecordBySku(sku);
   if (!record) return null;
   const status = assayLiveStatus(sku, now) ?? record.ledgerStatus;
+  const overlay =
+    status === "paused" ? { ...record.overlay, stamp: ASSAY_PAUSED_STAMP } : record.overlay;
   return {
     sku: record.sku,
     title: record.title,
@@ -127,7 +130,7 @@ export function assayPublicPayload(sku: string, now = new Date()) {
     prop65_cpsc_status: record.prop65CpscStatus,
     checked_at: record.checkedAt,
     expires_at: record.expiresAt,
-    overlay: record.overlay,
+    overlay,
     ledger: record.ledger,
     assay_url: assayPath(record.sku),
     key_url: ASSAY_KEY_PATH,

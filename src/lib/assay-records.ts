@@ -12,6 +12,7 @@ export const ASSAY_MAKER_EXPIRES_ON = "2027-01-25";
 export const ASSAY_LEDGER_FOOTER =
   "Facts checked against maker records on Dec 26, 2026. Every claim is sourced, never guessed.";
 export const ASSAY_PAUSED_CTA = "Paused while re-verifying";
+export const ASSAY_PAUSED_STAMP = "Paused while re-verifying";
 export const ASSAY_PAUSED_CHECKOUT =
   "This item is paused while we re-check its facts. Please check back soon.";
 
