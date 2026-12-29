@@ -60,8 +60,6 @@ export const TEAM_ORDER_INBOX = COMPANY_EMAIL;
 /** Team-mode sheet subject. Placeholders are filled by teamOrderSubject. */
 export const TEAM_ORDER_SUBJECT = "[XV-AIsle ORDER] {order_number} {vendor_name}";
 
-export const TEAM_ALERT_SUBJECT = "New paid order {order_number}";
-
 /** Copy sent to the team after an auto_supplier order email goes out. */
 export const TEAM_ORDER_SENT_SUBJECT = "[XV-AIsle ORDER SENT] {order_number} {vendor_name}";
 
@@ -157,10 +155,6 @@ export function setVendorRoutesForTest(routes: readonly VendorRoute[] | null) {
 
 export function teamOrderSubject(orderNumber: string, vendorName: string) {
   return TEAM_ORDER_SUBJECT.replace("{order_number}", orderNumber).replace("{vendor_name}", vendorName);
-}
-
-export function teamAlertSubject(orderNumber: string) {
-  return TEAM_ALERT_SUBJECT.replace("{order_number}", orderNumber);
 }
 
 export function teamOrderSentSubject(orderNumber: string, vendorName: string) {

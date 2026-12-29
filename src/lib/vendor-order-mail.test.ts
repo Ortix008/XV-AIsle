@@ -9,7 +9,6 @@ import {
   newYorkStamp,
   parseTeamOrderSheet,
   renderAutoOrderMail,
-  renderTeamAlert,
   renderTeamOrderSheet,
 } from "./vendor-order-mail";
 import {
@@ -209,34 +208,6 @@ test("maker email includes a rush line for each item", () => {
     },
   });
   assert.match(mail.text, /- Rush: yes/);
-  const alert = renderTeamAlert({
-    order: {
-      number: "XV-11",
-      paidAt: Date.UTC(2026, 11, 29, 17),
-      shipToName: "Ada Buyer",
-      shipToLine1: "1 Example Street",
-      shipToLine2: "",
-      shipToCity: "Atlanta",
-      shipToState: "GA",
-      shipToPostal: "30303",
-      shipToCountry: "United States",
-      rush: false,
-      lines: [
-        {
-          sku: "EL-HC-CAKE",
-          title: "Happy Camper 3D Cake Topper",
-          qty: 1,
-          personalization: "Sam 5",
-          rush: false,
-          shipDaysMax: 7,
-          supplierCostUnitCents: null,
-        },
-      ],
-    },
-    deskUrl: "https://example.test/orders",
-  });
-  assert.equal(alert.subject, "New paid order XV-11");
-  assert.match(alert.text, /Order date: December 29, 2026/);
 });
 
 test("sendMail keeps a valid replyTo and drops an invalid one", async () => {
@@ -376,7 +347,9 @@ async function paidAnderson(input: {
 
 test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
   const previousKey = process.env.STRIPE_SECRET_KEY;
+  const previousAlert = process.env.ORDER_ALERT_EMAIL;
   process.env.STRIPE_SECRET_KEY = "sk_test_vendor_mail";
+  process.env.ORDER_ALERT_EMAIL = "ops@example.test";
   const { setMailDelivery, startMailCapture, stopMailCapture } = await import("./server/mail");
   const { notifyPaidOrderMail } = await import("./server/paid-order-mail");
   const { getDb } = await import("./server/db");
@@ -391,8 +364,12 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
       true,
     );
     assert.equal(
-      teakMail.some((message) => message.subject === `[TEST] New paid order ${teak.number}`),
-      true,
+      teakMail.filter((message) => message.subject === `New paid order ${teak.number}`).length,
+      1,
+    );
+    assert.equal(
+      teakMail.some((message) => message.subject.includes("[TEST] New paid order")),
+      false,
     );
     const teakSheet = teakMail.find((message) => message.subject === `[TEST] ${teamOrderSubject(teak.number, "Anderson Teak")}`);
     assert.ok(teakSheet?.text.startsWith("XVAISLE_ORDER_V1"));
@@ -440,8 +417,12 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
       false,
     );
     assert.equal(
-      cakeCapture.some((message) => message.subject === `[TEST] New paid order ${cake.order.number}`),
-      true,
+      cakeCapture.filter((message) => message.subject === `New paid order ${cake.order.number}`).length,
+      1,
+    );
+    assert.equal(
+      cakeCapture.some((message) => message.subject.includes("[TEST] New paid order")),
+      false,
     );
     stopMailCapture();
 
@@ -722,7 +703,7 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     const sheetCount = concurrentMail.filter((message) =>
       message.subject.includes(teamOrderSubject(concurrentPending.order.number, "Anderson Teak")),
     ).length;
-    assert.equal(alertCount, 1);
+    assert.equal(alertCount, 0);
     assert.equal(sheetCount, 1);
     stopMailCapture();
     setMailDelivery(async () => undefined);
@@ -1039,6 +1020,8 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     setVendorRoutesForTest(null);
     if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = previousKey;
+    if (previousAlert === undefined) delete process.env.ORDER_ALERT_EMAIL;
+    else process.env.ORDER_ALERT_EMAIL = previousAlert;
     stopMailCapture();
   }
 });

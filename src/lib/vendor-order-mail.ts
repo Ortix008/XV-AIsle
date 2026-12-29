@@ -5,7 +5,7 @@
  */
 
 import { formatISODate, isISODate, storeHolidays } from "./business-days";
-import { teamAlertSubject, teamOrderSubject, type VendorRoute } from "./vendor-routing";
+import { teamOrderSubject, type VendorRoute } from "./vendor-routing";
 
 export const UNKNOWN = "Unknown";
 export const NONE = "None";
@@ -392,20 +392,3 @@ export function parseTeamOrderSheet(text: string): ParsedVendorOrderSheet {
   };
 }
 
-export function renderTeamAlert(input: { order: VendorMailOrder; deskUrl: string }) {
-  const rush = input.order.rush || input.order.lines.some((line) => line.rush);
-  const rows = [
-    `Order number: ${present(input.order.number)}`,
-    `Order date: ${paidLabel(input.order.paidAt)}`,
-    ...input.order.lines.map(
-      (line) => `${present(line.sku)} x ${Number.isInteger(line.qty) && line.qty > 0 ? line.qty : UNKNOWN} ${present(line.title)}`,
-    ),
-    `Rush: ${rush ? "yes" : "no"}`,
-    `Orders desk: ${input.deskUrl}`,
-    "",
-  ];
-  return {
-    subject: teamAlertSubject(input.order.number),
-    text: rows.join("\n"),
-  };
-}

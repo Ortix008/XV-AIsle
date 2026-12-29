@@ -2,7 +2,6 @@ import { isUnpaidStatus } from "../order-status";
 import { isTestSkuId } from "../test-sku";
 import {
   renderAutoOrderMail,
-  renderTeamAlert,
   renderTeamOrderSheet,
   type VendorMailLine,
   type VendorMailOrder,
@@ -17,7 +16,7 @@ import {
 } from "../vendor-routing";
 import { getDb } from "./db";
 import { sendMail } from "./mail";
-import { appOrigin, stripeLiveMode, stripeTestMode } from "./stripe";
+import { stripeLiveMode, stripeTestMode } from "./stripe";
 import { getListing, getOrder } from "./store";
 
 const MAX_ATTEMPTS = 5;
@@ -393,18 +392,10 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
     if (input.paymentStatus !== "paid") return;
     if (isTestSkuId(stored.productId) || stored.status === "test") return;
     if (waiting(stored.status)) return;
-    if (!placeable(stored.status) && stored.status !== "sent_to_supplier") return;
+    if (!placeable(stored.status)) return;
     const loaded = loadOrderMail(orderId);
     if (!loaded) return;
     recoverStaleClaims(orderId, Date.now());
-    const deskUrl = `${appOrigin()}/orders`;
-    const alert = renderTeamAlert({ order: loaded.order, deskUrl });
-    await deliver(orderId, "team", "alert", {
-      to: TEAM_ORDER_INBOX,
-      subject: testSubject(alert.subject),
-      text: alert.text,
-    });
-    if (!placeable(stored.status)) return;
 
     const groups = groupsFor(loaded.lines);
     const hasUnassigned = groups.has("unassigned");
@@ -505,7 +496,6 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
 function mailComplete(orderId: string) {
   const loaded = loadOrderMail(orderId);
   if (!loaded) return true;
-  if (!alreadySent(orderId, "team", "alert")) return false;
   if (loaded.status !== "needs_placing") return true;
   const groups = groupsFor(loaded.lines);
   for (const group of groups.values()) {
