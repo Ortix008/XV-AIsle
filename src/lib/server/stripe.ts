@@ -76,6 +76,12 @@ export function stripeTestMode() {
   return Boolean(value && TEST_PREFIXES.some((prefix) => value.startsWith(prefix)));
 }
 
+/** True only when the configured Stripe secret is a live key. Missing keys are not live. */
+export function stripeLiveMode() {
+  const value = key();
+  return Boolean(value && isLiveKey(value));
+}
+
 /**
  * Which approved payment note applies. Null when the key is missing or a live
  * key is not allowed. The key itself is never returned.
