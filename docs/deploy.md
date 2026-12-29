@@ -33,6 +33,27 @@ The health check retries for about 90 seconds (2, 4, 8, 16, 30, then 30 seconds)
 
 `docker-compose.yml` keeps `build: .` for the store service. If the registry image cannot be pulled, the old path is still `docker compose build` and `docker compose up -d` on the droplet. Building there can run out of memory on the 1GB machine. Stop the store before that build if you have to use it.
 
+## Disk and old store images
+
+The host disk is small. Each deploy pulls a new store image and can leave the previous images behind. After a normal deploy has passed the health check and written state, `scripts/deploy-pull.sh` runs `scripts/prune-store-images.sh --apply`. Cleanup never changes the deploy result. A rollback, a failed deploy, and an automatic rollback do not run cleanup.
+
+The pruner is dry-run by default:
+
+```sh
+sh scripts/prune-store-images.sh
+sh scripts/prune-store-images.sh --apply
+```
+
+It keeps the live image, the immediately previous live image, and one more rollback image. It removes only unused images whose every tag is `ghcr.io/ortix008/xv-aisle-store:<40-hex sha>`, whose revision label matches that sha, and whose digest is confirmed on GHCR at run time. Images tagged `rollback-*`, `:main`, `xvaisle-*`, `xv-new-store`, `xvaisle`, untagged images, `caddy`, `alpine`, `keinos/sqlite3`, and every other name are left alone. Removal is one `docker image rm` of the validated `repo:sha` tag, without force. Volumes, backups, and the Caddy image stay.
+
+If `previous=` equals `current=`, the state file is missing, or the live or previous image cannot be identified, the pruner removes nothing.
+
+A normal deploy stops before any pull or state write when available space is under 2 GiB (2 × 1024^3 bytes). The message says to review with `sh scripts/prune-store-images.sh`, run `--apply` by hand if the list looks right, then retry the deploy. Cleanup is not run before a deploy. Rollbacks skip this guard. If available space cannot be measured, the deploy continues and logs a warning.
+
+After the health check passes, the deploy prints one line such as `disk: 69% used` or `disk: 85% used - LOW DISK (above 80%)`. The same line can be printed at any time with `sh scripts/disk-status.sh`. The line is informational. It does not change the health check, the deploy exit code, or container restart. The only health check is inside the deploy script. Nothing alerts between deploys. Disk figures are not added to any public page or HTTP response.
+
+The host deploy directory is not a git checkout. A deploy only pulls an image. Merging a change does not update host scripts. After approval, copy the updated `deploy-pull.sh` and the new scripts onto the host by hand.
+
 ## Roll back
 
 Every deploy takes a SQLite backup before it switches the store. Copy `/data/xvaisle.sqlite` out of the `xvaisle_xvaisle-data` volume to `/root/db-backup-<YYYYMMDD-HHMM>.sqlite`, then run `PRAGMA integrity_check` on that file and keep it only if the check says ok.

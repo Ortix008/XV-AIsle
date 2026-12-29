@@ -1,0 +1,28 @@
+#!/bin/sh
+# Health-check stub. Refuses the public site so tests never reach it.
+url=""
+write_code=0
+for arg in "$@"; do
+  case "$arg" in
+    http://*|https://*)
+      url=$arg
+      ;;
+    '%{http_code}')
+      write_code=1
+      ;;
+  esac
+done
+case "$url" in
+  *xvaisle.com*)
+    echo "refusing public health URL" >&2
+    exit 1
+    ;;
+esac
+code=${FAKE_HEALTH_CODE:-200}
+if [ -f "${FAKE_DOCKER_DIR:-/nonexistent}/unhealthy" ]; then
+  code=503
+fi
+if [ "$write_code" -eq 1 ]; then
+  printf '%s' "$code"
+fi
+exit 0
