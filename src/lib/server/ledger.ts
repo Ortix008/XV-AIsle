@@ -21,6 +21,7 @@ import { isUnpaidStatus } from "../order-status";
 import { changed, getDb } from "./db";
 import { recordPaidSale, voidResellerCommission } from "./money-flow";
 import { commitPaidStock } from "./inventory";
+import { notifyPaidOrderMail } from "./paid-order-mail";
 import { fulfillPaidOrder, getOrder, orderByReceiptToken, type StoreOrder } from "./store";
 import {
   createTransfer,
@@ -702,6 +703,7 @@ export async function settleCheckoutSession(session: StripeSession) {
       recordPaidSale(orderId);
     }
     const order = await fulfillPaidOrder(orderId);
+    await notifyPaidOrderMail(orderId, { paymentStatus: session.payment_status });
     return { kind: "order" as const, order };
   }
   return { error: "Checkout did not say what it was paying for." as const };

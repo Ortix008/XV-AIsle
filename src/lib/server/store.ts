@@ -1057,6 +1057,21 @@ export function createPendingOrder(input: {
         rushCents,
         id,
       );
+      db.prepare(
+        `INSERT OR REPLACE INTO order_lines (
+           order_id, position, product_id, sku, title, qty, personalization, rush, amount_cents, rush_cents
+         ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        id,
+        page.productId,
+        page.sku,
+        page.title,
+        orderQty,
+        personalization,
+        rush ? 1 : 0,
+        orderSplit.grossCents,
+        rushCents,
+      );
       db.exec("COMMIT");
     }
   } catch (error) {

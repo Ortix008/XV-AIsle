@@ -284,6 +284,7 @@ export function getDb() {
   );
   migrateSupplierReturns(next);
   migrateMoneyFlow(next);
+  migratePaidOrderMail(next);
   addColumn(next, "listings", "import_images", "TEXT");
   scrubAssembledInUsa(next);
   ensureStockSchema(next);
@@ -385,6 +386,34 @@ function migrateMoneyFlow(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS reseller_waitlist (
       email TEXT PRIMARY KEY,
       created_at INTEGER NOT NULL
+    );
+  `);
+}
+
+/** Line items and per-vendor send records for paid-order mail. */
+function migratePaidOrderMail(database: DatabaseSync) {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS order_lines (
+      order_id TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      product_id TEXT NOT NULL,
+      sku TEXT NOT NULL,
+      title TEXT NOT NULL,
+      qty INTEGER NOT NULL,
+      personalization TEXT,
+      rush INTEGER NOT NULL DEFAULT 0,
+      amount_cents INTEGER,
+      rush_cents INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (order_id, position)
+    );
+    CREATE TABLE IF NOT EXISTS order_vendor_mail (
+      order_id TEXT NOT NULL,
+      vendor_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      sent_at INTEGER,
+      decision TEXT,
+      fallback_reason TEXT,
+      PRIMARY KEY (order_id, vendor_id, kind)
     );
   `);
 }

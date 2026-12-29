@@ -5,6 +5,7 @@ type MailSocket = Socket | TLSSocket;
 
 export type MailMessage = {
   to: string;
+  cc?: string[];
   subject: string;
   text: string;
   html?: string;
@@ -148,6 +149,9 @@ async function smtpSend(message: MailMessage, from: string) {
     }
     await session.command(`MAIL FROM:<${from}>`, "250");
     await session.command(`RCPT TO:<${message.to}>`, "250");
+    for (const copy of message.cc ?? []) {
+      await session.command(`RCPT TO:<${copy}>`, "250");
+    }
     await session.command("DATA", "354");
     const boundary = "xvaisle-receipt";
     const content = message.html
@@ -165,7 +169,8 @@ async function smtpSend(message: MailMessage, from: string) {
           `--${boundary}--`,
         ]
       : ["Content-Type: text/plain; charset=utf-8", "", message.text];
-    const body = [`From: ${from}`, `To: ${message.to}`, `Subject: ${message.subject}`, ...content]
+    const copyHeader = (message.cc ?? []).length > 0 ? [`Cc: ${(message.cc ?? []).join(", ")}`] : [];
+    const body = [`From: ${from}`, `To: ${message.to}`, ...copyHeader, `Subject: ${message.subject}`, ...content]
       .map((line) => (line.startsWith(".") ? `.${line}` : line))
       .join("\r\n");
     socket.write(`${body}\r\n.\r\n`);
@@ -178,8 +183,10 @@ async function smtpSend(message: MailMessage, from: string) {
 }
 
 export async function sendMail(input: MailMessage) {
+  const copies = (input.cc ?? []).map((value) => headerValue(value)).filter((value) => isMailbox(value));
   const message: MailMessage = {
     to: headerValue(input.to),
+    ...(copies.length > 0 ? { cc: copies } : {}),
     subject: headerValue(input.subject).slice(0, 200),
     text: input.text.slice(0, 20_000),
     ...(input.html ? { html: input.html.slice(0, 80_000) } : {}),
