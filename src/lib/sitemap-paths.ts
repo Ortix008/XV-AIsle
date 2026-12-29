@@ -10,6 +10,7 @@ export const SITEMAP_PATHS = [
   "/accessibility",
   "/about",
   "/sellers",
+  "/assay",
 ];
 
 /** W3C date for every sitemap URL. One content date, not a per-request clock. */

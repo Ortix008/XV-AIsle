@@ -595,3 +595,6 @@ export function assayPath(sku: string) {
 }
 
 export const ASSAY_KEY_PATH = "/.well-known/xvaisle-assay-key.json";
+export const ASSAY_INDEX_PATH = "/assay";
+export const ASSAY_INDEX_LEAD =
+  "Each live product has a signed record of what we checked about price, maker and shipping, which anyone can verify with our public key.";

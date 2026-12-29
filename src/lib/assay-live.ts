@@ -113,6 +113,48 @@ export function assayLiveStatus(sku: string, now?: Date): AssayLiveStatus | null
   return record.ledgerStatus;
 }
 
+/** Shopper-facing label for the live assay status. */
+export function assayStatusLabel(status: AssayLiveStatus) {
+  switch (status) {
+    case "VERIFIED":
+      return "VERIFIED";
+    case "Needs review":
+      return "Needs review";
+    case "re_verifying":
+      return "Re-verifying";
+    case "paused":
+      return "Paused";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+export type AssayIndexRow = {
+  sku: string;
+  title: string;
+  status: AssayLiveStatus;
+  statusLabel: ReturnType<typeof assayStatusLabel>;
+  shopPath: string;
+  assayHref: string;
+};
+
+/** Live InStock assay rows from the same records that feed /catalog.json and /assay/<sku>.json. */
+export function assayIndexRows(now?: Date): AssayIndexRow[] {
+  return ASSAY_RECORDS.map((record) => {
+    const status = assayLiveStatus(record.sku, now) ?? record.ledgerStatus;
+    return {
+      sku: record.sku,
+      title: record.title,
+      status,
+      statusLabel: assayStatusLabel(status),
+      shopPath: `/shop/${record.sku}`,
+      assayHref: assayPath(record.sku),
+    };
+  });
+}
+
 function liveStamp(record: AssayRecord, status: AssayLiveStatus) {
   if (status === "paused") return ASSAY_PAUSED_STAMP;
   if (status === "re_verifying") return assayReverifyStamp(record.checkedAt.slice(0, 10) || ASSAY_CHECKED_ON);

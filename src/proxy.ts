@@ -59,6 +59,16 @@ export function proxy(request: NextRequest) {
   if (!postOriginAllowed(request)) {
     return withSecurity(NextResponse.json({}, { status: 403 }), request);
   }
+  if (pathname === "/assay/") {
+    const url = new URL(request.url);
+    url.pathname = "/assay";
+    return withSecurity(withReferral(NextResponse.rewrite(url), request), request);
+  }
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    const url = new URL(request.url);
+    url.pathname = pathname.replace(/\/+$/, "") || "/";
+    return withSecurity(withReferral(NextResponse.redirect(url, 308), request), request);
+  }
   const path = request.nextUrl.pathname;
   if (path === "/account" || path === "/sign-in") {
     const token = request.cookies.get(SESSION_COOKIE)?.value;

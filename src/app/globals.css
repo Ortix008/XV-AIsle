@@ -6016,3 +6016,139 @@ html.brand-font .hero-aisle h1 {
   }
 }
 
+.assay-index {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--container-xl);
+  margin-inline: auto;
+  padding: calc(var(--spacing) * 8) calc(var(--spacing) * 5) calc(var(--spacing) * 16);
+  color: var(--ap-body);
+  overflow-x: clip;
+}
+.assay-index h1 {
+  margin: 0 0 calc(var(--spacing) * 3);
+  color: var(--ap-ink);
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.assay-index-lead {
+  margin: 0 0 calc(var(--spacing) * 5);
+  color: var(--ap-ink);
+  max-width: 42rem;
+}
+.assay-index-links,
+.assay-index-row-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 3);
+}
+.assay-index-links {
+  margin: 0 0 calc(var(--spacing) * 6);
+}
+.assay-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  color: var(--ap-em);
+  text-underline-offset: 4px;
+}
+.assay-index-table-wrap {
+  width: 100%;
+  overflow-x: clip;
+}
+.assay-index-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.assay-index-table caption {
+  caption-side: top;
+  display: block;
+  width: 100%;
+  text-align: start;
+  margin-bottom: calc(var(--spacing) * 3);
+  color: var(--ap-soft);
+}
+.assay-index-table th,
+.assay-index-table td {
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  border-top: 1px solid var(--ap-line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.assay-index-table thead th {
+  color: var(--ap-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-top: 0;
+}
+.assay-index-table tbody th {
+  color: var(--ap-ink);
+  font-weight: 600;
+}
+.assay-index-sku {
+  font-variant-numeric: tabular-nums;
+  color: var(--ap-ink);
+}
+.assay-index-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--spacing) * 8);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--ap-line);
+}
+.assay-index-status[data-status="VERIFIED"] {
+  color: var(--ap-direct-ink);
+  background: var(--ap-direct-bg);
+  border-color: var(--ap-direct-line);
+}
+.assay-index-status[data-status="Needs review"],
+.assay-index-status[data-status="re_verifying"] {
+  color: var(--ap-wait-fg);
+  background: var(--ap-wait-bg);
+}
+.assay-index-status[data-status="paused"] {
+  color: var(--ap-skip-fg);
+  background: var(--ap-skip-bg);
+}
+@media (max-width: 639px) {
+  .assay-index-table,
+  .assay-index-table thead,
+  .assay-index-table tbody,
+  .assay-index-table tr,
+  .assay-index-table th,
+  .assay-index-table td {
+    display: block;
+    width: 100%;
+  }
+  .assay-index-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .assay-index-table tr {
+    padding: calc(var(--spacing) * 3) 0;
+    border-top: 1px solid var(--ap-line);
+  }
+  .assay-index-table th,
+  .assay-index-table td {
+    border-top: 0;
+    padding: calc(var(--spacing) * 1) 0;
+  }
+}
+@media (min-width: 640px) {
+  .assay-index {
+    padding: calc(var(--spacing) * 12) calc(var(--spacing) * 10) calc(var(--spacing) * 20);
+  }
+}
+
