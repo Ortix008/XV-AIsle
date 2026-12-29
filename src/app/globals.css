@@ -6019,7 +6019,7 @@ html.brand-font .hero-aisle h1 {
 .assay-index {
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--container-xl);
+  max-width: var(--container-7xl);
   margin-inline: auto;
   padding: calc(var(--spacing) * 8) calc(var(--spacing) * 5) calc(var(--spacing) * 16);
   color: var(--ap-body);
@@ -6062,12 +6062,11 @@ html.brand-font .hero-aisle h1 {
 .assay-index-table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
 }
 .assay-index-table caption {
   caption-side: top;
-  display: block;
-  width: 100%;
+  display: table-caption;
   text-align: start;
   margin-bottom: calc(var(--spacing) * 3);
   color: var(--ap-soft);
@@ -6080,6 +6079,14 @@ html.brand-font .hero-aisle h1 {
   vertical-align: top;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+.assay-index-sku-cell,
+.assay-index-links-cell,
+.assay-index-sku,
+.assay-index-row-links a {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .assay-index-table thead th {
   color: var(--ap-soft);
@@ -6144,6 +6151,10 @@ html.brand-font .hero-aisle h1 {
   .assay-index-table td {
     border-top: 0;
     padding: calc(var(--spacing) * 1) 0;
+  }
+  .assay-index-table caption {
+    display: block;
+    width: 100%;
   }
 }
 @media (min-width: 640px) {

@@ -7,12 +7,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import AssayIndexPage, { metadata } from "@/app/assay/page";
+import { agentCatalogDocument } from "./agent-catalog";
 import { assayIndexRows, assayStatusLabel } from "./assay-live";
-import { ASSAY_INDEX_LEAD, ASSAY_KEY_PATH, assaySkus } from "./assay-records";
+import { ASSAY_INDEX_LEAD, ASSAY_KEY_PATH } from "./assay-records";
 import { sitemapPagePaths } from "./sitemap-paths";
 import { proxy } from "../proxy";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-assay-index-")), "store.sqlite");
+process.env.CHECKOUT_OPEN = "1";
+process.env.STRIPE_SECRET_KEY = "sk_test_assay_index";
 
 const BANNED = ["fr", "ee"].join("");
 const EM_DASH = "\u2014";
@@ -27,14 +30,16 @@ function htmlText(value: string) {
 }
 
 describe("assay index", () => {
-  it("lists exactly the 21 live SKUs with shop and assay links", () => {
+  it("lists exactly the InStock catalog SKUs with shop and assay links", () => {
+    const inStock = agentCatalogDocument()
+      .items.filter((item) => item.availability === "InStock")
+      .map((item) => item.sku);
     const rows = assayIndexRows();
-    const skus = assaySkus();
-    assert.equal(skus.length, 21);
+    assert.equal(inStock.length, 21);
     assert.equal(rows.length, 21);
     assert.deepEqual(
       rows.map((row) => row.sku),
-      skus,
+      inStock,
     );
     const html = renderToStaticMarkup(createElement(AssayIndexPage));
     assert.equal(html.includes("<h1>Assay Mode</h1>"), true);
@@ -44,6 +49,7 @@ describe("assay index", () => {
     assert.equal(html.includes(`href="${ASSAY_KEY_PATH}"`), true);
     assert.equal(html.includes('href="/how-we-judge"'), true);
     assert.equal(html.includes("<table"), true);
+    assert.equal((html.match(/href="\/assay\/[^"]+\.json"/g) ?? []).length, inStock.length);
     for (const row of rows) {
       assert.equal(html.includes(htmlText(row.title)), true, row.sku);
       assert.equal(html.includes(row.sku), true, row.sku);

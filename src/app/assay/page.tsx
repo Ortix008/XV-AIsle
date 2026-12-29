@@ -45,7 +45,7 @@ export default function AssayIndexPage() {
               {rows.map((row) => (
                 <tr key={row.sku}>
                   <th scope="row">{row.title}</th>
-                  <td>
+                  <td className="assay-index-sku-cell">
                     <span className="assay-index-sku">{row.sku}</span>
                   </td>
                   <td>
@@ -53,7 +53,7 @@ export default function AssayIndexPage() {
                       {row.statusLabel}
                     </span>
                   </td>
-                  <td>
+                  <td className="assay-index-links-cell">
                     <span className="assay-index-row-links">
                       <Link href={row.shopPath}>Shop {row.sku}</Link>
                       <a href={row.assayHref}>Assay JSON</a>

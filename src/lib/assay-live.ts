@@ -4,6 +4,7 @@
  * the live price drifts, or a manual override pauses the SKU.
  */
 
+import { agentCatalogItems } from "./agent-catalog";
 import { pricedOwnStoreCents } from "./priced-own-store";
 import { getDb } from "./server/db";
 import {
@@ -140,9 +141,14 @@ export type AssayIndexRow = {
   assayHref: string;
 };
 
-/** Live InStock assay rows from the same records that feed /catalog.json and /assay/<sku>.json. */
+/** Live InStock assay rows from the same catalog items that feed /catalog.json. */
 export function assayIndexRows(now?: Date): AssayIndexRow[] {
-  return ASSAY_RECORDS.map((record) => {
+  const inStock = new Set(
+    agentCatalogItems()
+      .filter((item) => item.availability === "InStock")
+      .map((item) => item.sku),
+  );
+  return ASSAY_RECORDS.filter((record) => inStock.has(record.sku)).map((record) => {
     const status = assayLiveStatus(record.sku, now) ?? record.ledgerStatus;
     return {
       sku: record.sku,
