@@ -243,10 +243,11 @@ async function main() {
     }),
   );
   assert(homeEmpty.includes("Browse the aisles") && homeEmpty.includes('href="/aisles"'), "an empty shop points the hero at the aisles");
-  assert(homeEmpty.includes("Handpicked goods, with the details up front."), "the hero subhead is the approved line");
-  assert(homeEmpty.includes("Home, pets, tech, gear and celebrations"), "the hero eyebrow is the approved line");
+  assert(homeEmpty.includes("Handpicked, with the details up front."), "the hero subhead is the approved line");
+  assert(homeEmpty.includes("One aisle at a time."), "the hero eyebrow is the approved line");
   assert(!homeEmpty.includes("Each pick links to the store where you buy it."), "the hero drops the old store-link line");
   assert(!homeEmpty.includes("Home, kitchen and everyday picks"), "the hero drops the old eyebrow");
+  assert(!homeEmpty.includes("Handpicked goods, with the details up front."), "the hero drops the previous lede");
   assert(homeEmpty.includes("Step into an aisle."), "the single-aisle heading is the approved line");
   assert(!homeEmpty.includes("Four aisles") && !homeEmpty.includes("Our aisles"), "the night-aisle block stays hidden with no stalls");
   assert(!homeEmpty.includes("close look") && !homeEmpty.toLowerCase().includes("reviewed"), "the homepage makes no review claim");

@@ -1729,7 +1729,6 @@ video.auth-plate-media {
   font-weight: 700;
   letter-spacing: 0.2em;
   line-height: 1.4;
-  text-wrap: balance;
 }
 
 @media (min-width: 768px) {

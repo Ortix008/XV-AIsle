@@ -41,7 +41,7 @@ export const LLMS_AGENTS_LINE = `- [For AI shopping assistants](${AMAZON_SITE_OR
 export const AISLE_INDEX_COPY = {
   heading: "Find your aisle.",
   title: "Shop the Aisles | XV-AIsle",
-  description: "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Handpicked goods, with the details up front.",
+  description: "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Handpicked, with the details up front.",
   intro: "Every aisle holds picks we chose for real homes and everyday life. Tap an aisle to see what's inside.",
 } as const;
 

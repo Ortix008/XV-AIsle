@@ -89,7 +89,7 @@ export function JoinScreen({
                 <span className="hero-break">Goods that </span>earn their <span className="text-primary">place.</span>
               </h1>
               <p className="hero-lede mt-7 max-w-md text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Handpicked goods, with the details up front.
+                Handpicked, with the details up front.
               </p>
               <div className="hero-actions">
                 <Link href={(listings?.length ?? 0) > 0 ? "/shop" : "/aisles"} className="pill pill-primary">

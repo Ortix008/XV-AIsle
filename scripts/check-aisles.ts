@@ -224,7 +224,7 @@ for (const aisle of live) {
 }
 
 assert(live.map((aisle) => aisle.slug).join() === LIVE_SLUGS.join(), "live aisle order");
-assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Handpicked goods, with the details up front.", "index meta description");
+assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Handpicked, with the details up front.", "index meta description");
 assert(aislesMetadata.description === AISLE_INDEX_COPY.description, "the /aisles description is the approved line");
 assert(
   aislesMetadata.openGraph && "description" in aislesMetadata.openGraph && aislesMetadata.openGraph.description === AISLE_INDEX_COPY.description,

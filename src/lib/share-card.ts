@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { publicSiteUrl } from "@/lib/config/env";
 
 export const SHARE_IMAGE_ALT =
-  "XV-AIsle wordmark over a dimly lit aisle of shelves with glowing lanterns. Home, kitchen and everyday picks.";
+  "XV-AIsle wordmark over a dimly lit aisle of shelves with glowing lanterns. One aisle at a time.";
 
 export function shareCard() {
   return {
-    url: `${publicSiteUrl()}/og/og-image.png?v=2`,
+    url: `${publicSiteUrl()}/og/og-image.png?v=3`,
     width: 1200,
     height: 630,
     alt: SHARE_IMAGE_ALT,
