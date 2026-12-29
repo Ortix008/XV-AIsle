@@ -164,6 +164,21 @@ describe("signed assay endpoints", () => {
     }
   });
 
+  it("derives Anderson overlay stamps from the price_stock re-check", () => {
+    const renewedAnderson = ["LS-024", "CT-4320", "TB-020MS", "DS-3026", "TBF-5080R", "PL-001"];
+    for (const sku of HOLD_SKUS) {
+      assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Checked Dec 26 · Valid until Jan 2", sku);
+    }
+    for (const sku of renewedAnderson) {
+      assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Checked Dec 28 · Valid until Jan 4", sku);
+    }
+    for (const sku of assaySkus()) {
+      if (sku.startsWith("AD-") || sku.startsWith("EL-")) {
+        assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Needs review · US return address pending", sku);
+      }
+    }
+  });
+
   it("keeps the 19 renewed SKUs live on 2027-01-03 while holds re-verify", async () => {
     const live = await import("./assay-live");
     const onJan3 = new Date("2027-01-03T12:00:00Z");

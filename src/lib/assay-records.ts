@@ -122,7 +122,18 @@ function expiresForSku(sku: string): AssayExpiresAt {
 }
 
 const ANDERSON_OVERLAY_ORIGIN = "Anderson Teak · Ships from US warehouse (made in Indonesia)";
-const ANDERSON_STAMP = "Checked Dec 26 · Valid until Jan 2";
+const STAMP_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function stampMonthDay(iso: string) {
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  return `${STAMP_MONTHS[month - 1]} ${day}`;
+}
+
+function andersonStamp(sku: string) {
+  const stamp = assayPriceStockStamp(sku);
+  return `Checked ${stampMonthDay(stamp.checkedAt)} · Valid until ${stampMonthDay(stamp.priceStockExpiresAt)}`;
+}
 const ANDERSON_LEDGER_MAKER = "Anderson Teak (made in Indonesia)";
 const ANDERSON_LEDGER_SHIPS = "Anderson Teak's US warehouse";
 const ANDERSON_LEDGER_RETURNS =
@@ -210,7 +221,7 @@ function anderson(partial: {
       materialsLabel: "Materials & Timing",
       materialsTiming: partial.overlayMaterials,
       skipIf: partial.overlaySkip,
-      stamp: ANDERSON_STAMP,
+      stamp: andersonStamp(partial.sku),
     },
     ledger: {
       maker: ANDERSON_LEDGER_MAKER,
