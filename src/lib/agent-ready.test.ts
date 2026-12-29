@@ -150,6 +150,7 @@ describe("agent-ready catalog mismatch", () => {
       } else if (isAlpcourSku(item.sku)) {
         assert.equal(html.includes(ALPCOUR_SHIPS_FROM), true);
         assert.equal(html.includes(ALPCOUR_DELIVERY_ESTIMATE), true);
+        assert.equal(html.includes(ALPCOUR_RETURNS_FACT), true);
         assert.equal(html.includes("Anderson Teak returns"), false);
       } else {
         assert.equal(html.includes(catalogDeliveryEstimate(item)), true);

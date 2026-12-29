@@ -101,6 +101,7 @@ export function HomeBelow({
           hideWhenEmpty
           band
           photosOnly
+          homeFeatured
           showPrices={showPrices}
           initialListings={listings}
         />

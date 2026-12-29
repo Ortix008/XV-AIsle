@@ -9,9 +9,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ShopScreen } from "../app/shop/page";
 import AislePage from "../app/aisles/[slug]/page";
 import { AlpcourProduct } from "../components/alpcour-product";
+import { ShopGrid, type ShopCard } from "../components/shop-grid";
+import { VerifiedFacts } from "../components/verified-facts";
+import { homeFeaturedListings } from "./home-featured";
+import { alpcourCardTitle } from "./alpcour-ids";
 import {
   ALPCOUR_DESTINATION_ERROR,
   ALPCOUR_PHONE_ERROR,
+  ALPCOUR_RETURNS_FACT,
   ALPCOUR_RETURNS_LINE,
   ALPCOUR_SHIPPING_LINE,
   ALPCOUR_SKUS,
@@ -69,6 +74,10 @@ describe("Alpcour catalog", () => {
     }
     assert.equal(alpcourBySku("APC-FSSABK")?.shortTitle, "Folding Stadium Seat, Black");
     assert.equal(alpcourBySku("APC-RSSBK")?.shortTitle, "Reclining Stadium Seat, Black");
+    assert.equal(
+      ALPCOUR_RETURNS_FACT,
+      "14 days from delivery. Contact us first to start a return. Unless it arrived damaged, defective or wrong, it must be unused and in its original packaging. You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. For a damaged or defective item, email us a photo within 7 days of delivery.",
+    );
   });
 
   it("ships two unchanged 1000x1000 webp files", () => {
@@ -129,11 +138,80 @@ describe("Alpcour shop surfaces", () => {
       assert.equal(html.includes(ALPCOUR_RETURNS_LINE), true);
       assert.equal(html.includes("Add to cart"), true);
       assert.equal(html.includes('width="1000"'), true);
+      const facts = renderToStaticMarkup(createElement(VerifiedFacts, { sku: sku.sku }));
+      assert.equal(facts.includes(ALPCOUR_RETURNS_FACT), true);
     } finally {
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("SHOW_PRICES", previousPrices);
       restore("STRIPE_SECRET_KEY", previousKey);
     }
+  });
+
+  it("shows approved short titles on ShopGrid cards and keeps the stored listing title", async () => {
+    const { publicGridListings } = await import("./server/shop-catalog");
+    const listings = publicGridListings() as ShopCard[];
+    const folding = listings.find((item) => item.productId === "APC-FSSABK");
+    assert.ok(folding);
+    assert.equal(folding.title, "Alpcour Folding Stadium Seat with Armrests (Black)");
+    assert.equal(alpcourCardTitle(folding.productId, folding.title), "Folding Stadium Seat, Black");
+    const html = renderToStaticMarkup(
+      createElement(ShopGrid, {
+        kicker: "Featured",
+        title: "In the store",
+        lede: "Sold by XV-AIsle. Shipping is included in the price.",
+        query: "",
+        empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
+        limit: 4,
+        homeFeatured: true,
+        showPrices: true,
+        initialListings: listings,
+      }),
+    );
+    assert.equal(html.includes("Folding Stadium Seat, Black"), true);
+    assert.equal(html.includes("Alpcour Folding Stadium Seat with Armrests (Black)"), false);
+    const shop = renderToStaticMarkup(
+      createElement(ShopGrid, {
+        kicker: "Aisle",
+        title: "Home and gifts",
+        lede: "Sold by XV-AIsle. Shipping is included in the price.",
+        query: "?aisle=home-and-gifts",
+        empty: "This aisle is quiet for now.",
+        catalog: true,
+        showPrices: true,
+        initialListings: listings.filter((item) => item.productId.startsWith("APC-")),
+      }),
+    );
+    assert.equal(shop.includes("Folding Stadium Seat, Black"), true);
+    assert.equal(shop.includes("Reclining Stadium Seat, Black"), true);
+  });
+
+  it("features APC-FSSABK, two teak pieces, and one American Dog, with fallback", async () => {
+    const { publicGridListings } = await import("./server/shop-catalog");
+    const listings = publicGridListings() as ShopCard[];
+    assert.deepEqual(
+      homeFeaturedListings(listings).map((item) => item.productId),
+      ["APC-FSSABK", "TVL-059", "DS-3026", "AD-CP36"],
+    );
+    const withoutFolding = listings.filter((item) => item.productId !== "APC-FSSABK");
+    assert.deepEqual(
+      homeFeaturedListings(withoutFolding).map((item) => item.productId),
+      ["TVL-059", "DS-3026", "AD-CP36", "APC-RSSBK"],
+    );
+    const html = renderToStaticMarkup(
+      createElement(ShopGrid, {
+        kicker: "Featured",
+        title: "In the store",
+        lede: "Sold by XV-AIsle. Shipping is included in the price.",
+        query: "",
+        empty: "Nothing's on the shelves yet. We're picking the first pieces now.",
+        limit: 4,
+        homeFeatured: true,
+        showPrices: true,
+        initialListings: listings,
+      }),
+    );
+    const ids = [...html.matchAll(/href="\/shop\/([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual([...new Set(ids)].slice(0, 4), ["APC-FSSABK", "TVL-059", "DS-3026", "AD-CP36"]);
   });
 });
 

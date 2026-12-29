@@ -12,6 +12,7 @@ import { money } from "./money";
 import { SHOP_CARD_STATUS, showShopPrices } from "./shop-prices";
 import { pricedOwnStoreCents } from "./priced-own-store";
 import { pricedTeakCents } from "./sku-price";
+import { homeFeaturedListings } from "./home-featured";
 
 function cardHtml(html: string, productId: string) {
   const href = `href="/shop/${productId}"`;
@@ -50,12 +51,13 @@ describe("homepage featured prices", () => {
           hideWhenEmpty: true,
           band: true,
           photosOnly: true,
+          homeFeatured: true,
           showPrices: showShopPrices(),
           initialListings: listings,
         }),
       );
 
-      const featured = listings.slice(0, 4);
+      const featured = homeFeaturedListings(listings);
       assert.equal(featured.length, 4);
       for (const listing of featured) {
         const card = cardHtml(html, listing.productId);

@@ -23,7 +23,7 @@ export const ALPCOUR_RETURNS_LINE =
   "You can return it within 14 days of delivery. Contact us first to start a return. Unless it arrived damaged, defective or wrong, it must be unused and in its original packaging. You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. For a damaged or defective item, email us a photo within 7 days of delivery.";
 
 export const ALPCOUR_RETURNS_FACT =
-  "14 days from delivery. Contact us first to start a return. Unless it arrived damaged, defective or wrong, it must be unused and in its original packaging.";
+  "14 days from delivery. Contact us first to start a return. Unless it arrived damaged, defective or wrong, it must be unused and in its original packaging. You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. For a damaged or defective item, email us a photo within 7 days of delivery.";
 
 export const ALPCOUR_SOLD_BY = "XV-AIsle";
 export const ALPCOUR_SELLER_LINE = "Sold by XV-AIsle";
