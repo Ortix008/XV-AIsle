@@ -285,6 +285,8 @@ export function getDb() {
   migrateSupplierReturns(next);
   migrateMoneyFlow(next);
   migratePaidOrderMail(next);
+  migrateVendorOrderLinks(next);
+  migrateShopperMailRetry(next);
   addColumn(next, "listings", "import_images", "TEXT");
   scrubAssembledInUsa(next);
   ensureStockSchema(next);
@@ -424,6 +426,50 @@ function migratePaidOrderMail(database: DatabaseSync) {
   `);
   addColumn(database, "order_vendor_mail", "claimed_at", "INTEGER");
   addColumn(database, "order_vendor_mail", "uncertain", "INTEGER NOT NULL DEFAULT 0");
+}
+
+/** Hashed maker and team order links, plus per-vendor confirmation times. */
+function migrateVendorOrderLinks(database: DatabaseSync) {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS order_vendor_links (
+      token_hash TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      vendor_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      revoked_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS order_vendor_links_order ON order_vendor_links (order_id, vendor_id);
+    CREATE TABLE IF NOT EXISTS order_vendor_confirm (
+      order_id TEXT NOT NULL,
+      vendor_id TEXT NOT NULL,
+      confirmed_at INTEGER NOT NULL,
+      PRIMARY KEY (order_id, vendor_id)
+    );
+  `);
+}
+
+/** Extra shopper link hashes so a retry does not break a link that may already have been delivered. */
+function migrateShopperMailRetry(database: DatabaseSync) {
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS order_shopper_links (
+      token_hash TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS order_shopper_links_order ON order_shopper_links (order_id, kind);
+    CREATE TABLE IF NOT EXISTS order_mail_retry (
+      order_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      enrolled_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      claimed_at INTEGER,
+      sent_at INTEGER,
+      skip_reason TEXT,
+      PRIMARY KEY (order_id, kind)
+    );
+  `);
 }
 
 function addColumn(database: DatabaseSync, table: string, column: string, definition: string) {

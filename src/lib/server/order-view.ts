@@ -1,5 +1,6 @@
 import { andersonBySku } from "../anderson-teak";
 import { isBlockedTestOrder, placingIsOverdue, trackingIsStale } from "../order-flags";
+import { orderHasVendorConfirm } from "./vendor-order-link";
 import { publicShopListing, type StoreListing, type StoreOrder } from "./store";
 
 function omitKeys<T extends object, K extends keyof T>(value: T, keys: readonly K[]): Omit<T, K> {
@@ -70,7 +71,7 @@ export function presentOrder(
     supplierOrderUrl: blocked ? null : (listing?.supplierOrderUrl ?? null),
     supplierEmail: blocked ? null : (listing?.supplierEmail ?? null),
     route: blocked ? null : (listing?.route ?? "manual"),
-    placingOverdue: placingIsOverdue(order, now),
+    placingOverdue: placingIsOverdue({ ...order, makerConfirmed: orderHasVendorConfirm(order.id) }, now),
     delayFlagged: Boolean(order.delayFlaggedAt) && !order.shippedAt && !order.deliveredAt && order.status !== "refunded",
     delayExpectedOn: order.delayExpectedOn,
     delayNoticeSentAt: order.delayNoticeSentAt,

@@ -8,6 +8,7 @@ import { voidResellerCommission } from "./money-flow";
 import { sendDelayNoticeMail, sendOpsAlert, sendUnshippedDelayMail } from "./order-mail";
 import { createRefund } from "./stripe";
 import { getListing, getOrder, issueOrderToken, orderByDelayToken } from "./store";
+import { orderHasVendorConfirm } from "./vendor-order-link";
 
 export async function remindUnplacedOrders(now = Date.now()) {
   const cutoff = now - PLACE_REMIND_MS;
@@ -22,6 +23,7 @@ export async function remindUnplacedOrders(now = Date.now()) {
     .all(cutoff) as { id: string; number: string }[];
   for (const row of rows) {
     if (isBlockedTestOrder(row.number)) continue;
+    if (orderHasVendorConfirm(row.id)) continue;
     const claimed = changed(
       getDb()
         .prepare(
@@ -35,6 +37,7 @@ export async function remindUnplacedOrders(now = Date.now()) {
     const listing = getListing(order.productId);
     await sendOpsAlert({
       kind: "reminder",
+      orderId: order.id,
       number: order.number,
       title: order.title ?? "Listing",
       sku: order.sku ?? order.productId,

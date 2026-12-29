@@ -18,6 +18,7 @@ import { getDb } from "./db";
 import { mailDeliveryUncertain, sendMail } from "./mail";
 import { stripeLiveMode, stripeTestMode } from "./stripe";
 import { getListing, getOrder } from "./store";
+import { vendorOrderLinkForMail } from "./vendor-order-link";
 
 const MAX_ATTEMPTS = 5;
 const STALE_CLAIM_MS = 15 * 60 * 1000;
@@ -445,7 +446,13 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
           decision = readDecision(orderId, group.vendor.id);
         }
         if (decision?.decision === "auto") {
-          const mail = renderAutoOrderMail({ vendor: group.vendor, order: slice });
+          const mail = renderAutoOrderMail({
+            vendor: group.vendor,
+            order: slice,
+            orderLink: alreadySent(orderId, group.vendor.id, "auto")
+              ? null
+              : vendorOrderLinkForMail(orderId, group.vendor.id),
+          });
           const outbound = stripeTestMode()
             ? {
                 to: TEAM_ORDER_INBOX,
@@ -498,6 +505,9 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
               vendor: group.vendor,
               order: slice,
               fallbackReason: "supplier_send_uncertain",
+              orderLink: alreadySent(orderId, group.vendor.id, "team")
+                ? null
+                : vendorOrderLinkForMail(orderId, group.vendor.id),
             });
             await deliver(orderId, group.vendor.id, "team", {
               to: TEAM_ORDER_INBOX,
@@ -511,6 +521,9 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
           vendor: group.vendor,
           order: slice,
           fallbackReason: decision?.fallback_reason,
+          orderLink: alreadySent(orderId, group.vendor.id, "team")
+            ? null
+            : vendorOrderLinkForMail(orderId, group.vendor.id),
         });
         await deliver(orderId, group.vendor.id, "team", {
           to: TEAM_ORDER_INBOX,

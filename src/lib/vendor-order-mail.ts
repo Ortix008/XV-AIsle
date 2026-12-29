@@ -6,9 +6,9 @@
 
 import {
   addBusinessDaysSkipping,
-  businessDayStamp,
   formatISODate,
   isISODate,
+  newYorkStamp,
   shipDeadline,
   storeHolidays,
 } from "./business-days";
@@ -67,37 +67,13 @@ export type ParsedVendorOrderSheet = {
   sentTo: string;
 };
 
-const WEEKEND = new Set([0, 6]);
-const NY = "America/New_York";
-
-/** America/New_York calendar date for these order emails. Does not change UTC helpers used elsewhere. */
-export function newYorkStamp(ms: number) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: NY,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(ms));
-  const year = parts.find((part) => part.type === "year")?.value ?? "";
-  const month = parts.find((part) => part.type === "month")?.value ?? "";
-  const day = parts.find((part) => part.type === "day")?.value ?? "";
-  return `${year}-${month}-${day}`;
-}
+export { newYorkStamp };
 
 function addNyBusinessDays(stamp: string, days: number, holidays: ReadonlySet<string>) {
   if (!isISODate(stamp)) return UNKNOWN;
   const [year, month, day] = stamp.split("-").map(Number);
-  const cursor = new Date(Date.UTC(year, month - 1, day));
-  let left = days;
-  if (!Number.isInteger(left) || left < 1) left = 1;
-  while (left > 0) {
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-    const next = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, "0")}-${String(cursor.getUTCDate()).padStart(2, "0")}`;
-    if (WEEKEND.has(cursor.getUTCDay())) continue;
-    if (holidays.has(next)) continue;
-    left -= 1;
-  }
-  return `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, "0")}-${String(cursor.getUTCDate()).padStart(2, "0")}`;
+  const fromMs = Date.UTC(year, month - 1, day, 16, 0, 0);
+  return newYorkStamp(addBusinessDaysSkipping(fromMs, days, holidays));
 }
 
 function present(value: string | null | undefined) {
@@ -176,8 +152,8 @@ export function makerShipByStamp(
 ) {
   if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
   const ny = shipByStamp(paidAt, 7, holidays);
-  const listing = businessDayStamp(shipDeadline(paidAt, shipDaysMax));
-  const shopper = businessDayStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
+  const listing = newYorkStamp(shipDeadline(paidAt, shipDaysMax));
+  const shopper = newYorkStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
   return earlierStamp(earlierStamp(ny, listing), shopper);
 }
 
@@ -247,10 +223,20 @@ function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: str
   return lines.join("\n");
 }
 
+function makerLinkSentence(shipBy: string) {
+  return `Please use this link to confirm you received this order and that you can make it by ${shipBy}. When it ships, use the same link to add the carrier and tracking number so we can email the shopper.`;
+}
+
+function makerLinkHtml(href: string) {
+  const safe = escapeHtml(href);
+  return `<p><a href="${safe}" style="display:inline-block;padding:12px 18px;background-color:#3ddc84;color:#04140a;text-decoration:none;border-radius:999px;font-weight:700;">Open order link</a></p><p><a href="${safe}">${safe}</a></p>`;
+}
+
 export function renderAutoOrderMail(input: {
   vendor: VendorRoute;
   order: VendorMailOrder;
   holidays?: ReadonlySet<string>;
+  orderLink?: string | null;
 }) {
   const holidays = input.holidays ?? storeHolidays();
   const shipBy = makerShipByLabel(input.order.paidAt, input.order.lines, holidays);
@@ -260,6 +246,8 @@ export function renderAutoOrderMail(input: {
     input.vendor.greeting === "elaverix"
       ? "We have a new paid order for Elaverix Party Studio on XV-AIsle. Here are the details:"
       : `We have a new paid order for ${input.vendor.name} on XV-AIsle. Here are the details:`;
+  const link = input.orderLink?.trim() ?? "";
+  const ask = makerLinkSentence(shipBy);
   const text = [
     hello,
     "",
@@ -267,16 +255,17 @@ export function renderAutoOrderMail(input: {
     "",
     blocks.join("\n\n"),
     "",
-    `Could you reply to confirm you received this order and that you can make it by ${shipBy}? When it ships, please reply with the carrier and tracking number so we can email the shopper.`,
+    ask,
+    ...(link ? ["", link] : []),
     "",
     "Thank you so much,",
     "XV-AIsle",
     "",
   ].join("\n");
   const htmlBlocks = blocks.map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
-  const html = `<p>${escapeHtml(hello)}</p><p>${escapeHtml(intro)}</p>${htmlBlocks}<p>${escapeHtml(
-    `Could you reply to confirm you received this order and that you can make it by ${shipBy}? When it ships, please reply with the carrier and tracking number so we can email the shopper.`,
-  )}</p><p>Thank you so much,<br>XV-AIsle</p>`;
+  const html = `<p>${escapeHtml(hello)}</p><p>${escapeHtml(intro)}</p>${htmlBlocks}<p>${escapeHtml(ask)}</p>${
+    link ? makerLinkHtml(link) : ""
+  }<p>Thank you so much,<br>XV-AIsle</p>`;
   return {
     to: input.vendor.to,
     cc: [...input.vendor.cc],
@@ -316,6 +305,7 @@ export function renderTeamOrderSheet(input: {
   sentTo?: string | null;
   renderBody?: VendorOrderBodyRenderer;
   audience?: "team" | "supplier";
+  orderLink?: string | null;
 }) {
   const holidays = input.holidays ?? storeHolidays();
   const windows = input.order.lines
@@ -363,6 +353,8 @@ export function renderTeamOrderSheet(input: {
   rows.push("END");
   if (!supplier) {
     rows.push("Place this order with the supplier using the order method above.");
+    const link = input.orderLink?.trim() ?? "";
+    if (link) rows.push(`Order link: ${link}`);
   }
   rows.push("");
   const text = supplier && input.renderBody ? input.renderBody(input) : rows.join("\n");

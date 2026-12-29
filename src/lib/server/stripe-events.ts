@@ -195,6 +195,7 @@ async function dispatch(type: HandledEvent, event: Record<string, unknown>) {
         if (order) {
           await sendOpsAlert({
             kind: "amount-mismatch",
+            orderId: order.id,
             number: order.number,
             title: order.title ?? "Order",
             sku: order.sku ?? order.productId,

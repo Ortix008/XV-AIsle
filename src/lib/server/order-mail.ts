@@ -469,18 +469,24 @@ export async function sendCustomerReceipt(input: {
   token: string;
   productId?: string | null;
   returnAddress?: string | null;
+  orderId?: string;
 }) {
   const link = receiptUrl(input.token);
   const shareUrl = input.productId
     ? buyerShareHref({ title: input.title, productUrl: `${publicSiteUrl()}/shop/${input.productId}` })
     : null;
   const facts: ReceiptFacts = { ...input, receiptUrl: link, shareUrl };
-  return deliver({
+  const result = await deliver({
     to: input.to,
     subject: `Thanks! We've got your XV-AIsle order (${input.number})`,
     text: receiptText(facts),
     html: receiptHtml(facts),
   });
+  if (!result.sent && input.orderId) {
+    const { enrollShopperMailRetry } = await import("./order-mail-retry");
+    enrollShopperMailRetry(input.orderId, "receipt", input.to);
+  }
+  return result;
 }
 
 export async function sendShippedMail(input: {
@@ -490,12 +496,18 @@ export async function sendShippedMail(input: {
   carrier: string;
   tracking: string;
   token: string;
+  orderId?: string;
 }) {
-  return deliver({
+  const result = await deliver({
     to: input.to,
     subject: `Good news, your order ${input.number} is on its way!`,
     text: shippedText({ ...input, receiptUrl: receiptUrl(input.token) }),
   });
+  if (!result.sent && input.orderId) {
+    const { enrollShopperMailRetry } = await import("./order-mail-retry");
+    enrollShopperMailRetry(input.orderId, "shipped", input.to);
+  }
+  return result;
 }
 
 export async function sendOpsAlert(input: {
@@ -510,6 +522,7 @@ export async function sendOpsAlert(input: {
   alreadyPaid?: boolean;
   personalization?: string | null;
   rush?: boolean | null;
+  orderId?: string;
 }) {
   const subject =
     input.kind === "reminder"
@@ -519,11 +532,16 @@ export async function sendOpsAlert(input: {
         : input.kind === "amount-mismatch"
           ? `Paid amount does not match order ${input.number}`
           : `New paid order ${input.number}`;
-  return deliver({
+  const result = await deliver({
     to: opsAddress(),
     subject,
     text: opsAlertText(input),
   });
+  if (!result.sent && input.orderId) {
+    const { enrollShopperMailRetry } = await import("./order-mail-retry");
+    enrollShopperMailRetry(input.orderId, `ops:${input.kind}`, opsAddress());
+  }
+  return result;
 }
 
 export async function sendBrandOrder(input: {

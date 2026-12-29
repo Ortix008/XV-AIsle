@@ -1251,10 +1251,25 @@ const LINK_COLUMNS = {
   delay_refund_token_hash: "delay_refund_token_hash",
 } as const;
 
+function rememberShopperLink(orderId: string, hash: string, kind: string) {
+  if (!hash) return;
+  getDb()
+    .prepare(
+      "INSERT OR IGNORE INTO order_shopper_links (token_hash, order_id, kind, created_at) VALUES (?, ?, ?, ?)",
+    )
+    .run(hash, orderId, kind, Date.now());
+}
+
 export function issueOrderToken(orderId: string, column: keyof typeof LINK_COLUMNS) {
   const token = randomBytes(32).toString("hex");
   const name = LINK_COLUMNS[column];
-  getDb().prepare(`UPDATE orders SET ${name} = ? WHERE id = ?`).run(receiptHash(token), orderId);
+  const previous = getDb().prepare(`SELECT ${name} AS hash FROM orders WHERE id = ?`).get(orderId) as
+    | { hash: string | null }
+    | undefined;
+  if (previous?.hash) rememberShopperLink(orderId, previous.hash, column);
+  const hash = receiptHash(token);
+  getDb().prepare(`UPDATE orders SET ${name} = ? WHERE id = ?`).run(hash, orderId);
+  rememberShopperLink(orderId, hash, column);
   return token;
 }
 
@@ -1266,7 +1281,11 @@ export function orderByReceiptToken(token: string) {
       "SELECT id FROM orders WHERE receipt_token_hash = ? OR customer_link_hash = ? OR ship_link_hash = ?",
     )
     .get(hash, hash, hash) as { id: string } | undefined;
-  return row ? getOrder(row.id) : null;
+  if (row) return getOrder(row.id);
+  const extra = getDb()
+    .prepare("SELECT order_id FROM order_shopper_links WHERE token_hash = ?")
+    .get(hash) as { order_id: string } | undefined;
+  return extra ? getOrder(extra.order_id) : null;
 }
 
 export function orderByDelayToken(token: string) {
@@ -1319,8 +1338,72 @@ export function markShipped(
       carrier: carrierName,
       tracking: trackingNumber,
       token,
+      orderId,
     });
   }
+  return { order: getOrder(orderId)! };
+}
+
+/** First tracking save from a vendor order link. Later saves are refused so the shopper is emailed once. */
+export async function markShippedFromVendorLink(orderId: string, carrier: string, tracking: string) {
+  const carrierName = carrier.trim();
+  const trackingNumber = tracking.trim();
+  if (carrierName.length < 2 || carrierName.length > 40) return { error: "Name the carrier." as const };
+  if (!/^[A-Za-z0-9-]{4,40}$/.test(trackingNumber)) {
+    return { error: "Add a tracking number made of letters, numbers, and dashes." as const };
+  }
+  const order = getOrder(orderId);
+  if (!order) return { error: "That order is not on file." as const };
+  if (isUnpaidStatus(order.status) || order.paidAt == null) return { error: "This order is not paid." as const };
+  if (isBlockedTestOrder(order.number) || order.status === "test") {
+    return { error: "This test order must not be placed with a supplier." as const };
+  }
+  if (order.status === "refunded" || order.refundedAt) return { error: "This order is refunded." as const };
+  if (order.status === "cancelled" || order.status === "canceled") return { error: "This order is cancelled." as const };
+  if (order.deliveredAt || order.status === "delivered") return { error: "This order is already delivered." as const };
+  if (order.shippedAt || order.status === "shipped" || order.trackingNumber) {
+    return { error: "Tracking is already saved. Reply to the email for corrections." as const };
+  }
+  const now = Date.now();
+  const db = getDb();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const updated = changed(
+      db
+        .prepare(
+          `UPDATE orders
+           SET carrier = ?,
+               tracking_number = ?,
+               shipped_at = ?,
+               tracking_updated_at = ?,
+               status = 'shipped'
+           WHERE id = ?
+             AND shipped_at IS NULL
+             AND tracking_number IS NULL
+             AND delivered_at IS NULL
+             AND paid_at IS NOT NULL
+             AND status NOT IN ('pending', 'expired', 'test', 'refunded', 'cancelled', 'canceled', 'shipped', 'delivered')`,
+        )
+        .run(carrierName, trackingNumber, now, now, orderId),
+    );
+    db.exec("COMMIT");
+    if (updated !== 1) {
+      return { error: "Tracking is already saved. Reply to the email for corrections." as const };
+    }
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  const token = issueOrderToken(orderId, "ship_link_hash");
+  await sendShippedMail({
+    to: order.email,
+    number: order.number,
+    title: order.title ?? "Order",
+    carrier: carrierName,
+    tracking: trackingNumber,
+    token,
+    orderId,
+  });
   return { order: getOrder(orderId)! };
 }
 
@@ -1389,7 +1472,7 @@ async function finishManual(order: StoreOrder, listing: StoreListing | null) {
       )
       .run("Paid. We're placing this with the supplier.", order.id),
   );
-  await sendOpsAlert({ kind: "new", ...paidNotice(order, listing) });
+    await sendOpsAlert({ kind: "new", orderId: order.id, ...paidNotice(order, listing) });
 }
 
 async function finishEmail(order: StoreOrder, listing: StoreListing | null) {
@@ -1422,7 +1505,7 @@ async function finishEmail(order: StoreOrder, listing: StoreListing | null) {
     personalization: isElaverixSku(order.productId) ? order.personalization : null,
     rush: isElaverixSku(order.productId) ? order.rush : null,
   });
-  await sendOpsAlert({ kind: "email-copy", ...paidNotice(order, listing) });
+  await sendOpsAlert({ kind: "email-copy", orderId: order.id, ...paidNotice(order, listing) });
 }
 
 async function finishApi(order: StoreOrder, listing: StoreListing | null) {
@@ -1500,6 +1583,7 @@ export async function fulfillPaidOrder(orderId: string) {
   if (current && !isBlockedTestOrder(current.number) && current.status !== "test") {
     const token = issueOrderToken(orderId, "customer_link_hash");
     await sendCustomerReceipt({
+      orderId: current.id,
       to: current.email,
       number: current.number,
       title: current.title ?? listing?.title ?? "Order",
