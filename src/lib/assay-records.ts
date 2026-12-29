@@ -172,7 +172,7 @@ const EL_STAMP = "Needs review · US return address pending";
 const EL_LEDGER_MAKER = "Elaverix Party Studio (handmade to order)";
 const EL_LEDGER_SHIPS = "Elaverix Party Studio (US studio)";
 const EL_LEDGER_TIMING =
-  "Made to order in 5 to 7 business days (optional +$25.99 rush in low season); carrier transit days: Unknown. Shipping is included in the price.";
+  "Made to order in 5 to 7 business days; carrier transit days: Unknown. Shipping is included in the price.";
 const EL_LEDGER_RETURNS =
   "Damaged or wrong items only, reported within 24 hours of delivery confirmation (overrides our 14-day return window). US return address: Unknown.";
 const EL_LEDGER_VERIFIED =
@@ -548,7 +548,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     ledgerBuilt:
       'Layered cardstock, paper, loose sequins, sealed acetate window, and a food-safe clear stake (about 8" x 8", fully assembled)',
     ledgerSkip:
-      "You need a returnable item for change of mind or last-minute delivery without rush processing. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
+      "You need a returnable item for change of mind or last-minute delivery. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
   }),
   elaverix({
     sku: "EL-HC-CUP",
@@ -603,7 +603,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     ledgerBuilt:
       'Cardstock, textured cardstock, glitter cardstock, printed paper, and a food-safe clear stake (about 6.5" x 6.5", fully assembled, including stems and leaves)',
     ledgerSkip:
-      "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery without rush processing.",
+      "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery.",
   }),
   elaverix({
     sku: "EL-LD-GIRL",
@@ -616,7 +616,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     ledgerBuilt:
       'Layered cardstock, sequins, rhinestones, sealed acetate window, and a food-safe clear stake (about 7" x 7.5", fully assembled)',
     ledgerSkip:
-      "You need a returnable item for change of mind or last-minute delivery without rush processing. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
+      "You need a returnable item for change of mind or last-minute delivery. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
   }),
   elaverix({
     sku: "EL-LD-BOY",
@@ -629,7 +629,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     ledgerBuilt:
       'Layered cardstock, sequins, sealed acetate window, and a food-safe clear stake (about 7" x 7.5", fully assembled)',
     ledgerSkip:
-      "You need a returnable item for change of mind or last-minute delivery without rush processing. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
+      "You need a returnable item for change of mind or last-minute delivery. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
   }),
 ];
 

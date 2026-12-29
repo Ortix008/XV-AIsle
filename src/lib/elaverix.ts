@@ -70,6 +70,29 @@ export type ElaverixSku = {
 const LEAD_SPEC =
   "Lead time & rush: Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
 
+const LEAD_SPEC_NO_RUSH = "Lead time: Made to order in 5 to 7 business days.";
+
+const PUMPKIN_CARE_SPEC =
+  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+
+const PUMPKIN_CARE_SPEC_NO_RUSH =
+  "Care & lead time: Keep dry and away from direct moisture. Made to order in 5 to 7 business days.";
+
+/** Shopper-facing lead line. Rush-off copy reuses the existing delivery estimate. */
+export function elaverixLeadLine(rushOn: boolean) {
+  return rushOn ? ELAVERIX_LEAD_RUSH_LINE : ELAVERIX_DELIVERY_ESTIMATE;
+}
+
+/** Map stored spec lines for display. Catalog specs stay unchanged. */
+export function elaverixSpecsForDisplay(specs: readonly string[], rushOn: boolean) {
+  if (rushOn) return specs;
+  return specs.map((line) => {
+    if (line === LEAD_SPEC) return LEAD_SPEC_NO_RUSH;
+    if (line === PUMPKIN_CARE_SPEC) return PUMPKIN_CARE_SPEC_NO_RUSH;
+    return line;
+  });
+}
+
 export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
   {
     sku: "EL-HC-CAKE",
@@ -197,7 +220,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       'Size: About 6.5" x 6.5", fully assembled (including stems and leaves), with about eight stacked layers.',
       'Personalization: Age only, in gold glitter; "OUR LITTLE / Pumpkin" wording as shown.',
       "Materials: Cardstock, textured cardstock, glitter cardstock, printed paper, and a food-safe clear stake with back stick holder.",
-      "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional $25.99 rush available during low season.",
+      PUMPKIN_CARE_SPEC,
       "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative piece, not a toy; keep away from babies and toddlers.",
     ],
     personalization: "age",
