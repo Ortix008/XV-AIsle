@@ -13,13 +13,14 @@ import { elaverixRushEnabled } from "@/lib/server/elaverix-shelf";
 import {
   ELAVERIX_CHECKOUT_CLOSED_LINE,
   ELAVERIX_DELIVERY_ESTIMATE,
-  ELAVERIX_LEAD_RUSH_LINE,
   ELAVERIX_MAKER_LINE,
   ELAVERIX_PERSONALIZATION_PLACEHOLDER,
   ELAVERIX_PERSONALIZATION_REMINDER,
   ELAVERIX_RETURNS_LINE,
   ELAVERIX_RUSH_LABEL,
   ELAVERIX_SELLER_LINE,
+  elaverixLeadLine,
+  elaverixSpecsForDisplay,
   formatElaverixPrice,
   type ElaverixSku,
 } from "@/lib/elaverix";
@@ -48,6 +49,8 @@ export function ElaverixProduct({
   const item = catalogItemBySku(sku.sku);
   const jsonLd = JSON.stringify(item ? catalogProductGraph(item, pricesOn) : {}).replace(/</g, "\\u003c");
   const rushOn = sku.rushEligible && elaverixRushEnabled(getDb());
+  const specs = elaverixSpecsForDisplay(sku.specs, rushOn);
+  const leadLine = elaverixLeadLine(rushOn);
   return (
     <div className="teak-aisle-product">
       <article className="ap-product-page sku-buy-block">
@@ -86,11 +89,11 @@ export function ElaverixProduct({
           <MakersLedger sku={sku.sku} />
           <p className="ap-facts">{sku.description}</p>
           <ul className="ap-benefit-rows">
-            {sku.specs.map((line) => (
+            {specs.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="ap-facts">{ELAVERIX_LEAD_RUSH_LINE}</p>
+          <p className="ap-facts">{leadLine}</p>
           <p className="ap-facts">{ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())}</p>
         </div>
       </article>

@@ -24,15 +24,18 @@ import {
   ELAVERIX_RETURNS_LINE,
   ELAVERIX_RUSH_CENTS,
   ELAVERIX_RUSH_LABEL,
+  ELAVERIX_RUSH_SETTING,
   ELAVERIX_SHIPPING_LINE,
   ELAVERIX_SKUS,
   elaverixBySku,
   elaverixCents,
+  elaverixLeadLine,
   elaverixNeedsPersonalization,
   elaverixPersonalizationIssue,
   elaverixProductPath,
   elaverixPublicBlob,
   elaverixRushEligible,
+  elaverixSpecsForDisplay,
   normalizeElaverixPersonalization,
   visibleElaverixSkus,
 } from "./elaverix";
@@ -45,6 +48,19 @@ process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-elaverix-")
 const BANNED = ["fr", "ee"].join("");
 const EM_DASH = "\u2014";
 const EN_DASH = "\u2013";
+const LEAD_SPEC =
+  "Lead time & rush: Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+const LEAD_SPEC_NO_RUSH = "Lead time: Made to order in 5 to 7 business days.";
+const PUMPKIN_CARE_SPEC =
+  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+const PUMPKIN_CARE_SPEC_NO_RUSH =
+  "Care & lead time: Keep dry and away from direct moisture. Made to order in 5 to 7 business days.";
+const ASSAY_TIMING =
+  "Made to order in 5 to 7 business days; carrier transit days: Unknown. Shipping is included in the price.";
+const ASSAY_SKIP_CAKE =
+  "You need a returnable item for change of mind or last-minute delivery. Personalized to order, decorative only, and non-returnable unless damaged or wrong.";
+const ASSAY_SKIP_PUMPKIN =
+  "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery.";
 
 const EXPECTED = [
   ["EL-HC-CAKE", 3499, "One Happy Camper Personalized 3D Shaker Cake Topper", "Happy Camper 3D Cake Topper", "name_age"],
@@ -66,7 +82,8 @@ function restore(name: string, previous: string | undefined) {
 }
 
 function htmlHas(html: string, text: string) {
-  return html.includes(text) || html.includes(text.replaceAll('"', "&quot;"));
+  const escaped = text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+  return html.includes(text) || html.includes(escaped);
 }
 
 function assertCleanCopy(label: string, blob: string) {
@@ -241,6 +258,9 @@ describe("Elaverix shop surfaces", () => {
       assert.equal(dogHtml.includes(ELAVERIX_RUSH_LABEL), false);
       assert.equal(teakHtml.includes("Name and age"), false);
       assert.equal(teakHtml.includes(ELAVERIX_RUSH_LABEL), false);
+      assert.equal(htmlHas(cakeHtml, ELAVERIX_LEAD_RUSH_LINE), true);
+      assert.equal(htmlHas(cakeHtml, LEAD_SPEC), true);
+      assert.equal(htmlHas(pumpkinHtml, PUMPKIN_CARE_SPEC), true);
       const closedRush = renderToStaticMarkup(
         createElement(TeakCheckout, {
           productId: "EL-HC-CAKE",
@@ -253,6 +273,74 @@ describe("Elaverix shop surfaces", () => {
       assert.equal(closedRush.includes(ELAVERIX_RUSH_LABEL), false);
       assertCleanCopy("cake page", cakeHtml);
     } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
+      restore("SHOW_PRICES", previousPrices);
+      restore("STRIPE_SECRET_KEY", previousKey);
+      restore("SUPPORT_EMAIL", previousSupport);
+    }
+  });
+
+  it("hides Elaverix rush wording on all seven products when the setting is off", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousPrices = process.env.SHOW_PRICES;
+    const previousKey = process.env.STRIPE_SECRET_KEY;
+    const previousSupport = process.env.SUPPORT_EMAIL;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.SHOW_PRICES = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_rush_off";
+    process.env.SUPPORT_EMAIL = "support@example.test";
+    const { getDb } = await import("./server/db");
+    const db = getDb();
+    const setRush = (value: string) => {
+      db.prepare("UPDATE settings SET value = ? WHERE key = ?").run(value, ELAVERIX_RUSH_SETTING);
+    };
+    try {
+      assert.equal(elaverixLeadLine(true), ELAVERIX_LEAD_RUSH_LINE);
+      assert.equal(elaverixLeadLine(false), ELAVERIX_DELIVERY_ESTIMATE);
+      for (const sku of visibleElaverixSkus()) {
+        assert.deepEqual([...elaverixSpecsForDisplay(sku.specs, true)], [...sku.specs], sku.sku);
+        const shortened = elaverixSpecsForDisplay(sku.specs, false);
+        assert.equal(shortened.includes(LEAD_SPEC), false, sku.sku);
+        assert.equal(shortened.includes(PUMPKIN_CARE_SPEC), false, sku.sku);
+        if (sku.sku === "EL-LP-CAKE") assert.equal(shortened.includes(PUMPKIN_CARE_SPEC_NO_RUSH), true, sku.sku);
+        else assert.equal(shortened.includes(LEAD_SPEC_NO_RUSH), true, sku.sku);
+      }
+
+      setRush("0");
+      for (const sku of visibleElaverixSkus()) {
+        const html = renderToStaticMarkup(createElement(ElaverixProduct, { sku, origin: "http://127.0.0.1" }));
+        assert.equal(/\brush\b/i.test(html), false, `${sku.sku} still mentions rush`);
+        assert.equal(html.includes("$25.99"), false, `${sku.sku} still shows the rush price`);
+        assert.equal(html.includes("Need it sooner?"), false, sku.sku);
+        assert.equal(htmlHas(html, ELAVERIX_LEAD_RUSH_LINE), false, sku.sku);
+        assert.equal(htmlHas(html, LEAD_SPEC), false, sku.sku);
+        assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC), false, sku.sku);
+        assert.equal(htmlHas(html, ELAVERIX_RUSH_LABEL), false, sku.sku);
+        assert.equal(htmlHas(html, ELAVERIX_DELIVERY_ESTIMATE), true, sku.sku);
+        assert.equal(htmlHas(html, ASSAY_TIMING), true, sku.sku);
+        if (sku.sku === "EL-LP-CAKE") {
+          assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC_NO_RUSH), true, sku.sku);
+          assert.equal(htmlHas(html, ASSAY_SKIP_PUMPKIN), true, sku.sku);
+        } else {
+          assert.equal(htmlHas(html, LEAD_SPEC_NO_RUSH), true, sku.sku);
+        }
+        if (sku.sku === "EL-HC-CAKE" || sku.sku === "EL-LD-GIRL" || sku.sku === "EL-LD-BOY") {
+          assert.equal(htmlHas(html, ASSAY_SKIP_CAKE), true, sku.sku);
+        }
+        assertCleanCopy(`${sku.sku} rush off`, html);
+      }
+
+      setRush("1");
+      for (const sku of visibleElaverixSkus()) {
+        const html = renderToStaticMarkup(createElement(ElaverixProduct, { sku, origin: "http://127.0.0.1" }));
+        assert.equal(htmlHas(html, ELAVERIX_LEAD_RUSH_LINE), true, sku.sku);
+        assert.equal(htmlHas(html, ELAVERIX_RUSH_LABEL), true, sku.sku);
+        if (sku.sku === "EL-LP-CAKE") assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC), true, sku.sku);
+        else assert.equal(htmlHas(html, LEAD_SPEC), true, sku.sku);
+        assert.equal(htmlHas(html, ASSAY_TIMING), true, sku.sku);
+      }
+    } finally {
+      setRush("1");
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("SHOW_PRICES", previousPrices);
       restore("STRIPE_SECRET_KEY", previousKey);

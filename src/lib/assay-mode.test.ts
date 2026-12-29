@@ -109,6 +109,51 @@ describe("signed assay endpoints", () => {
     }
   });
 
+  it("keeps Elaverix signed assay lines free of rush wording", async () => {
+    const { GET: assayGet } = await import("../app/assay/[sku]/route");
+    const timing =
+      "Made to order in 5 to 7 business days; carrier transit days: Unknown. Shipping is included in the price.";
+    const skipCake =
+      "You need a returnable item for change of mind or last-minute delivery. Personalized to order, decorative only, and non-returnable unless damaged or wrong.";
+    const skipPumpkin =
+      "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery.";
+    const elSkus = ["EL-HC-CAKE", "EL-HC-CUP", "EL-HC-GABLE", "EL-HC-BUNDLE", "EL-LD-GIRL", "EL-LD-BOY", "EL-LP-CAKE"];
+    for (const sku of elSkus) {
+      const record = assayRecordBySku(sku);
+      assert.ok(record, sku);
+      assert.equal(record.ledger.timing, timing, sku);
+      assert.equal(/\brush\b/i.test(JSON.stringify(record)), false, sku);
+      const doc = signedAssayDocument(sku);
+      assert.ok(doc, sku);
+      assert.equal(doc.ledger.timing, timing, sku);
+      const response = await assayGet(new Request(`http://127.0.0.1/assay/${sku}.json`), {
+        params: Promise.resolve({ sku: `${sku}.json` }),
+      });
+      assert.equal(response.status, 200, sku);
+      const body = (await response.json()) as {
+        signature: string;
+        ledger: { timing: string; skipIf: string };
+      };
+      const unsigned = { ...body } as Record<string, unknown>;
+      delete unsigned.signature;
+      delete unsigned.algorithm;
+      delete unsigned.key_id;
+      delete unsigned.key_mode;
+      const key = assayKeyDocument();
+      assert.equal(verifyAssaySignature(unsigned, body.signature, key.public_key), true, sku);
+      assert.equal(body.ledger.timing, timing, sku);
+      assert.equal(/\brush\b/i.test(JSON.stringify(body)), false, sku);
+    }
+    assert.equal(assayRecordBySku("EL-HC-CAKE")?.ledger.skipIf, skipCake);
+    assert.equal(assayRecordBySku("EL-LD-GIRL")?.ledger.skipIf, skipCake);
+    assert.equal(assayRecordBySku("EL-LD-BOY")?.ledger.skipIf, skipCake);
+    assert.equal(assayRecordBySku("EL-LP-CAKE")?.ledger.skipIf, skipPumpkin);
+    assert.equal(
+      assayRecordBySku("DS-3026")?.ledger.skipIf.includes("rush shipping"),
+      true,
+    );
+  });
+
   it("extends catalog.json with assay fields", async () => {
     const { GET } = await import("../app/catalog.json/route");
     const doc = (await (await GET()).json()) as {
