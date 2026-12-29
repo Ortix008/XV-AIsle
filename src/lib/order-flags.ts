@@ -56,10 +56,11 @@ export function cleanSupplierEmail(value: string | null | undefined) {
 }
 
 export function placingIsOverdue(
-  order: { status: string; number: string; paidAt: number | null; createdAt: number },
+  order: { status: string; number: string; paidAt: number | null; createdAt: number; makerConfirmed?: boolean },
   now: number,
 ) {
   if (order.status !== "needs_placing" || isBlockedTestOrder(order.number)) return false;
+  if (order.makerConfirmed) return false;
   return now - (order.paidAt ?? order.createdAt) >= PLACE_REMIND_MS;
 }
 

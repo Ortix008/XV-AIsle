@@ -44,14 +44,14 @@ async function main() {
   const { TRACKING_STALE_MS } = await import("../src/lib/order-flags");
 
   const monday = Date.UTC(2026, 9, 5, 15, 0, 0);
-  assert(new Date(addBusinessDays(monday, 1)).toISOString() === "2026-10-06T23:59:59.999Z", "one business day lands on Tuesday");
-  assert(new Date(addBusinessDays(monday, 7)).toISOString() === "2026-10-14T23:59:59.999Z", "seven business days lands on the next Wednesday");
+  assert(new Date(addBusinessDays(monday, 1)).toISOString() === "2026-10-07T03:59:59.999Z", "one business day lands on Tuesday");
+  assert(new Date(addBusinessDays(monday, 7)).toISOString() === "2026-10-15T03:59:59.999Z", "seven business days lands on the next Wednesday");
   assert(
-    new Date(addBusinessDays(Date.UTC(2026, 9, 9, 12), 1)).toISOString() === "2026-10-12T23:59:59.999Z",
+    new Date(addBusinessDays(Date.UTC(2026, 9, 9, 12), 1)).toISOString() === "2026-10-13T03:59:59.999Z",
     "Friday plus one business day is Monday",
   );
   assert(
-    new Date(addBusinessDays(Date.UTC(2026, 9, 14, 15), 7)).toISOString() === "2026-10-23T23:59:59.999Z",
+    new Date(addBusinessDays(Date.UTC(2026, 9, 14, 15), 7)).toISOString() === "2026-10-24T03:59:59.999Z",
     "a refund chosen Wednesday is due the Friday after next",
   );
 
@@ -226,7 +226,7 @@ async function main() {
   getDb().prepare("UPDATE orders SET status = 'needs_placing', paid_at = ? WHERE id = ?").run(monday, openId);
   flagShippingDelays(Date.UTC(2026, 9, 14, 12));
   assert(getOrder(openId)?.delayFlaggedAt == null, "seven business days have not elapsed");
-  flagShippingDelays(Date.UTC(2026, 9, 15, 0));
+  flagShippingDelays(Date.UTC(2026, 9, 15, 4));
   assert(getOrder(openId)?.delayFlaggedAt != null, "no ship window means 7 business days");
 
   const expectedOn = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);

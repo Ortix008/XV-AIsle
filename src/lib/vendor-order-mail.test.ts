@@ -14,8 +14,8 @@ import {
 } from "./vendor-order-mail";
 import {
   addBusinessDaysSkipping,
-  businessDayStamp,
   formatISODate,
+  newYorkStamp as deadlineStamp,
   shipDeadline,
   storeHolidays,
 } from "./business-days";
@@ -262,8 +262,8 @@ test("maker ship-by is never later than the listing or shopper deadline", () => 
   });
   const assertNotLater = (paidAt: number, holidays: ReadonlySet<string>) => {
     const stamp = makerShipByStamp(paidAt, 7, holidays);
-    const listing = businessDayStamp(shipDeadline(paidAt, 7));
-    const shopper = businessDayStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
+    const listing = deadlineStamp(shipDeadline(paidAt, 7));
+    const shopper = deadlineStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
     assert.equal(stamp <= listing, true);
     assert.equal(stamp <= shopper, true);
     const mail = renderAutoOrderMail({ vendor, order: orderFor(paidAt), holidays });

@@ -38,13 +38,13 @@ async function main() {
   assert(!page.includes("REPLY_WITHIN_HOURS") && !page.includes("within 24 hours"), "the how-we-check page drops the 24 hour reply");
 
   const { addBusinessDays, addBusinessDaysSkipping, parseHolidayList } = await import("../src/lib/business-days");
-  assert(new Date(addBusinessDays(monday, 7)).toISOString() === "2026-10-14T23:59:59.999Z", "seven business days skip the weekend");
+  assert(new Date(addBusinessDays(monday, 7)).toISOString() === "2026-10-15T03:59:59.999Z", "seven business days skip the weekend");
   assert(
-    new Date(addBusinessDaysSkipping(monday, 7, holiday)).toISOString() === "2026-10-15T23:59:59.999Z",
+    new Date(addBusinessDaysSkipping(monday, 7, holiday)).toISOString() === "2026-10-16T03:59:59.999Z",
     "a holiday inside the window pushes the seventh business day out",
   );
   assert(
-    new Date(addBusinessDaysSkipping(Date.UTC(2026, 9, 9, 12), 1, holiday)).toISOString() === "2026-10-13T23:59:59.999Z",
+    new Date(addBusinessDaysSkipping(Date.UTC(2026, 9, 9, 12), 1, holiday)).toISOString() === "2026-10-14T03:59:59.999Z",
     "Friday plus one business day skips the weekend and a Monday holiday",
   );
   const parsed = parseHolidayList("2026-10-12, no, 2026-02-31, 2026-12-25");
@@ -88,7 +88,7 @@ async function main() {
   assert(early.noticed === 0, "a one-day ship window does not email before 7 business days");
   assert(getOrder(waitingId)?.delayNoticeSentAt == null, "the early order has no delay notice");
 
-  const due = await notifyUnshippedDelays(Date.UTC(2026, 9, 15, 0), new Set());
+  const due = await notifyUnshippedDelays(Date.UTC(2026, 9, 15, 4), new Set());
   assert(due.noticed === 1, "the order is emailed once it is past 7 business days");
   const mail = captured.filter((message) => message.subject.startsWith("An update on your order"));
   assert(mail.length === 1, "one delay email is handed to the mailer");
@@ -114,9 +114,9 @@ async function main() {
   assert(getOrder(refundedId)?.delayNoticeSentAt == null, "a refunded order is not marked noticed");
 
   const holidayId = paid(monday);
-  const duringHoliday = await notifyUnshippedDelays(Date.UTC(2026, 9, 15, 0), holiday);
+  const duringHoliday = await notifyUnshippedDelays(Date.UTC(2026, 9, 16, 3), holiday);
   assert(duringHoliday.noticed === 0 && getOrder(holidayId)?.delayNoticeSentAt == null, "a holiday keeps the order inside 7 business days");
-  const afterHoliday = await notifyUnshippedDelays(Date.UTC(2026, 9, 16, 0), holiday);
+  const afterHoliday = await notifyUnshippedDelays(Date.UTC(2026, 9, 16, 4), holiday);
   assert(afterHoliday.noticed === 1, "the holiday order is emailed on the following business day");
 
   stopMailCapture();

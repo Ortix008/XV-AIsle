@@ -6,7 +6,7 @@ import { CopyButton, EmptyNote, Money, PageHeader, Tone } from "@/components/bit
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccount } from "@/lib/account-store";
-import { addBusinessDays, businessDayStamp } from "@/lib/business-days";
+import { addBusinessDays, newYorkStamp } from "@/lib/business-days";
 import { prettyDate, todayISO } from "@/lib/dates";
 import { useDesk } from "@/lib/desk-store";
 import { quoteReturnRefund } from "@/lib/anderson-refund";
@@ -340,7 +340,7 @@ function StoreOrderCard({
   const [supplierPaid, setSupplierPaid] = useState("");
   const [carrier, setCarrier] = useState(order.carrier ?? "");
   const [tracking, setTracking] = useState(order.trackingNumber ?? "");
-  const [expectedOn, setExpectedOn] = useState(() => businessDayStamp(addBusinessDays(Date.now(), 7)));
+  const [expectedOn, setExpectedOn] = useState(() => newYorkStamp(addBusinessDays(Date.now(), 7)));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState("");

@@ -6,7 +6,7 @@ export async function register() {
   const { flagRefundDeadlines, sweepStuckFulfillment } = await import("./lib/server/store");
   const { releaseMatured } = await import("./lib/server/ledger");
   const { notifyUnshippedDelays } = await import("./lib/server/order-routing");
-  const { sweepPaidOrderMail } = await import("./lib/server/paid-order-mail");
+  const { startMailSweepsBackground } = await import("./lib/server/mail-sweeps");
   const { assertProductionAppUrl } = await import("./lib/server/same-origin");
   const { assertProductionSupportEmail } = await import("./lib/signup-copy");
   const { sweepRateHits } = await import("./lib/server/rate-limit");
@@ -28,11 +28,7 @@ export async function register() {
     } catch (error) {
       console.error("Delay notice sweep did not finish.", error);
     }
-    try {
-      await sweepPaidOrderMail();
-    } catch (error) {
-      console.error("Paid order mail sweep did not finish.", error);
-    }
+    startMailSweepsBackground();
   };
   try {
     await sweep();
