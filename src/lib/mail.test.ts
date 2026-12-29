@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { TLSSocket } from "node:tls";
 
-type FakeMode = "ok" | "stall-greeting" | "stall-data" | "drop-dialogue" | "drop-data";
+type FakeMode = "ok" | "stall-greeting" | "stall-data" | "drop-dialogue" | "drop-data" | "accept-and-close" | "late-error";
 
 function makeCert() {
   const dir = mkdtempSync(join(tmpdir(), "xvaisle-mail-"));
@@ -50,6 +50,7 @@ function attachSmtp(socket: Socket, mode: FakeMode, tls: { key: Buffer; cert: Bu
         return;
       }
       write("250 queued");
+      if (mode === "accept-and-close") active.destroy();
       return;
     }
     while (buffer.includes("\r\n")) {
@@ -88,6 +89,10 @@ function attachSmtp(socket: Socket, mode: FakeMode, tls: { key: Buffer; cert: Bu
         continue;
       }
       if (command === "QUIT") {
+        if (mode === "late-error") {
+          active.destroy(new Error("late"));
+          return;
+        }
         write("221 bye");
         active.end();
         return;
@@ -183,6 +188,20 @@ test("SMTP send succeeds, times out, and reports uncertain delivery", async () =
         assert.equal(mail.mailDeliveryUncertain(error), true);
         return true;
       });
+    });
+
+    await withFakeSmtp("accept-and-close", async (port, tls) => {
+      process.env.SMTP_PORT = String(port);
+      mail.setMailTlsCaForTest(tls.cert);
+      const result = await sendOnce();
+      assert.equal(result.sent, true);
+    });
+
+    await withFakeSmtp("late-error", async (port, tls) => {
+      process.env.SMTP_PORT = String(port);
+      mail.setMailTlsCaForTest(tls.cert);
+      const result = await sendOnce();
+      assert.equal(result.sent, true);
     });
 
     await new Promise((resolve) => setTimeout(resolve, 50));

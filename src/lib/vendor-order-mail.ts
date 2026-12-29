@@ -157,6 +157,11 @@ function shipByStamp(paidAt: number | null, days: number, holidays: ReadonlySet<
   return addNyBusinessDays(newYorkStamp(paidAt), days, holidays);
 }
 
+function shipByLabel(paidAt: number | null, days: number, holidays: ReadonlySet<string>) {
+  const stamp = shipByStamp(paidAt, days, holidays);
+  return stamp === UNKNOWN ? UNKNOWN : formatISODate(stamp);
+}
+
 function earlierStamp(left: string, right: string) {
   if (!isISODate(left)) return right;
   if (!isISODate(right)) return left;
@@ -220,7 +225,7 @@ export function autoOrderSubject(orderNumber: string, lines: VendorMailLine[]) {
   return `New XV-AIsle order ${orderNumber}: ${autoSubjectName(lines)}`;
 }
 
-function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: string) {
+function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: string, holidays: ReadonlySet<string>) {
   const lines = [
     `- Order number: ${present(order.number)}`,
     `- Order date: ${paidLabel(order.paidAt)}`,
@@ -233,7 +238,11 @@ function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: str
     `- Rush: ${line.rush || order.rush ? "yes" : "no"}`,
   ];
   if (line.rush || order.rush) {
-    lines.push("", "This shopper chose the rush option.");
+    const day1 = shipByLabel(order.paidAt, 1, holidays);
+    lines.push(
+      "",
+      `This shopper chose the rush option. Requested rush ship-by: ${day1}. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by?`,
+    );
   }
   return lines.join("\n");
 }
@@ -245,7 +254,7 @@ export function renderAutoOrderMail(input: {
 }) {
   const holidays = input.holidays ?? storeHolidays();
   const shipBy = makerShipByLabel(input.order.paidAt, input.order.lines, holidays);
-  const blocks = input.order.lines.map((line) => autoLineBlock(input.order, line, shipBy));
+  const blocks = input.order.lines.map((line) => autoLineBlock(input.order, line, shipBy, holidays));
   const hello = input.vendor.greeting === "elaverix" ? "Hi Valerie," : `Hi ${input.vendor.name},`;
   const intro =
     input.vendor.greeting === "elaverix"

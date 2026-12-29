@@ -216,8 +216,16 @@ test("maker email includes a rush line for each item", () => {
     },
   });
   assert.match(mail.text, /- Rush: yes/);
-  assert.match(mail.text, /This shopper chose the rush option\./);
+  assert.match(
+    mail.text,
+    /This shopper chose the rush option\. Requested rush ship-by: December 30, 2026\. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by\?/,
+  );
+  assert.match(
+    mail.html,
+    /This shopper chose the rush option\. Requested rush ship-by: December 30, 2026\. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by\?/,
+  );
   assert.equal(mail.text.includes("$25"), false);
+  assert.equal(mail.html.includes("$25"), false);
   assert.equal(mail.text.includes("Xavier"), false);
   assert.match(mail.text, /Thank you so much,\nXV-AIsle/);
   assert.match(mail.html, /Thank you so much,<br>XV-AIsle/);

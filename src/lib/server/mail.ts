@@ -167,6 +167,10 @@ class SmtpSession {
   }
 
   private rejectWait(error: Error) {
+    if (this.completeReply()) {
+      this.wake();
+      return;
+    }
     const reject = this.failWait;
     this.wait = null;
     this.failWait = null;
@@ -174,27 +178,29 @@ class SmtpSession {
   }
 
   private wake() {
-    if (!this.wait) return;
-    const lines = this.buffer.split(/\r?\n/).filter((line) => line.length > 0);
-    const last = lines[lines.length - 1] ?? "";
-    if (!/^\d{3} /.test(last)) return;
-    const reply = this.buffer;
-    this.buffer = "";
+    if (!this.wait || !this.completeReply()) return;
+    const reply = this.takeReply();
     const resolve = this.wait;
     this.wait = null;
     this.failWait = null;
     resolve(reply);
   }
 
-  read() {
-    this.deadline.throwIfFailed();
+  private completeReply() {
     const ready = this.buffer.split(/\r?\n/).filter((line) => line.length > 0);
     const last = ready[ready.length - 1] ?? "";
-    if (/^\d{3} /.test(last)) {
-      const reply = this.buffer;
-      this.buffer = "";
-      return Promise.resolve(reply);
-    }
+    return /^\d{3} /.test(last);
+  }
+
+  private takeReply() {
+    const reply = this.buffer;
+    this.buffer = "";
+    return reply;
+  }
+
+  read() {
+    if (this.completeReply()) return Promise.resolve(this.takeReply());
+    this.deadline.throwIfFailed();
     return new Promise<string>((resolve, reject) => {
       this.wait = resolve;
       this.failWait = reject;
@@ -269,11 +275,13 @@ async function smtpSend(message: MailMessage, from: string) {
   let bodyStarted = false;
   let succeeded = false;
   let socket: MailSocket | null = null;
+  let rawSocket: Socket | null = null;
   let session: SmtpSession | null = null;
   const swallow = () => undefined;
   try {
     socket = await openSocket(host, Number.isInteger(port) ? port : 587, implicitTls, deadline);
     socket.on("error", swallow);
+    if (!implicitTls) rawSocket = socket as Socket;
     let unwatch = watchSocket(socket, deadline);
     session = new SmtpSession(socket, deadline);
     unwatch();
@@ -283,7 +291,6 @@ async function smtpSend(message: MailMessage, from: string) {
     if (!implicitTls) {
       await session.command("STARTTLS", "220");
       session.detach();
-      socket.off("error", swallow);
       socket = await upgrade(socket as Socket, host, deadline);
       socket.on("error", swallow);
       unwatch = watchSocket(socket, deadline);
@@ -332,15 +339,30 @@ async function smtpSend(message: MailMessage, from: string) {
     deadline.clear();
     socket.write("QUIT\r\n");
     socket.end();
+    releaseSocket(socket, rawSocket);
   } catch {
     session?.detach();
     socket?.destroy();
+    rawSocket?.destroy();
     throw mailFailure(bodyStarted);
   } finally {
     deadline.clear();
-    if (!succeeded) socket?.destroy();
-    socket?.off("error", swallow);
+    if (!succeeded) {
+      socket?.destroy();
+      rawSocket?.destroy();
+    }
   }
+}
+
+function releaseSocket(socket: MailSocket, rawSocket: Socket | null) {
+  const timer = setTimeout(() => {
+    if (!socket.destroyed) socket.destroy();
+    if (rawSocket && !rawSocket.destroyed) rawSocket.destroy();
+  }, 2000);
+  timer.unref();
+  const clear = () => clearTimeout(timer);
+  socket.once("close", clear);
+  rawSocket?.once("close", clear);
 }
 
 export async function sendMail(input: MailMessage) {
