@@ -4,6 +4,7 @@
  * the live price drifts, or a manual override pauses the SKU.
  */
 
+import { agentCatalogItems } from "./agent-catalog";
 import { pricedOwnStoreCents } from "./priced-own-store";
 import { getDb } from "./server/db";
 import {
@@ -114,6 +115,53 @@ export function assayLiveStatus(sku: string, now?: Date): AssayLiveStatus | null
   if (assayCheckoutPaused(sku, at)) return "paused";
   if (expiryPhase(record, at) === "grace") return "re_verifying";
   return record.ledgerStatus;
+}
+
+/** Shopper-facing label for the live assay status. */
+export function assayStatusLabel(status: AssayLiveStatus) {
+  switch (status) {
+    case "VERIFIED":
+      return "VERIFIED";
+    case "Needs review":
+      return "Needs review";
+    case "re_verifying":
+      return "Re-verifying";
+    case "paused":
+      return "Paused";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+export type AssayIndexRow = {
+  sku: string;
+  title: string;
+  status: AssayLiveStatus;
+  statusLabel: ReturnType<typeof assayStatusLabel>;
+  shopPath: string;
+  assayHref: string;
+};
+
+/** Live InStock assay rows from the same catalog items that feed /catalog.json. */
+export function assayIndexRows(now?: Date): AssayIndexRow[] {
+  const inStock = new Set(
+    agentCatalogItems()
+      .filter((item) => item.availability === "InStock")
+      .map((item) => item.sku),
+  );
+  return ASSAY_RECORDS.filter((record) => inStock.has(record.sku)).map((record) => {
+    const status = assayLiveStatus(record.sku, now) ?? record.ledgerStatus;
+    return {
+      sku: record.sku,
+      title: record.title,
+      status,
+      statusLabel: assayStatusLabel(status),
+      shopPath: `/shop/${record.sku}`,
+      assayHref: assayPath(record.sku),
+    };
+  });
 }
 
 function liveStamp(record: AssayRecord, status: AssayLiveStatus) {

@@ -40,8 +40,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ["127.0.0.1"],
   serverExternalPackages: ["node:sqlite"],
+  // /assay/ must return 200 on its own URL. Proxy rewrites that path and keeps
+  // the previous trailing-slash 308 for every other route.
+  skipTrailingSlashRedirect: true,
   async rewrites() {
-    return [{ source: "/:key.txt", destination: "/api/indexnow-key?key=:key" }];
+    return [
+      { source: "/:key.txt", destination: "/api/indexnow-key?key=:key" },
+      { source: "/assay/", destination: "/assay" },
+    ];
   },
   async redirects() {
     return [
