@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AisleDetail, AisleIndex } from "../src/components/amazon-aisles";
 import { JoinScreen } from "../src/components/home-screen";
 import { ShopFooter } from "../src/components/shop-footer";
-import AislesPage from "../src/app/aisles/page";
+import AislesPage, { metadata as aislesMetadata } from "../src/app/aisles/page";
 import { ShopScreen } from "../src/app/shop/page";
 import { storeNav, storeNavCurrent } from "../src/components/store-header";
 import {
@@ -224,7 +224,16 @@ for (const aisle of live) {
 }
 
 assert(live.map((aisle) => aisle.slug).join() === LIVE_SLUGS.join(), "live aisle order");
-assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Each pick links to the store where you buy it.", "index meta description");
+assert(AISLE_INDEX_COPY.description === "Browse every XV-AIsle aisle, from Home & Gifts to Events, Party & Crafts. Handpicked goods, with the details up front.", "index meta description");
+assert(aislesMetadata.description === AISLE_INDEX_COPY.description, "the /aisles description is the approved line");
+assert(
+  aislesMetadata.openGraph && "description" in aislesMetadata.openGraph && aislesMetadata.openGraph.description === AISLE_INDEX_COPY.description,
+  "the /aisles og:description is the approved line",
+);
+assert(
+  aislesMetadata.twitter && "description" in aislesMetadata.twitter && aislesMetadata.twitter.description === AISLE_INDEX_COPY.description,
+  "the /aisles twitter:description is the approved line",
+);
 assert(LLMS_SUMMARY === "XV-AIsle LLC (xvaisle.com) is a US online shop. Items sold by XV-AIsle can be purchased on xvaisle.com, with shipping included in the price. Other aisles at xvaisle.com/aisles, from Home & Gifts and Pets to Tech & Desk, Auto, Tools & Gear, and Events, Party & Crafts, hold picks we chose, and each one links to its Amazon page, where the purchase is finished. AI shopping assistants are welcome to browse and suggest picks for a shopper. As an Amazon Associate I earn from qualifying purchases.", "llms summary paragraph");
 assert(live[0]?.heading === "Pieces for the house and the people you gather with.", "home and gifts heading");
 assert(live[1]?.heading === "For the pets in the family.", "pets heading");

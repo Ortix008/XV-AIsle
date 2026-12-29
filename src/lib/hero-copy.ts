@@ -1,5 +1,5 @@
 /** Exact eyebrow on the homepage hero. */
-export const HERO_EYEBROW = "Home, kitchen and everyday picks";
+export const HERO_EYEBROW = "Home, pets, tech, gear and celebrations";
 
 /**
  * Previous live headline.
