@@ -6,6 +6,7 @@ type MailSocket = Socket | TLSSocket;
 export type MailMessage = {
   to: string;
   cc?: string[];
+  replyTo?: string;
   subject: string;
   text: string;
   html?: string;
@@ -170,7 +171,8 @@ async function smtpSend(message: MailMessage, from: string) {
         ]
       : ["Content-Type: text/plain; charset=utf-8", "", message.text];
     const copyHeader = (message.cc ?? []).length > 0 ? [`Cc: ${(message.cc ?? []).join(", ")}`] : [];
-    const body = [`From: ${from}`, `To: ${message.to}`, ...copyHeader, `Subject: ${message.subject}`, ...content]
+    const replyHeader = message.replyTo ? [`Reply-To: ${message.replyTo}`] : [];
+    const body = [`From: ${from}`, `To: ${message.to}`, ...copyHeader, ...replyHeader, `Subject: ${message.subject}`, ...content]
       .map((line) => (line.startsWith(".") ? `.${line}` : line))
       .join("\r\n");
     socket.write(`${body}\r\n.\r\n`);
@@ -184,9 +186,11 @@ async function smtpSend(message: MailMessage, from: string) {
 
 export async function sendMail(input: MailMessage) {
   const copies = (input.cc ?? []).map((value) => headerValue(value)).filter((value) => isMailbox(value));
+  const replyTo = input.replyTo ? headerValue(input.replyTo) : "";
   const message: MailMessage = {
     to: headerValue(input.to),
     ...(copies.length > 0 ? { cc: copies } : {}),
+    ...(replyTo && isMailbox(replyTo) ? { replyTo } : {}),
     subject: headerValue(input.subject).slice(0, 200),
     text: input.text.slice(0, 20_000),
     ...(input.html ? { html: input.html.slice(0, 80_000) } : {}),

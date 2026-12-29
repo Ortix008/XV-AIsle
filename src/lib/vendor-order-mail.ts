@@ -4,12 +4,7 @@
  * A literal backslash is stored as \\.
  */
 
-import {
-  addBusinessDaysSkipping,
-  businessDayStamp,
-  formatISODate,
-  storeHolidays,
-} from "./business-days";
+import { formatISODate, isISODate, storeHolidays } from "./business-days";
 import { teamAlertSubject, teamOrderSubject, type VendorRoute } from "./vendor-routing";
 
 export const UNKNOWN = "Unknown";
@@ -61,7 +56,42 @@ export type ParsedVendorOrderSheet = {
     supplierCostTotalUsd: string;
   }[];
   supplierCostOrderTotalUsd: string;
+  fallbackReason: string;
+  sentTo: string;
 };
+
+const WEEKEND = new Set([0, 6]);
+const NY = "America/New_York";
+
+/** America/New_York calendar date for these order emails. Does not change UTC helpers used elsewhere. */
+export function newYorkStamp(ms: number) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: NY,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(ms));
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  return `${year}-${month}-${day}`;
+}
+
+function addNyBusinessDays(stamp: string, days: number, holidays: ReadonlySet<string>) {
+  if (!isISODate(stamp)) return UNKNOWN;
+  const [year, month, day] = stamp.split("-").map(Number);
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+  let left = days;
+  if (!Number.isInteger(left) || left < 1) left = 1;
+  while (left > 0) {
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    const next = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, "0")}-${String(cursor.getUTCDate()).padStart(2, "0")}`;
+    if (WEEKEND.has(cursor.getUTCDay())) continue;
+    if (holidays.has(next)) continue;
+    left -= 1;
+  }
+  return `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, "0")}-${String(cursor.getUTCDate()).padStart(2, "0")}`;
+}
 
 function present(value: string | null | undefined) {
   const text = value ?? "";
@@ -107,7 +137,7 @@ export function decodeSheetValue(value: string) {
 
 function paidStamp(paidAt: number | null) {
   if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
-  return businessDayStamp(paidAt);
+  return newYorkStamp(paidAt);
 }
 
 function paidLabel(paidAt: number | null) {
@@ -117,7 +147,7 @@ function paidLabel(paidAt: number | null) {
 
 function shipByStamp(paidAt: number | null, days: number, holidays: ReadonlySet<string>) {
   if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
-  return businessDayStamp(addBusinessDaysSkipping(paidAt, days, holidays));
+  return addNyBusinessDays(newYorkStamp(paidAt), days, holidays);
 }
 
 function shipByLabel(paidAt: number | null, days: number, holidays: ReadonlySet<string>) {
@@ -171,6 +201,7 @@ function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, holidays: R
     `- Personalization (exactly as the shopper typed it): ${personalizationText(line.personalization)}`,
     `- Ship to: ${present(order.shipToName)}, ${shipAddress(order)}`,
     `- Please ship by: ${day7} (5 to 7 business days)`,
+    `- Rush: ${line.rush || order.rush ? "yes" : "no"}`,
   ];
   if (line.rush || order.rush) {
     const day1 = shipByLabel(order.paidAt, 1, holidays);
@@ -232,6 +263,15 @@ function sheetPersonalization(value: string | null) {
   return encodeSheetValue(value);
 }
 
+function sheetField(value: string | null | undefined) {
+  return encodeSheetValue(present(value));
+}
+
+function line2Field(value: string | null | undefined) {
+  const text = (value ?? "").trim();
+  return text.length > 0 ? encodeSheetValue(text) : NONE;
+}
+
 export type VendorOrderBodyRenderer = (input: {
   vendor: VendorRoute;
   order: VendorMailOrder;
@@ -247,27 +287,28 @@ export function renderTeamOrderSheet(input: {
   fallbackReason?: string | null;
   sentTo?: string | null;
   renderBody?: VendorOrderBodyRenderer;
+  audience?: "team" | "supplier";
 }) {
   const holidays = input.holidays ?? storeHolidays();
-  const shipDays = input.order.lines.reduce((max, line) => {
-    const days = line.shipDaysMax && line.shipDaysMax > 0 ? line.shipDaysMax : 7;
-    return Math.max(max, days);
-  }, 0);
-  const window = shipDays > 0 ? shipDays : 7;
+  const windows = input.order.lines
+    .map((line) => (line.shipDaysMax && line.shipDaysMax > 0 ? line.shipDaysMax : 7))
+    .filter((days) => days > 0);
+  const window = windows.length > 0 ? Math.min(...windows) : 7;
+  const supplier = input.audience === "supplier";
   const rows = [
     "XVAISLE_ORDER_V1",
-    `order_number: ${present(input.order.number)}`,
-    `order_date: ${paidStamp(input.order.paidAt)}`,
-    `vendor: ${present(input.vendor.name)}`,
-    `order_method: ${present(input.vendor.orderMethod)}`,
-    `ship_by: ${shipByStamp(input.order.paidAt, window, holidays)}`,
-    `ship_to_name: ${present(input.order.shipToName)}`,
-    `ship_to_line1: ${present(input.order.shipToLine1)}`,
-    `ship_to_line2: ${present(input.order.shipToLine2)}`,
-    `ship_to_city: ${present(input.order.shipToCity)}`,
-    `ship_to_state: ${present(input.order.shipToState)}`,
-    `ship_to_postal: ${present(input.order.shipToPostal)}`,
-    `ship_to_country: ${present(input.order.shipToCountry)}`,
+    `order_number: ${sheetField(input.order.number)}`,
+    `order_date: ${sheetField(paidStamp(input.order.paidAt))}`,
+    `vendor: ${sheetField(input.vendor.name)}`,
+    `order_method: ${supplier ? "Supplier order" : sheetField(input.vendor.orderMethod)}`,
+    `ship_by: ${sheetField(shipByStamp(input.order.paidAt, window, holidays))}`,
+    `ship_to_name: ${sheetField(input.order.shipToName)}`,
+    `ship_to_line1: ${sheetField(input.order.shipToLine1)}`,
+    `ship_to_line2: ${line2Field(input.order.shipToLine2)}`,
+    `ship_to_city: ${sheetField(input.order.shipToCity)}`,
+    `ship_to_state: ${sheetField(input.order.shipToState)}`,
+    `ship_to_postal: ${sheetField(input.order.shipToPostal)}`,
+    `ship_to_country: ${sheetField(input.order.shipToCountry)}`,
     `line_count: ${input.order.lines.length}`,
   ];
   let orderTotal = 0;
@@ -280,21 +321,23 @@ export function renderTeamOrderSheet(input: {
     if (totalCents == null) orderCostKnown = false;
     else orderTotal += totalCents;
     rows.push(
-      `line_${n}_sku: ${present(line.sku)}`,
+      `line_${n}_sku: ${sheetField(line.sku)}`,
       `line_${n}_title: ${encodeSheetValue(present(line.title))}`,
       `line_${n}_qty: ${Number.isInteger(line.qty) && line.qty > 0 ? String(line.qty) : UNKNOWN}`,
       `line_${n}_personalization: ${sheetPersonalization(line.personalization)}`,
-      `line_${n}_supplier_cost_unit_usd: ${unit}`,
-      `line_${n}_supplier_cost_total_usd: ${total}`,
+      `line_${n}_supplier_cost_unit_usd: ${encodeSheetValue(unit)}`,
+      `line_${n}_supplier_cost_total_usd: ${encodeSheetValue(total)}`,
     );
   });
-  rows.push(`supplier_cost_order_total_usd: ${orderCostKnown ? (orderTotal / 100).toFixed(2) : UNKNOWN}`);
+  rows.push(`supplier_cost_order_total_usd: ${encodeSheetValue(orderCostKnown ? (orderTotal / 100).toFixed(2) : UNKNOWN)}`);
+  if (input.fallbackReason) rows.push(`fallback_reason: ${encodeSheetValue(input.fallbackReason)}`);
+  if (input.sentTo) rows.push(`sent_to: ${encodeSheetValue(input.sentTo)}`);
   rows.push("END");
-  if (input.fallbackReason) rows.push(`fallback_reason: ${input.fallbackReason}`);
-  if (input.sentTo) rows.push(`sent_to: ${input.sentTo}`);
-  rows.push("Place this order with the supplier using the order method above.");
+  if (!supplier) {
+    rows.push("Place this order with the supplier using the order method above.");
+  }
   rows.push("");
-  const text = input.renderBody ? input.renderBody(input) : rows.join("\n");
+  const text = supplier && input.renderBody ? input.renderBody(input) : rows.join("\n");
   return {
     to: input.vendor.to,
     cc: [...input.vendor.cc],
@@ -321,29 +364,31 @@ export function parseTeamOrderSheet(text: string): ParsedVendorOrderSheet {
   const parsedLines = [];
   for (let n = 1; n <= count; n += 1) {
     parsedLines.push({
-      sku: readField(body, `line_${n}_sku`),
+      sku: decodeSheetValue(readField(body, `line_${n}_sku`)),
       title: decodeSheetValue(readField(body, `line_${n}_title`)),
-      qty: readField(body, `line_${n}_qty`),
+      qty: decodeSheetValue(readField(body, `line_${n}_qty`)),
       personalization: decodeSheetValue(readField(body, `line_${n}_personalization`)),
-      supplierCostUnitUsd: readField(body, `line_${n}_supplier_cost_unit_usd`),
-      supplierCostTotalUsd: readField(body, `line_${n}_supplier_cost_total_usd`),
+      supplierCostUnitUsd: decodeSheetValue(readField(body, `line_${n}_supplier_cost_unit_usd`)),
+      supplierCostTotalUsd: decodeSheetValue(readField(body, `line_${n}_supplier_cost_total_usd`)),
     });
   }
   return {
-    orderNumber: readField(body, "order_number"),
-    orderDate: readField(body, "order_date"),
-    vendor: readField(body, "vendor"),
-    orderMethod: readField(body, "order_method"),
-    shipBy: readField(body, "ship_by"),
-    shipToName: readField(body, "ship_to_name"),
-    shipToLine1: readField(body, "ship_to_line1"),
-    shipToLine2: readField(body, "ship_to_line2"),
-    shipToCity: readField(body, "ship_to_city"),
-    shipToState: readField(body, "ship_to_state"),
-    shipToPostal: readField(body, "ship_to_postal"),
-    shipToCountry: readField(body, "ship_to_country"),
+    orderNumber: decodeSheetValue(readField(body, "order_number")),
+    orderDate: decodeSheetValue(readField(body, "order_date")),
+    vendor: decodeSheetValue(readField(body, "vendor")),
+    orderMethod: decodeSheetValue(readField(body, "order_method")),
+    shipBy: decodeSheetValue(readField(body, "ship_by")),
+    shipToName: decodeSheetValue(readField(body, "ship_to_name")),
+    shipToLine1: decodeSheetValue(readField(body, "ship_to_line1")),
+    shipToLine2: decodeSheetValue(readField(body, "ship_to_line2")),
+    shipToCity: decodeSheetValue(readField(body, "ship_to_city")),
+    shipToState: decodeSheetValue(readField(body, "ship_to_state")),
+    shipToPostal: decodeSheetValue(readField(body, "ship_to_postal")),
+    shipToCountry: decodeSheetValue(readField(body, "ship_to_country")),
     lines: parsedLines,
-    supplierCostOrderTotalUsd: readField(body, "supplier_cost_order_total_usd"),
+    supplierCostOrderTotalUsd: decodeSheetValue(readField(body, "supplier_cost_order_total_usd")),
+    fallbackReason: decodeSheetValue(readField(body, "fallback_reason")),
+    sentTo: decodeSheetValue(readField(body, "sent_to")),
   };
 }
 

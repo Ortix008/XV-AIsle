@@ -21,7 +21,7 @@ import { isUnpaidStatus } from "../order-status";
 import { changed, getDb } from "./db";
 import { recordPaidSale, voidResellerCommission } from "./money-flow";
 import { commitPaidStock } from "./inventory";
-import { notifyPaidOrderMail } from "./paid-order-mail";
+import { enrollPaidOrderMail, notifyPaidOrderMail } from "./paid-order-mail";
 import { fulfillPaidOrder, getOrder, orderByReceiptToken, type StoreOrder } from "./store";
 import {
   createTransfer,
@@ -662,7 +662,8 @@ export async function settleCheckoutSession(session: StripeSession) {
     const priced = actualResellerShare(current, charge.stripeFeeCents);
     const tax = session.total_details?.amount_tax;
     const taxCents = typeof tax === "number" && Number.isFinite(tax) ? Math.round(tax) : null;
-    getDb()
+    const paidRows = changed(
+      getDb()
       .prepare(
         `UPDATE orders
          SET status = 'paid',
@@ -690,7 +691,8 @@ export async function settleCheckoutSession(session: StripeSession) {
         priced.resellerAmountCents,
         taxCents,
         orderId,
-      );
+      ),
+    );
     const paid = getOrder(orderId);
     if (!paid || isUnpaidStatus(paid.status)) return { error: "Payment is not complete." as const };
     flagTeakStripeDestination(orderId, current, session);
@@ -702,8 +704,9 @@ export async function settleCheckoutSession(session: StripeSession) {
       writePendingLedger(paid);
       recordPaidSale(orderId);
     }
+    if (paidRows === 1) enrollPaidOrderMail(orderId, { paymentStatus: session.payment_status });
     const order = await fulfillPaidOrder(orderId);
-    await notifyPaidOrderMail(orderId, { paymentStatus: session.payment_status });
+    if (paidRows === 1) await notifyPaidOrderMail(orderId, { paymentStatus: session.payment_status });
     return { kind: "order" as const, order };
   }
   return { error: "Checkout did not say what it was paying for." as const };

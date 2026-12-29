@@ -411,11 +411,18 @@ function migratePaidOrderMail(database: DatabaseSync) {
       vendor_id TEXT NOT NULL,
       kind TEXT NOT NULL,
       sent_at INTEGER,
+      claimed_at INTEGER,
       decision TEXT,
       fallback_reason TEXT,
       PRIMARY KEY (order_id, vendor_id, kind)
     );
+    CREATE TABLE IF NOT EXISTS order_paid_mail (
+      order_id TEXT PRIMARY KEY,
+      enrolled_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0
+    );
   `);
+  addColumn(database, "order_vendor_mail", "claimed_at", "INTEGER");
 }
 
 function addColumn(database: DatabaseSync, table: string, column: string, definition: string) {

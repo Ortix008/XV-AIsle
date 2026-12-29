@@ -1,4 +1,5 @@
 import { isUnpaidStatus } from "../order-status";
+import { isTestSkuId } from "../test-sku";
 import {
   renderAutoOrderMail,
   renderTeamAlert,
@@ -16,8 +17,11 @@ import {
 } from "../vendor-routing";
 import { getDb } from "./db";
 import { sendMail } from "./mail";
-import { appOrigin, stripeTestMode } from "./stripe";
+import { appOrigin, stripeLiveMode, stripeTestMode } from "./stripe";
 import { getListing, getOrder } from "./store";
+
+const MAX_ATTEMPTS = 5;
+const STALE_CLAIM_MS = 15 * 60 * 1000;
 
 type LineRow = {
   product_id: string;
@@ -37,6 +41,15 @@ type LoadedLine = VendorMailLine & {
   paidCents: number | null;
 };
 
+type MailMessageInput = {
+  to: string;
+  cc?: string[];
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html?: string;
+};
+
 function recordedCost(listingCost: number | null | undefined, wholesale: number | null | undefined) {
   if (typeof listingCost === "number" && Number.isInteger(listingCost) && listingCost > 0) return listingCost;
   if (typeof wholesale === "number" && Number.isInteger(wholesale) && wholesale > 0) return wholesale;
@@ -48,12 +61,16 @@ function recordedShipping(value: number | null | undefined) {
   return null;
 }
 
-function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: LoadedLine[] } | null {
+function testSubject(subject: string) {
+  return stripeTestMode() ? `[TEST] ${subject}` : subject;
+}
+
+function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: LoadedLine[]; flag: string | null; status: string; productId: string } | null {
   const stored = getOrder(orderId);
   if (!stored) return null;
   const raw = getDb()
     .prepare(
-      `SELECT customer_name, ship_line1, ship_city, ship_region, ship_postal, ship_country, personalization, rush, paid_at, amount_cents, rush_cents, qty, product_id
+      `SELECT customer_name, ship_line1, ship_city, ship_region, ship_postal, ship_country, personalization, rush, paid_at, amount_cents, rush_cents, qty, product_id, fulfillment_flag, status
        FROM orders WHERE id = ?`,
     )
     .get(orderId) as
@@ -71,6 +88,8 @@ function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: Loaded
         rush_cents: number | null;
         qty: number;
         product_id: string;
+        fulfillment_flag: string | null;
+        status: string;
       }
     | undefined;
   if (!raw) return null;
@@ -116,11 +135,14 @@ function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: Loaded
       supplierCostUnitCents: cost,
       vendor,
       supplierCostCents: cost == null ? null : cost * row.qty,
-      supplierShippingCents: shipping,
+      supplierShippingCents: shipping == null ? null : shipping * row.qty,
       paidCents,
     };
   });
   return {
+    status: raw.status,
+    productId: raw.product_id,
+    flag: raw.fulfillment_flag?.trim() || null,
     order: {
       number: stored.number,
       paidAt: raw.paid_at,
@@ -146,13 +168,20 @@ function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: Loaded
   };
 }
 
+function enrolled(orderId: string) {
+  const row = getDb().prepare("SELECT order_id FROM order_paid_mail WHERE order_id = ?").get(orderId) as
+    | { order_id: string }
+    | undefined;
+  return Boolean(row);
+}
+
 function claim(orderId: string, vendorId: string, kind: string) {
   try {
     getDb()
       .prepare(
-        "INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, decision, fallback_reason) VALUES (?, ?, ?, NULL, NULL, NULL)",
+        "INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, claimed_at, decision, fallback_reason) VALUES (?, ?, ?, NULL, ?, NULL, NULL)",
       )
-      .run(orderId, vendorId, kind);
+      .run(orderId, vendorId, kind, Date.now());
     return true;
   } catch {
     return false;
@@ -178,6 +207,12 @@ function alreadySent(orderId: string, vendorId: string, kind: string) {
   return row?.sent_at != null;
 }
 
+function readClaim(orderId: string, vendorId: string, kind: string) {
+  return getDb()
+    .prepare("SELECT sent_at, claimed_at FROM order_vendor_mail WHERE order_id = ? AND vendor_id = ? AND kind = ?")
+    .get(orderId, vendorId, kind) as { sent_at: number | null; claimed_at: number | null } | undefined;
+}
+
 function readDecision(orderId: string, vendorId: string) {
   return getDb()
     .prepare("SELECT decision, fallback_reason FROM order_vendor_mail WHERE order_id = ? AND vendor_id = ? AND kind = 'decision'")
@@ -187,29 +222,53 @@ function readDecision(orderId: string, vendorId: string) {
 function writeDecision(orderId: string, vendorId: string, decision: string, reason: string | null) {
   getDb()
     .prepare(
-      `INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, decision, fallback_reason)
-       VALUES (?, ?, 'decision', ?, ?, ?)
+      `INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, claimed_at, decision, fallback_reason)
+       VALUES (?, ?, 'decision', ?, NULL, ?, ?)
        ON CONFLICT(order_id, vendor_id, kind) DO NOTHING`,
     )
     .run(orderId, vendorId, Date.now(), decision, reason);
 }
 
-async function deliver(orderId: string, vendorId: string, kind: string, message: { to: string; cc?: string[]; subject: string; text: string; html?: string }) {
-  if (alreadySent(orderId, vendorId, kind)) return;
-  claim(orderId, vendorId, kind);
-  if (alreadySent(orderId, vendorId, kind)) return;
+function forceDecision(orderId: string, vendorId: string, decision: string, reason: string | null) {
+  getDb()
+    .prepare(
+      `INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, claimed_at, decision, fallback_reason)
+       VALUES (?, ?, 'decision', ?, NULL, ?, ?)
+       ON CONFLICT(order_id, vendor_id, kind) DO UPDATE SET decision = excluded.decision, fallback_reason = excluded.fallback_reason`,
+    )
+    .run(orderId, vendorId, Date.now(), decision, reason);
+}
+
+async function deliver(orderId: string, vendorId: string, kind: string, message: MailMessageInput) {
+  if (alreadySent(orderId, vendorId, kind)) return true;
+  if (!claim(orderId, vendorId, kind)) return alreadySent(orderId, vendorId, kind);
   try {
     const result = await sendMail(message);
     if (!result.sent) {
       release(orderId, vendorId, kind);
       console.error("Paid order mail was not sent.");
-      return;
+      return false;
     }
     markSent(orderId, vendorId, kind);
+    return true;
   } catch {
-    release(orderId, vendorId, kind);
+    if (kind === "auto_supplier") {
+      markUncertain(orderId, vendorId);
+    } else {
+      release(orderId, vendorId, kind);
+    }
     console.error("Paid order mail was not sent.");
+    return false;
   }
+}
+
+function markUncertain(orderId: string, vendorId: string) {
+  forceDecision(orderId, vendorId, "team", "supplier_send_uncertain");
+  getDb()
+    .prepare(
+      "UPDATE order_vendor_mail SET sent_at = ? WHERE order_id = ? AND vendor_id = ? AND kind = 'auto_supplier' AND sent_at IS NULL",
+    )
+    .run(Date.now(), orderId, vendorId);
 }
 
 function vendorOrder(order: VendorMailOrder, lines: LoadedLine[]): VendorMailOrder {
@@ -228,102 +287,212 @@ function vendorOrder(order: VendorMailOrder, lines: LoadedLine[]): VendorMailOrd
   };
 }
 
+function groupsFor(lines: LoadedLine[]) {
+  const groups = new Map<string, { vendor: VendorRoute; lines: LoadedLine[] }>();
+  for (const line of lines) {
+    const current = groups.get(line.vendor.id) ?? { vendor: line.vendor, lines: [] };
+    current.lines.push(line);
+    groups.set(line.vendor.id, current);
+  }
+  return groups;
+}
+
+function decideVendor(
+  orderId: string,
+  group: { vendor: VendorRoute; lines: LoadedLine[] },
+  input: { paymentStatus: string | null; orderPaid: boolean; needsReview: boolean; hasUnassigned: boolean },
+) {
+  const existing = readDecision(orderId, group.vendor.id);
+  if (existing?.decision) return existing;
+  if (input.needsReview && (group.vendor.mode === "auto" || group.vendor.mode === "auto_supplier")) {
+    writeDecision(orderId, group.vendor.id, "team", "order_needs_review");
+    return readDecision(orderId, group.vendor.id);
+  }
+  if (group.vendor.mode === "auto") {
+    writeDecision(orderId, group.vendor.id, "auto", null);
+    return readDecision(orderId, group.vendor.id);
+  }
+  if (group.vendor.mode === "team") {
+    writeDecision(orderId, group.vendor.id, "team", null);
+    return readDecision(orderId, group.vendor.id);
+  }
+  const checked = evaluateAutoSupplier({
+    paymentStatus: input.paymentStatus,
+    orderPaid: input.orderPaid,
+    testMode: stripeTestMode(),
+    liveMode: stripeLiveMode(),
+    supplierOrderEmail: group.vendor.supplierOrderEmail,
+    orderHasUnassignedSku: input.hasUnassigned,
+    orderNeedsReview: input.needsReview,
+    lines: group.lines.map((line) => ({
+      supplierCostCents: line.supplierCostCents,
+      supplierShippingCents: line.supplierShippingCents,
+      paidCents: line.paidCents,
+    })),
+  });
+  writeDecision(orderId, group.vendor.id, checked.ok ? "auto_supplier" : "team", checked.ok ? null : checked.reason);
+  return readDecision(orderId, group.vendor.id);
+}
+
+/** Record enrollment and freeze each vendor decision at the pending-to-paid transition. */
+export function enrollPaidOrderMail(orderId: string, input: { paymentStatus: string | null }) {
+  try {
+    const stored = getOrder(orderId);
+    if (!stored || isTestSkuId(stored.productId) || stored.status === "test") return;
+    if (input.paymentStatus !== "paid" || stored.paidAt == null) return;
+    getDb()
+      .prepare("INSERT OR IGNORE INTO order_paid_mail (order_id, enrolled_at, attempts) VALUES (?, ?, 0)")
+      .run(orderId, Date.now());
+    const loaded = loadOrderMail(orderId);
+    if (!loaded) return;
+    const groups = groupsFor(loaded.lines);
+    const hasUnassigned = groups.has("unassigned");
+    for (const group of groups.values()) {
+      decideVendor(orderId, group, {
+        paymentStatus: input.paymentStatus,
+        orderPaid: true,
+        needsReview: Boolean(loaded.flag),
+        hasUnassigned,
+      });
+    }
+  } catch {
+    console.error("Paid order mail was not enrolled.");
+  }
+}
+
+function recoverStaleClaims(orderId: string, now: number) {
+  const rows = getDb()
+    .prepare(
+      "SELECT vendor_id, kind, claimed_at FROM order_vendor_mail WHERE order_id = ? AND sent_at IS NULL AND kind != 'decision'",
+    )
+    .all(orderId) as { vendor_id: string; kind: string; claimed_at: number | null }[];
+  for (const row of rows) {
+    if (row.claimed_at == null || now - row.claimed_at < STALE_CLAIM_MS) continue;
+    if (row.kind === "auto_supplier") {
+      markUncertain(orderId, row.vendor_id);
+      continue;
+    }
+    release(orderId, row.vendor_id, row.kind);
+  }
+}
+
+function placeable(status: string) {
+  return status === "needs_placing";
+}
+
+function waiting(status: string) {
+  return status === "paid" || status === "fulfilling";
+}
+
 /** Send paid-order mail once per order and vendor. Failures stay off the webhook path. */
 export async function notifyPaidOrderMail(orderId: string, input: { paymentStatus: string | null }) {
   try {
+    if (!enrolled(orderId)) return;
     const stored = getOrder(orderId);
     if (!stored || isUnpaidStatus(stored.status) || stored.paidAt == null) return;
     if (input.paymentStatus !== "paid") return;
+    if (isTestSkuId(stored.productId) || stored.status === "test") return;
+    if (waiting(stored.status)) return;
+    if (!placeable(stored.status) && stored.status !== "sent_to_supplier") return;
     const loaded = loadOrderMail(orderId);
     if (!loaded) return;
+    recoverStaleClaims(orderId, Date.now());
     const deskUrl = `${appOrigin()}/orders`;
     const alert = renderTeamAlert({ order: loaded.order, deskUrl });
-    await deliver(orderId, "team", "alert", { to: TEAM_ORDER_INBOX, subject: alert.subject, text: alert.text });
+    await deliver(orderId, "team", "alert", {
+      to: TEAM_ORDER_INBOX,
+      subject: testSubject(alert.subject),
+      text: alert.text,
+    });
+    if (!placeable(stored.status)) return;
 
-    const groups = new Map<string, { vendor: VendorRoute; lines: LoadedLine[] }>();
-    for (const line of loaded.lines) {
-      const current = groups.get(line.vendor.id) ?? { vendor: line.vendor, lines: [] };
-      current.lines.push(line);
-      groups.set(line.vendor.id, current);
-    }
+    const groups = groupsFor(loaded.lines);
     const hasUnassigned = groups.has("unassigned");
-
     for (const group of groups.values()) {
       const slice = vendorOrder(loaded.order, group.lines);
       try {
-        switch (group.vendor.mode) {
-          case "auto": {
-            const mail = renderAutoOrderMail({ vendor: group.vendor, order: slice });
-            await deliver(orderId, group.vendor.id, "auto", mail);
-            break;
-          }
-          case "team": {
-            const mail = renderTeamOrderSheet({ vendor: group.vendor, order: slice });
-            await deliver(orderId, group.vendor.id, "team", mail);
-            break;
-          }
-          case "auto_supplier": {
-            let decision = readDecision(orderId, group.vendor.id);
-            if (!decision) {
-              const checked = evaluateAutoSupplier({
-                paymentStatus: input.paymentStatus,
-                orderPaid: stored.paidAt != null && !isUnpaidStatus(stored.status),
-                testMode: stripeTestMode(),
-                supplierOrderEmail: group.vendor.supplierOrderEmail,
-                orderHasUnassignedSku: hasUnassigned,
-                lines: group.lines.map((line) => ({
-                  supplierCostCents: line.supplierCostCents,
-                  supplierShippingCents: line.supplierShippingCents,
-                  paidCents: line.paidCents,
-                })),
-              });
-              writeDecision(
-                orderId,
-                group.vendor.id,
-                checked.ok ? "auto_supplier" : "team",
-                checked.ok ? null : checked.reason,
-              );
-              decision = readDecision(orderId, group.vendor.id);
-            }
-            if (decision?.decision === "auto_supplier") {
-              const sheet = renderTeamOrderSheet({
-                vendor: { ...group.vendor, to: group.vendor.supplierOrderEmail, cc: group.vendor.supplierCc },
-                order: slice,
-                renderBody: group.vendor.renderBody,
-              });
-              await deliver(orderId, group.vendor.id, "auto_supplier", {
-                to: group.vendor.supplierOrderEmail,
-                cc: [...group.vendor.supplierCc],
-                subject: sheet.subject,
-                text: sheet.text,
-              });
-              const copy = renderTeamOrderSheet({
-                vendor: group.vendor,
-                order: slice,
-                sentTo: group.vendor.supplierOrderEmail,
-                renderBody: group.vendor.renderBody,
-              });
-              await deliver(orderId, group.vendor.id, "auto_supplier_copy", {
-                to: TEAM_ORDER_INBOX,
-                subject: teamOrderSentSubject(loaded.order.number, group.vendor.name),
-                text: copy.text,
-              });
-            } else {
-              const mail = renderTeamOrderSheet({
-                vendor: group.vendor,
-                order: slice,
-                fallbackReason: decision?.fallback_reason ?? "cost_unknown",
-                renderBody: group.vendor.renderBody,
-              });
-              await deliver(orderId, group.vendor.id, "team", mail);
-            }
-            break;
-          }
-          default: {
-            const _never: never = group.vendor.mode;
-            return _never;
-          }
+        let decision = readDecision(orderId, group.vendor.id);
+        if (!decision?.decision) {
+          decision = decideVendor(orderId, group, {
+            paymentStatus: input.paymentStatus,
+            orderPaid: true,
+            needsReview: Boolean(loaded.flag),
+            hasUnassigned,
+          });
         }
+        if (loaded.flag && (decision?.decision === "auto" || decision?.decision === "auto_supplier")) {
+          forceDecision(orderId, group.vendor.id, "team", "order_needs_review");
+          decision = readDecision(orderId, group.vendor.id);
+        }
+        if (decision?.decision === "auto") {
+          const mail = renderAutoOrderMail({ vendor: group.vendor, order: slice });
+          if (stripeTestMode()) {
+            await deliver(orderId, group.vendor.id, "auto", {
+              to: TEAM_ORDER_INBOX,
+              replyTo: TEAM_ORDER_INBOX,
+              subject: testSubject(mail.subject),
+              text: mail.text,
+              html: mail.html,
+            });
+          } else {
+            await deliver(orderId, group.vendor.id, "auto", {
+              ...mail,
+              replyTo: TEAM_ORDER_INBOX,
+            });
+          }
+          continue;
+        }
+        if (decision?.decision === "auto_supplier") {
+          const sheet = renderTeamOrderSheet({
+            vendor: { ...group.vendor, to: group.vendor.supplierOrderEmail, cc: group.vendor.supplierCc },
+            order: slice,
+            audience: "supplier",
+            renderBody: group.vendor.renderBody,
+          });
+          const sent = await deliver(orderId, group.vendor.id, "auto_supplier", {
+            to: group.vendor.supplierOrderEmail,
+            cc: [...group.vendor.supplierCc],
+            replyTo: TEAM_ORDER_INBOX,
+            subject: sheet.subject,
+            text: sheet.text,
+          });
+          if (sent && readDecision(orderId, group.vendor.id)?.decision === "auto_supplier") {
+            const copy = renderTeamOrderSheet({
+              vendor: group.vendor,
+              order: slice,
+              sentTo: group.vendor.supplierOrderEmail,
+              audience: "supplier",
+            });
+            await deliver(orderId, group.vendor.id, "auto_supplier_copy", {
+              to: TEAM_ORDER_INBOX,
+              subject: teamOrderSentSubject(loaded.order.number, group.vendor.name),
+              text: copy.text,
+            });
+          }
+          if (readDecision(orderId, group.vendor.id)?.fallback_reason === "supplier_send_uncertain") {
+            const mail = renderTeamOrderSheet({
+              vendor: group.vendor,
+              order: slice,
+              fallbackReason: "supplier_send_uncertain",
+            });
+            await deliver(orderId, group.vendor.id, "team", {
+              to: TEAM_ORDER_INBOX,
+              subject: testSubject(mail.subject),
+              text: mail.text,
+            });
+          }
+          continue;
+        }
+        const mail = renderTeamOrderSheet({
+          vendor: group.vendor,
+          order: slice,
+          fallbackReason: decision?.fallback_reason,
+        });
+        await deliver(orderId, group.vendor.id, "team", {
+          to: TEAM_ORDER_INBOX,
+          subject: testSubject(mail.subject),
+          text: mail.text,
+        });
       } catch {
         console.error("Paid order mail was not sent.");
       }
@@ -331,4 +500,45 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
   } catch {
     console.error("Paid order mail was not sent.");
   }
+}
+
+function mailComplete(orderId: string) {
+  const loaded = loadOrderMail(orderId);
+  if (!loaded) return true;
+  if (!alreadySent(orderId, "team", "alert")) return false;
+  if (loaded.status !== "needs_placing") return true;
+  const groups = groupsFor(loaded.lines);
+  for (const group of groups.values()) {
+    const decision = readDecision(orderId, group.vendor.id)?.decision;
+    if (decision === "auto" && !alreadySent(orderId, group.vendor.id, "auto")) return false;
+    if (decision === "auto_supplier") {
+      if (!alreadySent(orderId, group.vendor.id, "auto_supplier")) return false;
+      if (!alreadySent(orderId, group.vendor.id, "auto_supplier_copy")) return false;
+    }
+    if ((decision === "team" || !decision) && !alreadySent(orderId, group.vendor.id, "team")) return false;
+  }
+  return true;
+}
+
+/** Retry enrolled paid-order mail. Bounded attempts. Isolated from the payout sweep. */
+export async function sweepPaidOrderMail(now = Date.now()) {
+  const rows = getDb()
+    .prepare("SELECT order_id, attempts FROM order_paid_mail WHERE attempts < ?")
+    .all(MAX_ATTEMPTS) as { order_id: string; attempts: number }[];
+  for (const row of rows) {
+    try {
+      recoverStaleClaims(row.order_id, now);
+      const stored = getOrder(row.order_id);
+      if (stored && waiting(stored.status)) continue;
+      if (mailComplete(row.order_id)) continue;
+      getDb().prepare("UPDATE order_paid_mail SET attempts = attempts + 1 WHERE order_id = ?").run(row.order_id);
+      await notifyPaidOrderMail(row.order_id, { paymentStatus: "paid" });
+    } catch {
+      console.error("Paid order mail was not sent.");
+    }
+  }
+}
+
+export function paidOrderMailClaim(orderId: string, vendorId: string, kind: string) {
+  return readClaim(orderId, vendorId, kind);
 }

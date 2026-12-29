@@ -65,7 +65,7 @@ export const TEAM_ALERT_SUBJECT = "New paid order {order_number}";
 /** Copy sent to the team after an auto_supplier order email goes out. */
 export const TEAM_ORDER_SENT_SUBJECT = "[XV-AIsle ORDER SENT] {order_number} {vendor_name}";
 
-/** Auto supplier mail stays off when that vendor's recorded cost is over this many cents. */
+/** Auto supplier mail stays off when that vendor's cost plus shipping is over this many cents. */
 export const AUTO_SUPPLIER_MAX_COST_CENTS = 40000;
 
 export const UNASSIGNED_VENDOR_ID = "unassigned";
@@ -188,12 +188,16 @@ export function evaluateAutoSupplier(input: {
   paymentStatus: string | null;
   orderPaid: boolean;
   testMode: boolean;
+  liveMode: boolean;
   supplierOrderEmail: string;
   orderHasUnassignedSku: boolean;
+  orderNeedsReview: boolean;
   lines: AutoSupplierLineCost[];
 }): AutoSupplierDecision {
   if (input.paymentStatus !== "paid" || !input.orderPaid) return { ok: false, reason: "not_paid" };
   if (input.testMode) return { ok: false, reason: "test_mode" };
+  if (!input.liveMode) return { ok: false, reason: "not_live" };
+  if (input.orderNeedsReview) return { ok: false, reason: "order_needs_review" };
   if (!input.supplierOrderEmail.trim()) return { ok: false, reason: "missing_supplier_email" };
   if (input.orderHasUnassignedSku) return { ok: false, reason: "unassigned_sku" };
   if (input.lines.length === 0) return { ok: false, reason: "cost_unknown" };
@@ -211,7 +215,7 @@ export function evaluateAutoSupplier(input: {
     paidTotal += line.paidCents ?? 0;
   }
   if (costTotal + shippingTotal >= paidTotal) return { ok: false, reason: "cost_not_below_paid" };
-  if (costTotal > AUTO_SUPPLIER_MAX_COST_CENTS) return { ok: false, reason: "cost_over_limit" };
+  if (costTotal + shippingTotal > AUTO_SUPPLIER_MAX_COST_CENTS) return { ok: false, reason: "cost_over_limit" };
   return { ok: true };
 }
 

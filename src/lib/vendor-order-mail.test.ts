@@ -6,7 +6,10 @@ import test from "node:test";
 import { COMPANY_EMAIL } from "./company";
 import { orderChargeCents } from "./order-total";
 import {
+  newYorkStamp,
   parseTeamOrderSheet,
+  renderAutoOrderMail,
+  renderTeamAlert,
   renderTeamOrderSheet,
 } from "./vendor-order-mail";
 import {
@@ -85,7 +88,7 @@ test("team sheet parser round-trips escaped personalization", () => {
     vendor,
     order: {
       number: "XV-9",
-      paidAt: Date.UTC(2026, 11, 29),
+      paidAt: Date.UTC(2026, 11, 29, 17),
       shipToName: "Ada Buyer",
       shipToLine1: "1 Example Street",
       shipToLine2: "",
@@ -114,7 +117,148 @@ test("team sheet parser round-trips escaped personalization", () => {
   const parsed = parseTeamOrderSheet(sheet.text);
   assert.equal(parsed.orderNumber, "XV-9");
   assert.equal(parsed.lines[0]?.personalization, "Line one\nLine two");
-  assert.equal(parsed.shipToLine2, "Unknown");
+  assert.equal(parsed.shipToLine2, "None");
+  assert.equal(parsed.orderDate, "2026-12-29");
+});
+
+test("team sheet encodes address newlines and parses fallback fields before END", () => {
+  const vendor = DEFAULT_VENDOR_ROUTES.find((route) => route.id === "anderson-teak");
+  assert.ok(vendor);
+  if (!vendor) return;
+  const sheet = renderTeamOrderSheet({
+    vendor,
+    fallbackReason: "test_mode",
+    order: {
+      number: "XV-10",
+      paidAt: Date.UTC(2026, 11, 29, 17),
+      shipToName: "Ada\nBuyer",
+      shipToLine1: "1 Example Street",
+      shipToLine2: "",
+      shipToCity: "Atlanta",
+      shipToState: "GA",
+      shipToPostal: "30303",
+      shipToCountry: "United States",
+      rush: false,
+      lines: [
+        {
+          sku: "KC-033",
+          title: "Cart",
+          qty: 1,
+          personalization: null,
+          rush: false,
+          shipDaysMax: 3,
+          supplierCostUnitCents: null,
+        },
+        {
+          sku: "LS-024",
+          title: "Chair",
+          qty: 1,
+          personalization: null,
+          rush: false,
+          shipDaysMax: 9,
+          supplierCostUnitCents: null,
+        },
+      ],
+    },
+  });
+  assert.match(sheet.text, /ship_to_name: Ada\\nBuyer/);
+  assert.equal(sheet.text.includes("ship_to_name: Ada\nBuyer"), false);
+  const end = sheet.text.indexOf("\nEND\n");
+  const reason = sheet.text.indexOf("fallback_reason: test_mode");
+  assert.equal(reason > 0 && reason < end, true);
+  const parsed = parseTeamOrderSheet(sheet.text);
+  assert.equal(parsed.shipToName, "Ada\nBuyer");
+  assert.equal(parsed.fallbackReason, "test_mode");
+  assert.equal(parsed.lines[0]?.personalization, "None");
+  assert.equal(parsed.shipBy, "2027-01-01");
+});
+
+test("order dates use the New York calendar day of payment", () => {
+  assert.equal(newYorkStamp(Date.UTC(2026, 11, 29, 2)), "2026-12-28");
+  assert.equal(newYorkStamp(Date.UTC(2026, 11, 29, 17)), "2026-12-29");
+});
+
+test("maker email includes a rush line for each item", () => {
+  const vendor = DEFAULT_VENDOR_ROUTES.find((route) => route.id === "elaverix");
+  assert.ok(vendor);
+  if (!vendor) return;
+  const mail = renderAutoOrderMail({
+    vendor,
+    order: {
+      number: "XV-11",
+      paidAt: Date.UTC(2026, 11, 29, 17),
+      shipToName: "Ada Buyer",
+      shipToLine1: "1 Example Street",
+      shipToLine2: "",
+      shipToCity: "Atlanta",
+      shipToState: "GA",
+      shipToPostal: "30303",
+      shipToCountry: "United States",
+      rush: true,
+      lines: [
+        {
+          sku: "EL-HC-CAKE",
+          title: "Happy Camper 3D Cake Topper",
+          qty: 1,
+          personalization: "Sam 5",
+          rush: true,
+          shipDaysMax: 7,
+          supplierCostUnitCents: null,
+        },
+      ],
+    },
+  });
+  assert.match(mail.text, /- Rush: yes/);
+  const alert = renderTeamAlert({
+    order: {
+      number: "XV-11",
+      paidAt: Date.UTC(2026, 11, 29, 17),
+      shipToName: "Ada Buyer",
+      shipToLine1: "1 Example Street",
+      shipToLine2: "",
+      shipToCity: "Atlanta",
+      shipToState: "GA",
+      shipToPostal: "30303",
+      shipToCountry: "United States",
+      rush: false,
+      lines: [
+        {
+          sku: "EL-HC-CAKE",
+          title: "Happy Camper 3D Cake Topper",
+          qty: 1,
+          personalization: "Sam 5",
+          rush: false,
+          shipDaysMax: 7,
+          supplierCostUnitCents: null,
+        },
+      ],
+    },
+    deskUrl: "https://example.test/orders",
+  });
+  assert.equal(alert.subject, "New paid order XV-11");
+  assert.match(alert.text, /Order date: December 29, 2026/);
+});
+
+test("sendMail keeps a valid replyTo and drops an invalid one", async () => {
+  const { sendMail, startMailCapture, stopMailCapture, setMailDelivery } = await import("./server/mail");
+  setMailDelivery(async () => undefined);
+  const captured = startMailCapture();
+  await sendMail({
+    to: "orders@example.test",
+    replyTo: "Team Desk <desk@example.test>\nBcc: hidden@example.test",
+    subject: "Reply test",
+    text: "Hello",
+  });
+  await sendMail({
+    to: "orders@example.test",
+    replyTo: COMPANY_EMAIL,
+    subject: "Reply ok",
+    text: "Hello",
+  });
+  assert.equal(captured[0]?.replyTo, undefined);
+  assert.equal(captured[1]?.replyTo, COMPANY_EMAIL);
+  stopMailCapture();
+  setMailDelivery(null);
 });
 
 test("auto_supplier guardrails name the first failing reason", () => {
@@ -122,13 +266,17 @@ test("auto_supplier guardrails name the first failing reason", () => {
     paymentStatus: "paid",
     orderPaid: true,
     testMode: false,
+    liveMode: true,
     supplierOrderEmail: "orders@supplier.example",
     orderHasUnassignedSku: false,
+    orderNeedsReview: false,
     lines: [{ supplierCostCents: 20000, supplierShippingCents: 500, paidCents: 35400 }],
   };
   assert.deepEqual(evaluateAutoSupplier(base), { ok: true });
   assert.deepEqual(evaluateAutoSupplier({ ...base, paymentStatus: "unpaid" }), { ok: false, reason: "not_paid" });
   assert.deepEqual(evaluateAutoSupplier({ ...base, testMode: true }), { ok: false, reason: "test_mode" });
+  assert.deepEqual(evaluateAutoSupplier({ ...base, liveMode: false }), { ok: false, reason: "not_live" });
+  assert.deepEqual(evaluateAutoSupplier({ ...base, orderNeedsReview: true }), { ok: false, reason: "order_needs_review" });
   assert.deepEqual(evaluateAutoSupplier({ ...base, supplierOrderEmail: "" }), {
     ok: false,
     reason: "missing_supplier_email",
@@ -169,6 +317,13 @@ test("auto_supplier guardrails name the first failing reason", () => {
     evaluateAutoSupplier({
       ...base,
       lines: [{ supplierCostCents: 40001, supplierShippingCents: 0, paidCents: 70800 }],
+    }),
+    { ok: false, reason: "cost_over_limit" },
+  );
+  assert.deepEqual(
+    evaluateAutoSupplier({
+      ...base,
+      lines: [{ supplierCostCents: 39900, supplierShippingCents: 200, paidCents: 70800 }],
     }),
     { ok: false, reason: "cost_over_limit" },
   );
@@ -232,14 +387,14 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     const teak = await paidAnderson({ qty: 1, costCents: 0, shippingCents: 0 });
     const teakMail = capturedDefault.filter((message) => message.subject.includes(teak.number));
     assert.equal(
-      teakMail.some((message) => message.subject === teamOrderSubject(teak.number, "Anderson Teak")),
+      teakMail.some((message) => message.subject === `[TEST] ${teamOrderSubject(teak.number, "Anderson Teak")}`),
       true,
     );
     assert.equal(
-      teakMail.some((message) => message.subject === `New paid order ${teak.number}`),
+      teakMail.some((message) => message.subject === `[TEST] New paid order ${teak.number}`),
       true,
     );
-    const teakSheet = teakMail.find((message) => message.subject === teamOrderSubject(teak.number, "Anderson Teak"));
+    const teakSheet = teakMail.find((message) => message.subject === `[TEST] ${teamOrderSubject(teak.number, "Anderson Teak")}`);
     assert.ok(teakSheet?.text.startsWith("XVAISLE_ORDER_V1"));
     assert.equal(teakSheet?.text.includes("ada@example.com"), false);
     assert.equal(teakSheet?.text.includes("sk_test"), false);
@@ -270,11 +425,22 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     });
     assert.equal("error" in cakeSettled, false);
     assert.equal(
-      cakeCapture.some((message) => message.to === "elaverixpartystudio@gmail.com" && message.text.includes("Hi Valerie,")),
+      cakeCapture.some(
+        (message) =>
+          message.to === COMPANY_EMAIL &&
+          message.subject.startsWith("[TEST] New XV-AIsle order") &&
+          message.text.includes("Hi Valerie,") &&
+          message.text.includes("- Rush: no") &&
+          (message.cc ?? []).length === 0,
+      ),
       true,
     );
     assert.equal(
-      cakeCapture.some((message) => message.subject === `New paid order ${cake.order.number}`),
+      cakeCapture.some((message) => message.to === "elaverixpartystudio@gmail.com"),
+      false,
+    );
+    assert.equal(
+      cakeCapture.some((message) => message.subject === `[TEST] New paid order ${cake.order.number}`),
       true,
     );
     stopMailCapture();
@@ -290,7 +456,8 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
         extraUnassigned: reason === "unassigned_sku",
       });
       const expectedReason = reason === "shipping_unknown" ? "cost_unknown" : reason;
-      const sheet = mail.find((message) => message.subject === teamOrderSubject(order.number, "Anderson Teak"));
+      const prefix = process.env.STRIPE_SECRET_KEY?.startsWith("sk_test") ? "[TEST] " : "";
+      const sheet = mail.find((message) => message.subject === `${prefix}${teamOrderSubject(order.number, "Anderson Teak")}`);
       assert.ok(sheet, `missing fallback sheet for ${reason}`);
       assert.match(sheet?.text ?? "", new RegExp(`fallback_reason: ${expectedReason}`));
       assert.equal(
@@ -306,7 +473,7 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
       process.env.STRIPE_SECRET_KEY = "sk_test_vendor_mail";
     });
 
-    delete process.env.STRIPE_SECRET_KEY;
+    process.env.STRIPE_SECRET_KEY = "sk_live_vendor_mail";
 
     setVendorRoutesForTest(routesWithAnderson(""));
     const missingMail = startMailCapture();
@@ -417,10 +584,14 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     assert.equal(supplier?.subject, teamOrderSubject(passOrder.number, "Anderson Teak"));
     assert.equal(supplier?.text.startsWith("XVAISLE_ORDER_V1"), true);
     assert.equal(supplier?.text.includes("fallback_reason:"), false);
+    assert.equal(supplier?.text.includes("Place this order with the supplier"), false);
+    assert.equal(supplier?.replyTo, COMPANY_EMAIL);
     assert.equal(/card|payment|stripe|ada@example.com/i.test(supplier?.text ?? ""), false);
     assert.ok(sentCopy, "team SENT copy");
     assert.equal(sentCopy?.to, COMPANY_EMAIL);
     assert.match(sentCopy?.text ?? "", /sent_to: orders@supplier.example/);
+    assert.equal(sentCopy?.text.includes("Place this order with the supplier"), false);
+    assert.equal((sentCopy?.text.indexOf("sent_to:") ?? -1) < (sentCopy?.text.indexOf("\nEND") ?? -1), true);
     assert.equal(
       passMail.some((message) => message.subject === teamOrderSubject(passOrder.number, "Anderson Teak") && message.to === COMPANY_EMAIL),
       false,
@@ -468,7 +639,7 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
       true,
     );
     assert.equal(
-      mixedMail.some((message) => message.to === "elaverixpartystudio@gmail.com"),
+      mixedMail.some((message) => message.to === "elaverixpartystudio@gmail.com" && message.replyTo === COMPANY_EMAIL),
       true,
     );
     stopMailCapture();
@@ -509,6 +680,361 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     assert.equal(decision.decision, "team");
     assert.equal(decision.fallback_reason, "cost_not_below_paid");
     stopMailCapture();
+
+    process.env.STRIPE_SECRET_KEY = "sk_live_vendor_mail";
+    setVendorRoutesForTest(null);
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const concurrentPending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in concurrentPending), "error" in concurrentPending ? concurrentPending.error : "");
+    if ("error" in concurrentPending) return;
+    const concurrentCharge = orderChargeCents(
+      concurrentPending.order.amountCents,
+      concurrentPending.order.taxCents,
+      concurrentPending.order.rushCents,
+    );
+    const concurrentSettled = await settleCheckoutSession({
+      id: `cs_${concurrentPending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: concurrentCharge,
+      metadata: { kind: "order", order_id: concurrentPending.order.id },
+      payment_intent: {
+        id: `pi_${concurrentPending.order.id}`,
+        latest_charge: { id: `ch_${concurrentPending.order.id}` },
+      },
+    });
+    assert.equal("error" in concurrentSettled, false);
+    getDb().prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind != 'decision'").run(concurrentPending.order.id);
+    setMailDelivery(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+    const concurrentMail = startMailCapture();
+    await Promise.all([
+      notifyPaidOrderMail(concurrentPending.order.id, { paymentStatus: "paid" }),
+      notifyPaidOrderMail(concurrentPending.order.id, { paymentStatus: "paid" }),
+    ]);
+    const alertCount = concurrentMail.filter((message) => message.subject.includes(`New paid order ${concurrentPending.order.number}`)).length;
+    const sheetCount = concurrentMail.filter((message) =>
+      message.subject.includes(teamOrderSubject(concurrentPending.order.number, "Anderson Teak")),
+    ).length;
+    assert.equal(alertCount, 1);
+    assert.equal(sheetCount, 1);
+    stopMailCapture();
+    setMailDelivery(async () => undefined);
+
+    const shippedMail = startMailCapture();
+    getDb().prepare("UPDATE orders SET status = 'shipped' WHERE id = ?").run(concurrentPending.order.id);
+    const resettle = await settleCheckoutSession({
+      id: `cs_${concurrentPending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: concurrentCharge,
+      metadata: { kind: "order", order_id: concurrentPending.order.id },
+      payment_intent: {
+        id: `pi_${concurrentPending.order.id}`,
+        latest_charge: { id: `ch_${concurrentPending.order.id}` },
+      },
+    });
+    assert.equal("error" in resettle, false);
+    await notifyPaidOrderMail(concurrentPending.order.id, { paymentStatus: "paid" });
+    assert.equal(shippedMail.length, 0);
+    stopMailCapture();
+
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const waitPending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in waitPending), "error" in waitPending ? waitPending.error : "");
+    if ("error" in waitPending) return;
+    const waitCharge = orderChargeCents(waitPending.order.amountCents, waitPending.order.taxCents, waitPending.order.rushCents);
+    await settleCheckoutSession({
+      id: `cs_${waitPending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: waitCharge,
+      metadata: { kind: "order", order_id: waitPending.order.id },
+      payment_intent: { id: `pi_${waitPending.order.id}`, latest_charge: { id: `ch_${waitPending.order.id}` } },
+    });
+    getDb().prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind != 'decision'").run(waitPending.order.id);
+    getDb().prepare("UPDATE orders SET status = 'fulfilling' WHERE id = ?").run(waitPending.order.id);
+    const waitMail = startMailCapture();
+    await notifyPaidOrderMail(waitPending.order.id, { paymentStatus: "paid" });
+    assert.equal(waitMail.length, 0);
+    getDb().prepare("UPDATE orders SET status = 'needs_placing' WHERE id = ?").run(waitPending.order.id);
+    await notifyPaidOrderMail(waitPending.order.id, { paymentStatus: "paid" });
+    assert.equal(waitMail.length > 0, true);
+    stopMailCapture();
+
+    getDb().prepare("UPDATE orders SET fulfillment_flag = 'review' WHERE id = ?").run(cake.order.id);
+    getDb().prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind != 'decision'").run(cake.order.id);
+    getDb()
+      .prepare("UPDATE order_vendor_mail SET decision = 'team', fallback_reason = 'order_needs_review' WHERE order_id = ? AND vendor_id = 'elaverix' AND kind = 'decision'")
+      .run(cake.order.id);
+    const reviewMail = startMailCapture();
+    await notifyPaidOrderMail(cake.order.id, { paymentStatus: "paid" });
+    assert.equal(
+      reviewMail.some((message) => message.to === "elaverixpartystudio@gmail.com"),
+      false,
+    );
+    assert.equal(
+      reviewMail.some((message) => message.text.includes("fallback_reason: order_needs_review")),
+      true,
+    );
+    stopMailCapture();
+
+    setVendorRoutesForTest(routesWithAnderson("orders@supplier.example"));
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const stalePending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in stalePending), "error" in stalePending ? stalePending.error : "");
+    if ("error" in stalePending) return;
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 20000, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    getDb().prepare("UPDATE order_lines SET amount_cents = 50000 WHERE order_id = ?").run(stalePending.order.id);
+    const staleCharge = orderChargeCents(stalePending.order.amountCents, stalePending.order.taxCents, stalePending.order.rushCents);
+    await settleCheckoutSession({
+      id: `cs_${stalePending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: staleCharge,
+      metadata: { kind: "order", order_id: stalePending.order.id },
+      payment_intent: { id: `pi_${stalePending.order.id}`, latest_charge: { id: `ch_${stalePending.order.id}` } },
+    });
+    getDb()
+      .prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind IN ('auto_supplier', 'auto_supplier_copy', 'team')")
+      .run(stalePending.order.id);
+    getDb()
+      .prepare(
+        "INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, claimed_at, decision, fallback_reason) VALUES (?, 'anderson-teak', 'auto_supplier', NULL, ?, NULL, NULL)",
+      )
+      .run(stalePending.order.id, Date.now() - 20 * 60 * 1000);
+    const { sweepPaidOrderMail } = await import("./server/paid-order-mail");
+    const staleMail = startMailCapture();
+    await sweepPaidOrderMail();
+    assert.equal(
+      staleMail.some((message) => message.to === "orders@supplier.example"),
+      false,
+    );
+    assert.equal(
+      staleMail.some((message) => message.text.includes("fallback_reason: supplier_send_uncertain")),
+      true,
+    );
+    stopMailCapture();
+
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    setVendorRoutesForTest(null);
+    const retryPending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in retryPending), "error" in retryPending ? retryPending.error : "");
+    if ("error" in retryPending) return;
+    setMailDelivery(async () => {
+      throw new Error("mail down");
+    });
+    const retryCharge = orderChargeCents(retryPending.order.amountCents, retryPending.order.taxCents, retryPending.order.rushCents);
+    await settleCheckoutSession({
+      id: `cs_${retryPending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: retryCharge,
+      metadata: { kind: "order", order_id: retryPending.order.id },
+      payment_intent: { id: `pi_${retryPending.order.id}`, latest_charge: { id: `ch_${retryPending.order.id}` } },
+    });
+    setMailDelivery(async () => undefined);
+    const retryMail = startMailCapture();
+    await sweepPaidOrderMail();
+    assert.equal(
+      retryMail.some((message) => message.subject === teamOrderSubject(retryPending.order.number, "Anderson Teak")),
+      true,
+    );
+    stopMailCapture();
+
+    const frozen = getDb()
+      .prepare("SELECT decision FROM order_vendor_mail WHERE order_id = ? AND vendor_id = 'anderson-teak' AND kind = 'decision'")
+      .get(retryPending.order.id) as { decision: string };
+    assert.equal(frozen.decision, "team");
+    setVendorRoutesForTest(
+      DEFAULT_VENDOR_ROUTES.map((route) => (route.id === "anderson-teak" ? { ...route, mode: "auto" as const } : route)),
+    );
+    const frozenMail = startMailCapture();
+    await notifyPaidOrderMail(retryPending.order.id, { paymentStatus: "paid" });
+    assert.equal(frozenMail.length, 0);
+    stopMailCapture();
+
+    process.env.STRIPE_SECRET_KEY = "sk_live_vendor_mail";
+    setVendorRoutesForTest(null);
+    const { enrollPaidOrderMail } = await import("./server/paid-order-mail");
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("EL-HC-CAKE");
+    const reviewPending = createPendingOrder({
+      productId: "EL-HC-CAKE",
+      qty: 1,
+      ship: SHIP,
+      personalization: "Sam 5",
+    });
+    assert.ok(!("error" in reviewPending), "error" in reviewPending ? reviewPending.error : "");
+    if ("error" in reviewPending) return;
+    getDb()
+      .prepare("UPDATE orders SET status = 'paid', paid_at = ?, fulfillment_flag = 'retried' WHERE id = ?")
+      .run(Date.now(), reviewPending.order.id);
+    enrollPaidOrderMail(reviewPending.order.id, { paymentStatus: "paid" });
+    getDb().prepare("UPDATE orders SET status = 'needs_placing' WHERE id = ?").run(reviewPending.order.id);
+    const reviewCapture = startMailCapture();
+    await notifyPaidOrderMail(reviewPending.order.id, { paymentStatus: "paid" });
+    assert.equal(
+      reviewCapture.some((message) => message.to === "elaverixpartystudio@gmail.com"),
+      false,
+    );
+    assert.equal(
+      reviewCapture.some(
+        (message) => message.to === COMPANY_EMAIL && message.text.includes("fallback_reason: order_needs_review"),
+      ),
+      true,
+    );
+    stopMailCapture();
+
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const sentPending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in sentPending), "error" in sentPending ? sentPending.error : "");
+    if ("error" in sentPending) return;
+    getDb().prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ?").run(Date.now(), sentPending.order.id);
+    enrollPaidOrderMail(sentPending.order.id, { paymentStatus: "paid" });
+    getDb().prepare("UPDATE orders SET status = 'sent_to_supplier' WHERE id = ?").run(sentPending.order.id);
+    const sentCapture = startMailCapture();
+    await notifyPaidOrderMail(sentPending.order.id, { paymentStatus: "paid" });
+    assert.equal(
+      sentCapture.some((message) => message.subject.includes(teamOrderSubject(sentPending.order.number, "Anderson Teak"))),
+      false,
+    );
+    stopMailCapture();
+
+    getDb().prepare("UPDATE orders SET status = 'test', paid_at = ? WHERE id = ?").run(Date.now(), sentPending.order.id);
+    const testCapture = startMailCapture();
+    await notifyPaidOrderMail(sentPending.order.id, { paymentStatus: "paid" });
+    assert.equal(testCapture.length, 0);
+    stopMailCapture();
+
+    delete process.env.STRIPE_SECRET_KEY;
+    setVendorRoutesForTest(routesWithAnderson("orders@supplier.example"));
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const livePending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in livePending), "error" in livePending ? livePending.error : "");
+    if ("error" in livePending) return;
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 20000, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    getDb().prepare("UPDATE order_lines SET amount_cents = 50000 WHERE order_id = ?").run(livePending.order.id);
+    getDb().prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ?").run(Date.now(), livePending.order.id);
+    enrollPaidOrderMail(livePending.order.id, { paymentStatus: "paid" });
+    getDb().prepare("UPDATE orders SET status = 'needs_placing' WHERE id = ?").run(livePending.order.id);
+    const liveCapture = startMailCapture();
+    await notifyPaidOrderMail(livePending.order.id, { paymentStatus: "paid" });
+    assert.equal(
+      liveCapture.some((message) => message.to === "orders@supplier.example"),
+      false,
+    );
+    assert.equal(
+      liveCapture.some((message) => message.text.includes("fallback_reason: not_live")),
+      true,
+    );
+    stopMailCapture();
+
+    process.env.STRIPE_SECRET_KEY = "sk_live_vendor_mail";
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const qtyPending = createPendingOrder({ productId: "KC-033", qty: 2, ship: SHIP });
+    assert.ok(!("error" in qtyPending), "error" in qtyPending ? qtyPending.error : "");
+    if ("error" in qtyPending) return;
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 20000, supplier_shipping_cents = 100 WHERE product_id = ?")
+      .run("KC-033");
+    getDb().prepare("UPDATE order_lines SET amount_cents = 90000 WHERE order_id = ?").run(qtyPending.order.id);
+    const qtyCharge = orderChargeCents(qtyPending.order.amountCents, qtyPending.order.taxCents, qtyPending.order.rushCents);
+    const qtyMail = startMailCapture();
+    const qtySettled = await settleCheckoutSession({
+      id: `cs_${qtyPending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: qtyCharge,
+      metadata: { kind: "order", order_id: qtyPending.order.id },
+      payment_intent: { id: `pi_${qtyPending.order.id}`, latest_charge: { id: `ch_${qtyPending.order.id}` } },
+    });
+    assert.equal("error" in qtySettled, false);
+    assert.equal(
+      qtyMail.some((message) => message.to === "orders@supplier.example"),
+      false,
+    );
+    assert.equal(
+      qtyMail.some((message) => message.text.includes("fallback_reason: cost_over_limit")),
+      true,
+    );
+    stopMailCapture();
+
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 0, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    const failPending = createPendingOrder({ productId: "KC-033", qty: 1, ship: SHIP });
+    assert.ok(!("error" in failPending), "error" in failPending ? failPending.error : "");
+    if ("error" in failPending) return;
+    getDb()
+      .prepare("UPDATE listings SET supplier_cost_cents = 20000, supplier_shipping_cents = 0 WHERE product_id = ?")
+      .run("KC-033");
+    getDb().prepare("UPDATE order_lines SET amount_cents = 50000 WHERE order_id = ?").run(failPending.order.id);
+    setMailDelivery(async (message) => {
+      if (message.to === "orders@supplier.example") throw new Error("supplier mail down");
+    });
+    const failCharge = orderChargeCents(failPending.order.amountCents, failPending.order.taxCents, failPending.order.rushCents);
+    const failMail = startMailCapture();
+    await settleCheckoutSession({
+      id: `cs_${failPending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: failCharge,
+      metadata: { kind: "order", order_id: failPending.order.id },
+      payment_intent: { id: `pi_${failPending.order.id}`, latest_charge: { id: `ch_${failPending.order.id}` } },
+    });
+    assert.equal(
+      failMail.some((message) => message.subject === teamOrderSentSubject(failPending.order.number, "Anderson Teak")),
+      false,
+    );
+    assert.equal(
+      failMail.some((message) => message.text.includes("fallback_reason: supplier_send_uncertain")),
+      true,
+    );
+    stopMailCapture();
+    setMailDelivery(async () => undefined);
+    setVendorRoutesForTest(null);
   } finally {
     setVendorRoutesForTest(null);
     if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
