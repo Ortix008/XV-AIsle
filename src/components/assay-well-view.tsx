@@ -62,17 +62,17 @@ export function AssayWellView({
       data-assay-sku={view.sku}
     >
       {shopCard ? (
-        <div className="assay-stage">
-          {children}
+        <>
+          <div className="assay-stage">{children}</div>
+          <AssayButton view={view} />
           <AssayOverlay view={view} includeButton={false} />
-        </div>
+        </>
       ) : (
         <>
           {children}
           <AssayOverlay view={view} />
         </>
       )}
-      {shopCard ? <AssayButton view={view} /> : null}
     </div>
   );
 }
