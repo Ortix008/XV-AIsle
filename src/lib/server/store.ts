@@ -1253,6 +1253,7 @@ const LINK_COLUMNS = {
 
 function rememberShopperLink(orderId: string, hash: string, kind: string) {
   if (!hash) return;
+  if (kind !== "customer_link_hash" && kind !== "ship_link_hash") return;
   getDb()
     .prepare(
       "INSERT OR IGNORE INTO order_shopper_links (token_hash, order_id, kind, created_at) VALUES (?, ?, ?, ?)",
@@ -1260,16 +1261,19 @@ function rememberShopperLink(orderId: string, hash: string, kind: string) {
     .run(hash, orderId, kind, Date.now());
 }
 
-export function issueOrderToken(orderId: string, column: keyof typeof LINK_COLUMNS) {
+export function issueOrderToken(
+  orderId: string,
+  column: keyof typeof LINK_COLUMNS,
+  options?: { retainPrevious?: boolean },
+) {
   const token = randomBytes(32).toString("hex");
   const name = LINK_COLUMNS[column];
   const previous = getDb().prepare(`SELECT ${name} AS hash FROM orders WHERE id = ?`).get(orderId) as
     | { hash: string | null }
     | undefined;
-  if (previous?.hash) rememberShopperLink(orderId, previous.hash, column);
+  if (options?.retainPrevious && previous?.hash) rememberShopperLink(orderId, previous.hash, column);
   const hash = receiptHash(token);
   getDb().prepare(`UPDATE orders SET ${name} = ? WHERE id = ?`).run(hash, orderId);
-  rememberShopperLink(orderId, hash, column);
   return token;
 }
 
@@ -1283,7 +1287,9 @@ export function orderByReceiptToken(token: string) {
     .get(hash, hash, hash) as { id: string } | undefined;
   if (row) return getOrder(row.id);
   const extra = getDb()
-    .prepare("SELECT order_id FROM order_shopper_links WHERE token_hash = ?")
+    .prepare(
+      "SELECT order_id FROM order_shopper_links WHERE token_hash = ? AND kind IN ('customer_link_hash', 'ship_link_hash')",
+    )
     .get(hash) as { order_id: string } | undefined;
   return extra ? getOrder(extra.order_id) : null;
 }
@@ -1345,10 +1351,20 @@ export function markShipped(
 }
 
 /** First tracking save from a vendor order link. Later saves are refused so the shopper is emailed once. */
-export async function markShippedFromVendorLink(orderId: string, carrier: string, tracking: string) {
+export async function markShippedFromVendorLink(
+  orderId: string,
+  carrier: string,
+  tracking: string,
+  options?: { team?: boolean },
+) {
   const carrierName = carrier.trim();
-  const trackingNumber = tracking.trim();
-  if (carrierName.length < 2 || carrierName.length > 40) return { error: "Name the carrier." as const };
+  const trackingNumber = tracking.replace(/\s+/g, "");
+  const saved = options?.team
+    ? ("Tracking is already saved. Corrections go through the store desk." as const)
+    : ("Tracking is already saved. Reply to the email for corrections." as const);
+  if (/[\u0000-\u001F\u007F]/.test(carrierName) || carrierName.length < 2 || carrierName.length > 40) {
+    return { error: "Name the carrier." as const };
+  }
   if (!/^[A-Za-z0-9-]{4,40}$/.test(trackingNumber)) {
     return { error: "Add a tracking number made of letters, numbers, and dashes." as const };
   }
@@ -1361,8 +1377,11 @@ export async function markShippedFromVendorLink(orderId: string, carrier: string
   if (order.status === "refunded" || order.refundedAt) return { error: "This order is refunded." as const };
   if (order.status === "cancelled" || order.status === "canceled") return { error: "This order is cancelled." as const };
   if (order.deliveredAt || order.status === "delivered") return { error: "This order is already delivered." as const };
-  if (order.shippedAt || order.status === "shipped" || order.trackingNumber) {
-    return { error: "Tracking is already saved. Reply to the email for corrections." as const };
+  if (order.status !== "needs_placing" && order.status !== "ordered") {
+    return { error: "This order cannot be updated from this link." as const };
+  }
+  if (order.shippedAt || order.trackingNumber) {
+    return { error: saved };
   }
   const now = Date.now();
   const db = getDb();
@@ -1382,13 +1401,13 @@ export async function markShippedFromVendorLink(orderId: string, carrier: string
              AND tracking_number IS NULL
              AND delivered_at IS NULL
              AND paid_at IS NOT NULL
-             AND status NOT IN ('pending', 'expired', 'test', 'refunded', 'cancelled', 'canceled', 'shipped', 'delivered')`,
+             AND status IN ('needs_placing', 'ordered')`,
         )
         .run(carrierName, trackingNumber, now, now, orderId),
     );
     db.exec("COMMIT");
     if (updated !== 1) {
-      return { error: "Tracking is already saved. Reply to the email for corrections." as const };
+      return { error: saved };
     }
   } catch (error) {
     db.exec("ROLLBACK");
@@ -1449,6 +1468,38 @@ export function ordersForAccount(accountId: string) {
       | undefined;
     return orderFrom(row, listing);
   });
+}
+
+/** Shared receipt fields for the first send and a later retry. The token is issued by the caller. */
+export function customerReceiptMailInput(
+  order: StoreOrder,
+  listing: StoreListing | null,
+  token: string,
+) {
+  return {
+    orderId: order.id,
+    to: order.email,
+    number: order.number,
+    title: order.title ?? listing?.title ?? "Order",
+    qty: order.qty,
+    amountCents: order.amountCents,
+    taxCents: order.taxCents,
+    rushCents: order.rushCents,
+    personalization: isElaverixSku(order.productId) ? order.personalization : null,
+    rush: isElaverixSku(order.productId) ? order.rush : null,
+    taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
+    shipsFrom: listing?.shipsFrom ?? null,
+    eta: etaFromListing(listing),
+    shipDaysMin: listing?.shipDaysMin ?? 0,
+    shipDaysMax: listing?.shipDaysMax ?? 0,
+    supplierName: listing?.supplierName ?? null,
+    supplierUsConfirmed: listing?.supplierUsConfirmed ?? false,
+    token,
+    productId: order.productId,
+    returnAddress: isElaverixSku(order.productId)
+      ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
+      : formatOrderReturn(order),
+  };
 }
 
 function paidNotice(order: StoreOrder, listing: StoreListing | null) {
@@ -1582,30 +1633,7 @@ export async function fulfillPaidOrder(orderId: string) {
   const current = getOrder(orderId);
   if (current && !isBlockedTestOrder(current.number) && current.status !== "test") {
     const token = issueOrderToken(orderId, "customer_link_hash");
-    await sendCustomerReceipt({
-      orderId: current.id,
-      to: current.email,
-      number: current.number,
-      title: current.title ?? listing?.title ?? "Order",
-      qty: current.qty,
-      amountCents: current.amountCents,
-      taxCents: current.taxCents,
-      rushCents: current.rushCents,
-      personalization: isElaverixSku(current.productId) ? current.personalization : null,
-      rush: isElaverixSku(current.productId) ? current.rush : null,
-      taxLabel: current.shipCounty && current.taxCents ? floridaTaxLabel(current.shipCounty) : null,
-      shipsFrom: listing?.shipsFrom ?? null,
-      eta: etaFromListing(listing),
-      shipDaysMin: listing?.shipDaysMin ?? 0,
-      shipDaysMax: listing?.shipDaysMax ?? 0,
-      supplierName: listing?.supplierName ?? null,
-      supplierUsConfirmed: listing?.supplierUsConfirmed ?? false,
-      token,
-      productId: current.productId,
-      returnAddress: isElaverixSku(current.productId)
-        ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
-        : formatOrderReturn(current),
-    });
+    await sendCustomerReceipt(customerReceiptMailInput(current, listing, token));
   }
   return getOrder(orderId);
 }

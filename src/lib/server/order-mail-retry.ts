@@ -1,9 +1,6 @@
 import { isUnpaidStatus } from "../order-status";
 import { isTestSkuId } from "../test-sku";
-import { etaFromListing } from "../order-facts";
-import { isElaverixSku, ELAVERIX_RETURNS_LINE } from "../elaverix";
-import { floridaTaxLabel } from "../florida-tax";
-import { supportAddress } from "../signup-copy";
+import { isElaverixSku } from "../elaverix";
 import { changed, getDb } from "./db";
 import { smtpConfigured } from "./mail";
 import {
@@ -12,13 +9,21 @@ import {
   sendShippedMail,
   type OpsAlertKind,
 } from "./order-mail";
-import { formatOrderReturn } from "./supplier-returns";
-import { getListing, getOrder, issueOrderToken } from "./store";
+import { customerReceiptMailInput, getListing, getOrder, issueOrderToken } from "./store";
+import { orderHasVendorConfirm } from "./vendor-order-link";
 
 const MAX_ATTEMPTS = 5;
 const STALE_CLAIM_MS = 15 * 60 * 1000;
 
 export type ShopperMailRetryKind = "receipt" | "shipped" | `ops:${OpsAlertKind}`;
+
+export type ShopperMailRetryPayload = {
+  expectedCents?: number | null;
+  paidCents?: number | null;
+  alreadyPaid?: boolean;
+  title?: string | null;
+  supplierOrderUrl?: string | null;
+};
 
 function opsAddress() {
   return process.env.ORDER_ALERT_EMAIL?.trim() ?? "";
@@ -31,19 +36,66 @@ function retryableRecipient(kind: string, to: string) {
   return true;
 }
 
+function orderClosed(order: NonNullable<ReturnType<typeof getOrder>>) {
+  if (order.status === "refunded" || order.refundedAt) return true;
+  if (order.status === "cancelled" || order.status === "canceled") return true;
+  return false;
+}
+
 /** Record a failed first send. Older orders are never enrolled from a backfill scan. */
-export function enrollShopperMailRetry(orderId: string, kind: ShopperMailRetryKind, to: string) {
+export function enrollShopperMailRetry(
+  orderId: string,
+  kind: ShopperMailRetryKind,
+  to: string,
+  payload?: ShopperMailRetryPayload,
+) {
   try {
     if (!retryableRecipient(kind, to)) return;
     getDb()
       .prepare(
-        `INSERT INTO order_mail_retry (order_id, kind, enrolled_at, attempts, claimed_at, sent_at, skip_reason)
-         VALUES (?, ?, ?, 0, NULL, NULL, NULL)
-         ON CONFLICT(order_id, kind) DO NOTHING`,
+        `INSERT INTO order_mail_retry (
+           order_id, kind, enrolled_at, attempts, claimed_at, sent_at, skip_reason,
+           expected_cents, paid_cents, already_paid, title, supplier_order_url
+         )
+         VALUES (?, ?, ?, 0, NULL, NULL, NULL, ?, ?, ?, ?, ?)
+         ON CONFLICT(order_id, kind) DO UPDATE SET
+           enrolled_at = excluded.enrolled_at,
+           attempts = 0,
+           claimed_at = NULL,
+           sent_at = NULL,
+           skip_reason = NULL,
+           expected_cents = excluded.expected_cents,
+           paid_cents = excluded.paid_cents,
+           already_paid = excluded.already_paid,
+           title = excluded.title,
+           supplier_order_url = excluded.supplier_order_url
+         WHERE order_mail_retry.sent_at IS NOT NULL`,
       )
-      .run(orderId, kind, Date.now());
+      .run(
+        orderId,
+        kind,
+        Date.now(),
+        payload?.expectedCents ?? null,
+        payload?.paidCents ?? null,
+        payload?.alreadyPaid == null ? null : payload.alreadyPaid ? 1 : 0,
+        payload?.title ?? null,
+        payload?.supplierOrderUrl ?? null,
+      );
   } catch {
     console.error("Mail retry was not enrolled.");
+  }
+}
+
+/** A later successful send of the same kind clears a pending retry. */
+export function clearShopperMailRetry(orderId: string, kind: string) {
+  try {
+    getDb()
+      .prepare(
+        "UPDATE order_mail_retry SET sent_at = ?, claimed_at = NULL, skip_reason = NULL WHERE order_id = ? AND kind = ? AND sent_at IS NULL",
+      )
+      .run(Date.now(), orderId, kind);
+  } catch {
+    console.error("Mail retry was not cleared.");
   }
 }
 
@@ -95,7 +147,7 @@ function skip(orderId: string, kind: string, reason: string) {
 
 async function retryReceipt(orderId: string) {
   const order = getOrder(orderId);
-  if (!order || isUnpaidStatus(order.status) || isTestSkuId(order.productId) || order.status === "test") {
+  if (!order || isUnpaidStatus(order.status) || isTestSkuId(order.productId) || order.status === "test" || orderClosed(order)) {
     skip(orderId, "receipt", "not_retryable");
     return;
   }
@@ -104,38 +156,15 @@ async function retryReceipt(orderId: string) {
     return;
   }
   const listing = getListing(order.productId);
-  const token = issueOrderToken(orderId, "customer_link_hash");
-  const mailed = await sendCustomerReceipt({
-    orderId,
-    to: order.email,
-    number: order.number,
-    title: order.title ?? listing?.title ?? "Order",
-    qty: order.qty,
-    amountCents: order.amountCents,
-    taxCents: order.taxCents,
-    rushCents: order.rushCents,
-    personalization: isElaverixSku(order.productId) ? order.personalization : null,
-    rush: isElaverixSku(order.productId) ? order.rush : null,
-    taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
-    shipsFrom: listing?.shipsFrom ?? null,
-    eta: etaFromListing(listing),
-    shipDaysMin: listing?.shipDaysMin ?? 0,
-    shipDaysMax: listing?.shipDaysMax ?? 0,
-    supplierName: listing?.supplierName ?? null,
-    supplierUsConfirmed: listing?.supplierUsConfirmed ?? false,
-    token,
-    productId: order.productId,
-    returnAddress: isElaverixSku(order.productId)
-      ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
-      : formatOrderReturn(order),
-  });
+  const token = issueOrderToken(orderId, "customer_link_hash", { retainPrevious: true });
+  const mailed = await sendCustomerReceipt(customerReceiptMailInput(order, listing, token));
   if (mailed.sent) markSent(orderId, "receipt");
   else release(orderId, "receipt");
 }
 
 async function retryShipped(orderId: string) {
   const order = getOrder(orderId);
-  if (!order || !order.carrier || !order.trackingNumber) {
+  if (!order || orderClosed(order) || !order.carrier || !order.trackingNumber) {
     skip(orderId, "shipped", "not_retryable");
     return;
   }
@@ -143,7 +172,7 @@ async function retryShipped(orderId: string) {
     skip(orderId, "shipped", "missing_recipient");
     return;
   }
-  const token = issueOrderToken(orderId, "ship_link_hash");
+  const token = issueOrderToken(orderId, "ship_link_hash", { retainPrevious: true });
   const mailed = await sendShippedMail({
     orderId,
     to: order.email,
@@ -160,7 +189,11 @@ async function retryShipped(orderId: string) {
 async function retryOps(orderId: string, kind: string) {
   const alertKind = kind.slice(4) as OpsAlertKind;
   const order = getOrder(orderId);
-  if (!order) {
+  if (!order || orderClosed(order)) {
+    skip(orderId, kind, "not_retryable");
+    return;
+  }
+  if (alertKind === "reminder" && (order.status !== "needs_placing" || orderHasVendorConfirm(orderId))) {
     skip(orderId, kind, "not_retryable");
     return;
   }
@@ -169,14 +202,18 @@ async function retryOps(orderId: string, kind: string) {
     return;
   }
   const listing = getListing(order.productId);
+  const stored = shopperMailRetryRow(orderId, kind);
   const mailed = await sendOpsAlert({
     kind: alertKind,
     orderId,
     number: order.number,
-    title: order.title ?? listing?.title ?? "Order",
+    title: stored?.title ?? order.title ?? listing?.title ?? "Order",
     sku: order.sku ?? order.productId,
     qty: order.qty,
-    supplierOrderUrl: listing?.supplierOrderUrl ?? null,
+    supplierOrderUrl: stored?.supplier_order_url ?? listing?.supplierOrderUrl ?? null,
+    expectedCents: stored?.expected_cents ?? null,
+    paidCents: stored?.paid_cents ?? null,
+    alreadyPaid: stored?.already_paid == null ? undefined : stored.already_paid === 1,
     personalization: isElaverixSku(order.productId) ? order.personalization : null,
     rush: isElaverixSku(order.productId) ? order.rush : null,
   });
@@ -207,8 +244,21 @@ export async function sweepShopperMailRetries(now = Date.now()) {
 
 export function shopperMailRetryRow(orderId: string, kind: string) {
   return getDb()
-    .prepare("SELECT attempts, claimed_at, sent_at, skip_reason FROM order_mail_retry WHERE order_id = ? AND kind = ?")
+    .prepare(
+      `SELECT attempts, claimed_at, sent_at, skip_reason, expected_cents, paid_cents, already_paid, title, supplier_order_url
+       FROM order_mail_retry WHERE order_id = ? AND kind = ?`,
+    )
     .get(orderId, kind) as
-    | { attempts: number; claimed_at: number | null; sent_at: number | null; skip_reason: string | null }
+    | {
+        attempts: number;
+        claimed_at: number | null;
+        sent_at: number | null;
+        skip_reason: string | null;
+        expected_cents: number | null;
+        paid_cents: number | null;
+        already_paid: number | null;
+        title: string | null;
+        supplier_order_url: string | null;
+      }
     | undefined;
 }

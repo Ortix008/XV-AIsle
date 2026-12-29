@@ -7,6 +7,7 @@ import {
   VENDOR_ORDER_LINK_INVALID,
   VENDOR_ORDER_LINK_TTL_MS,
   vendorOrderLinkUrl,
+  type VendorOrderLinkErrorCode,
 } from "../vendor-order-link";
 import { makerShipByStamp, newYorkStamp } from "../vendor-order-mail";
 import { matchVendor, vendorRoutes } from "../vendor-routing";
@@ -16,6 +17,9 @@ import { getListing, getOrder, markShippedFromVendorLink } from "./store";
 export { VENDOR_ORDER_LINK_INVALID, VENDOR_ORDER_LINK_TTL_MS, vendorOrderLinkUrl };
 
 const TOKEN_BYTES = 32;
+const ACTIVE_LINK_STATUSES = new Set(["needs_placing", "ordered"]);
+
+export type VendorOrderLinkAudience = "maker" | "team";
 
 export type VendorOrderLinkView = {
   orderNumber: string;
@@ -27,6 +31,7 @@ export type VendorOrderLinkView = {
   shipped: boolean;
   canConfirm: boolean;
   canTrack: boolean;
+  audience: VendorOrderLinkAudience;
   shipToName: string;
   shipTo: string;
   lines: {
@@ -48,20 +53,29 @@ function hashesMatch(left: string, right: string) {
   return timingSafeEqual(a, b);
 }
 
+function audienceOf(value: string | null | undefined): VendorOrderLinkAudience {
+  return value === "team" ? "team" : "maker";
+}
+
 /** Issue a new link for one order and one vendor. Previous hashes stay valid until they expire. */
-export function issueVendorOrderLink(orderId: string, vendorId: string, now = Date.now()) {
+export function issueVendorOrderLink(
+  orderId: string,
+  vendorId: string,
+  now = Date.now(),
+  audience: VendorOrderLinkAudience = "maker",
+) {
   const token = randomBytes(TOKEN_BYTES).toString("hex");
   getDb()
     .prepare(
-      `INSERT INTO order_vendor_links (token_hash, order_id, vendor_id, created_at, expires_at, revoked_at)
-       VALUES (?, ?, ?, ?, ?, NULL)`,
+      `INSERT INTO order_vendor_links (token_hash, order_id, vendor_id, created_at, expires_at, revoked_at, audience)
+       VALUES (?, ?, ?, ?, ?, NULL, ?)`,
     )
-    .run(hashToken(token), orderId, vendorId, now, now + VENDOR_ORDER_LINK_TTL_MS);
+    .run(hashToken(token), orderId, vendorId, now, now + VENDOR_ORDER_LINK_TTL_MS, audience);
   return token;
 }
 
-export function vendorOrderLinkForMail(orderId: string, vendorId: string) {
-  return vendorOrderLinkUrl(issueVendorOrderLink(orderId, vendorId));
+export function vendorOrderLinkForMail(orderId: string, vendorId: string, audience: VendorOrderLinkAudience) {
+  return vendorOrderLinkUrl(issueVendorOrderLink(orderId, vendorId, Date.now(), audience));
 }
 
 type LinkRow = {
@@ -70,13 +84,16 @@ type LinkRow = {
   vendor_id: string;
   expires_at: number;
   revoked_at: number | null;
+  audience: string | null;
 };
 
 function readLink(token: string): LinkRow | null {
   if (!token || token.length < 64) return null;
   const hash = hashToken(token);
   const row = getDb()
-    .prepare("SELECT token_hash, order_id, vendor_id, expires_at, revoked_at FROM order_vendor_links WHERE token_hash = ?")
+    .prepare(
+      "SELECT token_hash, order_id, vendor_id, expires_at, revoked_at, audience FROM order_vendor_links WHERE token_hash = ?",
+    )
     .get(hash) as LinkRow | undefined;
   if (!row || !hashesMatch(row.token_hash, hash)) return null;
   return row;
@@ -169,6 +186,10 @@ function orderActiveForLink(order: NonNullable<ReturnType<typeof getOrder>>) {
   return true;
 }
 
+function statusAllowsLinkAction(status: string) {
+  return ACTIVE_LINK_STATUSES.has(status);
+}
+
 /** Read-only lookup. Invalid, expired, and revoked tokens share one empty result. */
 export function viewVendorOrderLink(token: string, now = Date.now()): VendorOrderLinkView | null {
   const row = readLink(token);
@@ -191,6 +212,8 @@ export function viewVendorOrderLink(token: string, now = Date.now()): VendorOrde
   }
   const shipped = Boolean(order.shippedAt) || order.status === "shipped" || order.status === "delivered" || Boolean(order.deliveredAt);
   const severalVendors = vendorIdsForOrder(order.id).length > 1;
+  const audience = audienceOf(row.audience);
+  const active = statusAllowsLinkAction(order.status);
   return {
     orderNumber: order.number,
     orderDate: paidAt != null ? formatISODate(newYorkStamp(paidAt)) : "Unknown",
@@ -199,8 +222,9 @@ export function viewVendorOrderLink(token: string, now = Date.now()): VendorOrde
     rush: order.rush,
     confirmed: confirmedAt(order.id, row.vendor_id) != null,
     shipped,
-    canConfirm: !shipped && order.status !== "delivered",
-    canTrack: !shipped && !severalVendors && order.status !== "delivered",
+    canConfirm: audience === "maker" && active && !shipped && order.status !== "delivered",
+    canTrack: active && !shipped && !severalVendors && order.status !== "delivered",
+    audience,
     shipToName: order.customerName,
     shipTo: shipAddress(order),
     lines: lines.map((line) => ({
@@ -214,9 +238,12 @@ export function viewVendorOrderLink(token: string, now = Date.now()): VendorOrde
 
 export function confirmVendorOrderLink(token: string, now = Date.now()) {
   const view = viewVendorOrderLink(token, now);
-  if (!view) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID };
+  if (!view) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID, code: "invalid" as const };
+  if (!view.canConfirm) {
+    return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID, code: "confirm" as const };
+  }
   const row = readLink(token);
-  if (!row) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID };
+  if (!row) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID, code: "invalid" as const };
   getDb()
     .prepare(
       `INSERT INTO order_vendor_confirm (order_id, vendor_id, confirmed_at)
@@ -227,16 +254,33 @@ export function confirmVendorOrderLink(token: string, now = Date.now()) {
   return { ok: true as const, view: viewVendorOrderLink(token, now) };
 }
 
+function trackErrorCode(error: string): VendorOrderLinkErrorCode {
+  if (error === VENDOR_ORDER_LINK_INVALID) return "invalid";
+  if (error === "Name the carrier.") return "carrier";
+  if (error === "Add a tracking number made of letters, numbers, and dashes.") return "tracking";
+  if (error.includes("more than one vendor")) return "multi";
+  if (error.includes("already saved") || error.includes("already delivered")) return "shipped";
+  return "closed";
+}
+
 export async function trackVendorOrderLink(token: string, carrier: string, tracking: string, now = Date.now()) {
   const view = viewVendorOrderLink(token, now);
-  if (!view) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID };
-  const row = readLink(token);
-  if (!row) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID };
-  if (vendorIdsForOrder(row.order_id).length > 1) {
-    return { ok: false as const, error: "This order has more than one vendor. Reply to the email for tracking." };
+  if (!view) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID, code: "invalid" as const };
+  if (!view.canTrack) {
+    const code: VendorOrderLinkErrorCode = view.shipped ? "shipped" : "closed";
+    return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID, code };
   }
-  const result = await markShippedFromVendorLink(row.order_id, carrier, tracking);
-  if ("error" in result) return { ok: false as const, error: result.error };
+  const row = readLink(token);
+  if (!row) return { ok: false as const, error: VENDOR_ORDER_LINK_INVALID, code: "invalid" as const };
+  if (vendorIdsForOrder(row.order_id).length > 1) {
+    return { ok: false as const, error: "This order has more than one vendor.", code: "multi" as const };
+  }
+  const result = await markShippedFromVendorLink(row.order_id, carrier, tracking, {
+    team: audienceOf(row.audience) === "team",
+  });
+  if ("error" in result) {
+    return { ok: false as const, error: result.error ?? VENDOR_ORDER_LINK_INVALID, code: trackErrorCode(result.error ?? "") };
+  }
   return { ok: true as const, view: viewVendorOrderLink(token, now) };
 }
 
@@ -245,6 +289,12 @@ export function orderHasVendorConfirm(orderId: string) {
   if (vendors.length === 0) return false;
   for (const vendorId of vendors) {
     if (confirmedAt(orderId, vendorId) == null) return false;
+    const makerLink = getDb()
+      .prepare(
+        "SELECT 1 AS ok FROM order_vendor_links WHERE order_id = ? AND vendor_id = ? AND audience = 'maker' LIMIT 1",
+      )
+      .get(orderId, vendorId) as { ok: number } | undefined;
+    if (!makerLink) return false;
   }
   return true;
 }

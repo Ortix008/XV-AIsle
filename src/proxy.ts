@@ -30,7 +30,7 @@ function withSecurity(response: NextResponse, request: NextRequest) {
     response.headers.set("Referrer-Policy", "no-referrer");
   }
   if (path === "/vendor" || path.startsWith("/vendor/")) {
-    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("Referrer-Policy", "same-origin");
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }

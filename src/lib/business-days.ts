@@ -1,6 +1,17 @@
 const WEEKEND = new Set([0, 6]);
 const NY = "America/New_York";
 
+const NY_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: NY,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
 /** `YYYY-MM-DD` dates from a comma-separated list. Invalid dates are dropped. */
 export function parseHolidayList(raw: string | undefined | null) {
   const holidays = new Set<string>();
@@ -18,23 +29,12 @@ export function storeHolidays() {
 }
 
 function nyDateParts(ms: number) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: NY,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(ms));
+  const parts = NY_FORMAT.formatToParts(new Date(ms));
   const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
   return {
     year: read("year"),
     month: read("month"),
     day: read("day"),
-    weekday: read("weekday"),
     hour: Number(read("hour")),
     minute: Number(read("minute")),
     second: Number(read("second")),
@@ -54,26 +54,23 @@ function nextISODate(stamp: string) {
 }
 
 function nyWeekday(stamp: string) {
-  const noonish = newYorkEndOfDay(stamp) - 12 * 60 * 60 * 1000;
-  const weekday = nyDateParts(noonish).weekday;
-  switch (weekday) {
-    case "Sun":
-      return 0;
-    case "Mon":
-      return 1;
-    case "Tue":
-      return 2;
-    case "Wed":
-      return 3;
-    case "Thu":
-      return 4;
-    case "Fri":
-      return 5;
-    case "Sat":
-      return 6;
-    default:
-      return -1;
-  }
+  const [year, month, day] = stamp.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+/** Offset of America/New_York from UTC at this instant, in milliseconds. */
+function nyOffsetMs(ms: number) {
+  const parts = nyDateParts(ms);
+  const wallAsUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    parts.hour,
+    parts.minute,
+    parts.second,
+  );
+  const utcSeconds = Math.trunc(ms / 1000) * 1000;
+  return wallAsUtc - utcSeconds;
 }
 
 /**
@@ -83,14 +80,9 @@ function nyWeekday(stamp: string) {
 export function newYorkEndOfDay(stamp: string) {
   if (!isISODate(stamp)) return Number.NaN;
   const [year, month, day] = stamp.split("-").map(Number);
-  let lo = Date.UTC(year, month - 1, day, 0, 0, 0) - 14 * 60 * 60 * 1000;
-  let hi = Date.UTC(year, month - 1, day + 1, 12, 0, 0);
-  while (lo < hi) {
-    const mid = Math.floor((lo + hi + 1) / 2);
-    if (newYorkStamp(mid) <= stamp) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
+  const noonUtc = Date.UTC(year, month - 1, day, 16, 0, 0);
+  const offset = nyOffsetMs(noonUtc);
+  return Date.UTC(year, month - 1, day, 23, 59, 59, 999) - offset;
 }
 
 /**

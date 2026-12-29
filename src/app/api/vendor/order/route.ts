@@ -1,4 +1,7 @@
-import { VENDOR_ORDER_LINK_INVALID } from "@/lib/vendor-order-link";
+import {
+  VENDOR_ORDER_LINK_INVALID,
+  type VendorOrderLinkErrorCode,
+} from "@/lib/vendor-order-link";
 import { postOriginAllowed } from "@/lib/server/same-origin";
 import { appOrigin } from "@/lib/server/stripe";
 import { confirmVendorOrderLink, trackVendorOrderLink, viewVendorOrderLink } from "@/lib/server/vendor-order-link";
@@ -8,36 +11,48 @@ export const dynamic = "force-dynamic";
 function privateHeaders() {
   return {
     "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
     "X-Robots-Tag": "noindex, nofollow",
   };
 }
 
-function redirectBack(token: string) {
+function isFormPost(request: Request) {
+  return !(request.headers.get("content-type") ?? "").includes("application/json");
+}
+
+function asString(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function redirectBack(token: string, error?: VendorOrderLinkErrorCode) {
   const url = new URL("/vendor/order", `${appOrigin()}/`);
-  url.searchParams.set("token", token);
+  if (token) url.searchParams.set("token", token);
+  if (error) url.searchParams.set("error", error);
   return Response.redirect(url, 303);
+}
+
+function fail(request: Request, token: string, code: VendorOrderLinkErrorCode, status: number) {
+  if (isFormPost(request)) return redirectBack(token, code);
+  return Response.json({ error: VENDOR_ORDER_LINK_INVALID }, { status, headers: privateHeaders() });
 }
 
 async function readBody(request: Request) {
   const type = request.headers.get("content-type") ?? "";
   if (type.includes("application/json")) {
-    const body = (await request.json().catch(() => null)) as
-      | { token?: string; action?: string; carrier?: string; tracking?: string }
-      | null;
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     return {
-      token: body?.token ?? "",
-      action: body?.action ?? "",
-      carrier: body?.carrier ?? "",
-      tracking: body?.tracking ?? "",
+      token: asString(body?.token),
+      action: asString(body?.action),
+      carrier: asString(body?.carrier),
+      tracking: asString(body?.tracking),
     };
   }
   const form = await request.formData().catch(() => null);
   return {
-    token: String(form?.get("token") ?? ""),
-    action: String(form?.get("action") ?? ""),
-    carrier: String(form?.get("carrier") ?? ""),
-    tracking: String(form?.get("tracking") ?? ""),
+    token: asString(form?.get("token")),
+    action: asString(form?.get("action")),
+    carrier: asString(form?.get("carrier")),
+    tracking: asString(form?.get("tracking")),
   };
 }
 
@@ -52,14 +67,14 @@ export async function POST(request: Request) {
   }
   const body = await readBody(request);
   if (!viewVendorOrderLink(body.token)) {
-    return Response.json({ error: VENDOR_ORDER_LINK_INVALID }, { status: 404, headers: privateHeaders() });
+    return fail(request, body.token, "invalid", 404);
   }
   if (body.action === "confirm") {
     const result = confirmVendorOrderLink(body.token);
     if (!result.ok) {
-      return Response.json({ error: result.error }, { status: 404, headers: privateHeaders() });
+      return fail(request, body.token, result.code, 404);
     }
-    if ((request.headers.get("content-type") ?? "").includes("application/json")) {
+    if (!isFormPost(request)) {
       return Response.json({ ok: true }, { headers: privateHeaders() });
     }
     return redirectBack(body.token);
@@ -67,13 +82,13 @@ export async function POST(request: Request) {
   if (body.action === "track") {
     const result = await trackVendorOrderLink(body.token, body.carrier, body.tracking);
     if (!result.ok) {
-      const status = result.error === VENDOR_ORDER_LINK_INVALID ? 404 : 400;
-      return Response.json({ error: result.error }, { status, headers: privateHeaders() });
+      const status = result.code === "invalid" ? 404 : 400;
+      return fail(request, body.token, result.code, status);
     }
-    if ((request.headers.get("content-type") ?? "").includes("application/json")) {
+    if (!isFormPost(request)) {
       return Response.json({ ok: true }, { headers: privateHeaders() });
     }
     return redirectBack(body.token);
   }
-  return Response.json({ error: VENDOR_ORDER_LINK_INVALID }, { status: 400, headers: privateHeaders() });
+  return fail(request, body.token, "invalid", 400);
 }

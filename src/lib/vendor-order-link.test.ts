@@ -204,7 +204,7 @@ test("maker and team mail carry the link, auto_supplier mail does not", async ()
       /Please use this link to confirm you received this order and that you can make it by .+\. When it ships, use the same link to add the carrier and tracking number so we can email the shopper\./,
     );
     assert.equal((maker?.text ?? "").includes("Could you reply to confirm"), false);
-    assert.match(maker?.text ?? "", /https:\/\/xvaisle\.com\/vendor\/order\?token=[a-f0-9]{64}/);
+    assert.match(maker?.text ?? "", /http:\/\/127\.0\.0\.1:4317\/vendor\/order\?token=[a-f0-9]{64}/);
     assert.match(maker?.html ?? "", /Open order link/);
     assert.equal((maker?.text ?? "").includes("ada@example.com"), false);
     stopMailCapture();
@@ -253,7 +253,7 @@ test("a retry keeps an earlier vendor link working", async () => {
   assert.ok(viewVendorOrderLink(first));
   assert.ok(viewVendorOrderLink(second));
   assert.equal(vendorLinkCount(cake.id, "elaverix") >= 2, true);
-  assert.equal(vendorOrderLinkUrl(first).startsWith("https://xvaisle.com/vendor/order?token="), true);
+  assert.equal(vendorOrderLinkUrl(first).startsWith("http://127.0.0.1:4317/vendor/order?token="), true);
 });
 
 test("maker confirm reminder skips a confirmed order and rush copy stays on the page data", async () => {
@@ -327,4 +327,126 @@ test("render helpers keep subjects and the V1 block unchanged", () => {
   });
   assert.equal(supplier.text.includes("/vendor/order"), false);
   assert.equal(COMPANY_EMAIL.length > 0, true);
+});
+
+test("form posts redirect with a fixed error code and tracking spaces are stripped", async () => {
+  const { issueVendorOrderLink, viewVendorOrderLink } = await import("./server/vendor-order-link");
+  const { POST } = await import("../app/api/vendor/order/route");
+  const { getOrder } = await import("./server/store");
+  const { setMailDelivery, startMailCapture, stopMailCapture } = await import("./server/mail");
+  setMailDelivery(async () => undefined);
+  startMailCapture();
+  const cake = await paidSku("EL-HC-CAKE", { personalization: "Sam 5" });
+  stopMailCapture();
+  const token = issueVendorOrderLink(cake.id, "elaverix");
+  const origin = { origin: "http://127.0.0.1:4317" };
+  const badTrack = await POST(
+    new Request("http://127.0.0.1:4317/api/vendor/order", {
+      method: "POST",
+      headers: { ...origin, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token, action: "track", carrier: "USPS", tracking: "no" }),
+      redirect: "manual",
+    }),
+  );
+  assert.equal(badTrack.status, 303);
+  assert.match(badTrack.headers.get("location") ?? "", /error=tracking/);
+  assert.equal((badTrack.headers.get("location") ?? "").includes("Add a tracking"), false);
+
+  const nullOrigin = await POST(
+    new Request("http://127.0.0.1:4317/api/vendor/order", {
+      method: "POST",
+      headers: { origin: "null", "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token, action: "confirm" }),
+    }),
+  );
+  assert.equal(nullOrigin.status, 403);
+
+  const spaced = await POST(
+    new Request("http://127.0.0.1:4317/api/vendor/order", {
+      method: "POST",
+      headers: { ...origin, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        token,
+        action: "track",
+        carrier: "USPS",
+        tracking: "9400 1118 9922 3344 5566 77",
+      }),
+      redirect: "manual",
+    }),
+  );
+  assert.equal(spaced.status, 303);
+  assert.equal((spaced.headers.get("location") ?? "").includes("error="), false);
+  assert.equal(getOrder(cake.id)?.trackingNumber, "9400111899223344556677");
+  assert.equal(viewVendorOrderLink(token)?.shipped, true);
+
+  startMailCapture();
+  const other = await paidSku("EL-HC-CAKE", { personalization: "Sam 5" });
+  stopMailCapture();
+  const otherToken = issueVendorOrderLink(other.id, "elaverix");
+  const control = await POST(
+    new Request("http://127.0.0.1:4317/api/vendor/order", {
+      method: "POST",
+      headers: { ...origin, "content-type": "application/json" },
+      body: JSON.stringify({ token: otherToken, action: "track", carrier: "UP\nS", tracking: "1Z999AA10123456784" }),
+    }),
+  );
+  assert.equal(control.status, 400);
+  assert.equal(getOrder(other.id)?.status, "needs_placing");
+
+  const nonString = await POST(
+    new Request("http://127.0.0.1:4317/api/vendor/order", {
+      method: "POST",
+      headers: { ...origin, "content-type": "application/json" },
+      body: JSON.stringify({ token: 12, action: "confirm", carrier: ["UPS"], tracking: { n: 1 } }),
+    }),
+  );
+  assert.equal(nonString.status, 404);
+});
+
+test("team links cannot confirm and only maker confirmations skip the reminder", async () => {
+  const { issueVendorOrderLink, confirmVendorOrderLink, viewVendorOrderLink } = await import("./server/vendor-order-link");
+  const { remindUnplacedOrders } = await import("./server/order-routing");
+  const { setMailDelivery, startMailCapture, stopMailCapture } = await import("./server/mail");
+  const { getDb } = await import("./server/db");
+  process.env.ORDER_ALERT_EMAIL = "ops@example.test";
+  setMailDelivery(async () => undefined);
+  startMailCapture();
+  const teak = await paidSku("KC-033");
+  stopMailCapture();
+  const teamToken = issueVendorOrderLink(teak.id, "anderson-teak", Date.now(), "team");
+  const teamView = viewVendorOrderLink(teamToken);
+  assert.equal(teamView?.audience, "team");
+  assert.equal(teamView?.canConfirm, false);
+  assert.equal(teamView?.canTrack, true);
+  const refused = confirmVendorOrderLink(teamToken);
+  assert.equal(refused.ok, false);
+  getDb()
+    .prepare("INSERT INTO order_vendor_confirm (order_id, vendor_id, confirmed_at) VALUES (?, ?, ?)")
+    .run(teak.id, "anderson-teak", Date.now());
+  getDb().prepare("UPDATE orders SET paid_at = ? WHERE id = ?").run(Date.now() - 25 * 60 * 60 * 1000, teak.id);
+  const captured = startMailCapture();
+  await remindUnplacedOrders();
+  assert.equal(
+    captured.some((message) => message.subject.includes("still needs placing") && message.text.includes(teak.number)),
+    true,
+  );
+  stopMailCapture();
+});
+
+test("confirm and tracking require needs_placing or ordered", async () => {
+  const { issueVendorOrderLink, confirmVendorOrderLink, trackVendorOrderLink, viewVendorOrderLink } = await import(
+    "./server/vendor-order-link"
+  );
+  const { setMailDelivery, startMailCapture, stopMailCapture } = await import("./server/mail");
+  const { getDb } = await import("./server/db");
+  setMailDelivery(async () => undefined);
+  startMailCapture();
+  const cake = await paidSku("EL-HC-CAKE", { personalization: "Sam 5" });
+  stopMailCapture();
+  const token = issueVendorOrderLink(cake.id, "elaverix");
+  getDb().prepare("UPDATE orders SET status = 'fulfilling' WHERE id = ?").run(cake.id);
+  assert.equal(viewVendorOrderLink(token)?.canConfirm, false);
+  assert.equal(viewVendorOrderLink(token)?.canTrack, false);
+  assert.equal(confirmVendorOrderLink(token).ok, false);
+  assert.equal((await trackVendorOrderLink(token, "UPS", "1Z999AA10123456784")).ok, false);
 });

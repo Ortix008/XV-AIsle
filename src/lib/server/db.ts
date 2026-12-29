@@ -437,9 +437,13 @@ function migrateVendorOrderLinks(database: DatabaseSync) {
       vendor_id TEXT NOT NULL,
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL,
-      revoked_at INTEGER
+      revoked_at INTEGER,
+      audience TEXT NOT NULL DEFAULT 'maker'
     );
     CREATE INDEX IF NOT EXISTS order_vendor_links_order ON order_vendor_links (order_id, vendor_id);
+  `);
+  addColumn(database, "order_vendor_links", "audience", "TEXT NOT NULL DEFAULT 'maker'");
+  database.exec(`
     CREATE TABLE IF NOT EXISTS order_vendor_confirm (
       order_id TEXT NOT NULL,
       vendor_id TEXT NOT NULL,
@@ -467,9 +471,19 @@ function migrateShopperMailRetry(database: DatabaseSync) {
       claimed_at INTEGER,
       sent_at INTEGER,
       skip_reason TEXT,
+      expected_cents INTEGER,
+      paid_cents INTEGER,
+      already_paid INTEGER,
+      title TEXT,
+      supplier_order_url TEXT,
       PRIMARY KEY (order_id, kind)
     );
   `);
+  addColumn(database, "order_mail_retry", "expected_cents", "INTEGER");
+  addColumn(database, "order_mail_retry", "paid_cents", "INTEGER");
+  addColumn(database, "order_mail_retry", "already_paid", "INTEGER");
+  addColumn(database, "order_mail_retry", "title", "TEXT");
+  addColumn(database, "order_mail_retry", "supplier_order_url", "TEXT");
 }
 
 function addColumn(database: DatabaseSync, table: string, column: string, definition: string) {

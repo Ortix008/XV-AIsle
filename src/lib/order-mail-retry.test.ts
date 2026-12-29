@@ -83,6 +83,102 @@ test("failed receipts retry without backfill and keep an earlier receipt link", 
   assert.equal(getOrder(order.id)?.number, order.number);
 });
 
+test("shopper retries keep earlier receipt hashes, skip closed orders, and reopen after a later failure", async () => {
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.MAIL_FROM = "noreply@example.test";
+  process.env.ORDER_ALERT_EMAIL = "ops@example.test";
+  const { setMailDelivery, startMailCapture, stopMailCapture } = await import("./server/mail");
+  const { sweepShopperMailRetries, shopperMailRetryRow, enrollShopperMailRetry, clearShopperMailRetry } = await import(
+    "./server/order-mail-retry"
+  );
+  const { issueOrderToken, orderByReceiptToken, orderByDelayToken, getOrder } = await import("./server/store");
+  const { sendOpsAlert, sendCustomerReceipt } = await import("./server/order-mail");
+  const { getDb } = await import("./server/db");
+
+  setMailDelivery(async () => undefined);
+  startMailCapture();
+  const rotated = await paidCake();
+  stopMailCapture();
+  const first = issueOrderToken(rotated.id, "customer_link_hash");
+  const second = issueOrderToken(rotated.id, "customer_link_hash");
+  assert.equal(orderByReceiptToken(first), null);
+  assert.ok(orderByReceiptToken(second));
+
+  const delay = issueOrderToken(rotated.id, "delay_refund_token_hash");
+  issueOrderToken(rotated.id, "delay_refund_token_hash");
+  const delayRows = getDb()
+    .prepare("SELECT kind FROM order_shopper_links WHERE order_id = ?")
+    .all(rotated.id) as { kind: string }[];
+  assert.equal(delayRows.some((row) => row.kind === "delay_refund_token_hash"), false);
+  assert.equal(orderByReceiptToken(delay), null);
+  assert.ok(orderByDelayToken(delay) == null);
+
+  let failOps = true;
+  setMailDelivery(async (message) => {
+    if (failOps && message.subject.includes("Paid amount")) throw new Error("smtp down");
+  });
+  startMailCapture();
+  const mismatch = await paidCake();
+  await sendOpsAlert({
+    kind: "amount-mismatch",
+    orderId: mismatch.id,
+    number: mismatch.number,
+    title: "Saved title",
+    sku: mismatch.sku ?? mismatch.productId,
+    qty: mismatch.qty,
+    supplierOrderUrl: "https://supplier.example/order",
+    expectedCents: 1200,
+    paidCents: 900,
+    alreadyPaid: false,
+  });
+  stopMailCapture();
+  const stored = shopperMailRetryRow(mismatch.id, "ops:amount-mismatch");
+  assert.equal(stored?.expected_cents, 1200);
+  assert.equal(stored?.paid_cents, 900);
+  assert.equal(stored?.already_paid, 0);
+  assert.equal(stored?.title, "Saved title");
+  failOps = false;
+  const opsMail = startMailCapture();
+  await sweepShopperMailRetries();
+  const retried = opsMail.find((message) => message.subject.includes("Paid amount"));
+  assert.ok(retried?.text.includes("Expected 1200 cents, Stripe reported 900 cents"));
+  assert.ok(retried?.text.includes("Saved title"));
+  stopMailCapture();
+
+  const closed = await paidCake();
+  enrollShopperMailRetry(closed.id, "receipt", closed.email);
+  getDb().prepare("UPDATE orders SET status = 'refunded', refunded_at = ? WHERE id = ?").run(Date.now(), closed.id);
+  await sweepShopperMailRetries();
+  assert.equal(shopperMailRetryRow(closed.id, "receipt")?.skip_reason, "not_retryable");
+
+  const reminder = await paidCake();
+  enrollShopperMailRetry(reminder.id, "ops:reminder", "ops@example.test");
+  getDb().prepare("UPDATE orders SET status = 'ordered' WHERE id = ?").run(reminder.id);
+  await sweepShopperMailRetries();
+  assert.equal(shopperMailRetryRow(reminder.id, "ops:reminder")?.skip_reason, "not_retryable");
+
+  const again = await paidCake();
+  enrollShopperMailRetry(again.id, "receipt", again.email);
+  clearShopperMailRetry(again.id, "receipt");
+  assert.equal(shopperMailRetryRow(again.id, "receipt")?.sent_at != null, true);
+  setMailDelivery(async () => {
+    throw new Error("smtp down");
+  });
+  await sendCustomerReceipt({
+    orderId: again.id,
+    to: again.email,
+    number: again.number,
+    title: "Order",
+    qty: 1,
+    shipDaysMin: 1,
+    shipDaysMax: 7,
+    token: "a".repeat(64),
+  });
+  assert.equal(shopperMailRetryRow(again.id, "receipt")?.sent_at, null);
+  assert.equal(getOrder(again.id)?.number, again.number);
+  setMailDelivery(null);
+});
+
 test("startup mail sweeps stay in the background and do not overlap", async () => {
   const source = readFileSync(join(process.cwd(), "src/instrumentation.ts"), "utf8");
   assert.equal(source.includes("await sweepPaidOrderMail"), false);

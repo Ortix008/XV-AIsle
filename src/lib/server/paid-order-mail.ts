@@ -451,7 +451,7 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
             order: slice,
             orderLink: alreadySent(orderId, group.vendor.id, "auto")
               ? null
-              : vendorOrderLinkForMail(orderId, group.vendor.id),
+              : vendorOrderLinkForMail(orderId, group.vendor.id, "maker"),
           });
           const outbound = stripeTestMode()
             ? {
@@ -507,7 +507,7 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
               fallbackReason: "supplier_send_uncertain",
               orderLink: alreadySent(orderId, group.vendor.id, "team")
                 ? null
-                : vendorOrderLinkForMail(orderId, group.vendor.id),
+                : vendorOrderLinkForMail(orderId, group.vendor.id, "team"),
             });
             await deliver(orderId, group.vendor.id, "team", {
               to: TEAM_ORDER_INBOX,
@@ -523,7 +523,7 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
           fallbackReason: decision?.fallback_reason,
           orderLink: alreadySent(orderId, group.vendor.id, "team")
             ? null
-            : vendorOrderLinkForMail(orderId, group.vendor.id),
+            : vendorOrderLinkForMail(orderId, group.vendor.id, "team"),
         });
         await deliver(orderId, group.vendor.id, "team", {
           to: TEAM_ORDER_INBOX,

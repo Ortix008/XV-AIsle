@@ -482,9 +482,10 @@ export async function sendCustomerReceipt(input: {
     text: receiptText(facts),
     html: receiptHtml(facts),
   });
-  if (!result.sent && input.orderId) {
-    const { enrollShopperMailRetry } = await import("./order-mail-retry");
-    enrollShopperMailRetry(input.orderId, "receipt", input.to);
+  if (input.orderId) {
+    const { enrollShopperMailRetry, clearShopperMailRetry } = await import("./order-mail-retry");
+    if (result.sent) clearShopperMailRetry(input.orderId, "receipt");
+    else enrollShopperMailRetry(input.orderId, "receipt", input.to);
   }
   return result;
 }
@@ -503,9 +504,10 @@ export async function sendShippedMail(input: {
     subject: `Good news, your order ${input.number} is on its way!`,
     text: shippedText({ ...input, receiptUrl: receiptUrl(input.token) }),
   });
-  if (!result.sent && input.orderId) {
-    const { enrollShopperMailRetry } = await import("./order-mail-retry");
-    enrollShopperMailRetry(input.orderId, "shipped", input.to);
+  if (input.orderId) {
+    const { enrollShopperMailRetry, clearShopperMailRetry } = await import("./order-mail-retry");
+    if (result.sent) clearShopperMailRetry(input.orderId, "shipped");
+    else enrollShopperMailRetry(input.orderId, "shipped", input.to);
   }
   return result;
 }
@@ -537,9 +539,18 @@ export async function sendOpsAlert(input: {
     subject,
     text: opsAlertText(input),
   });
-  if (!result.sent && input.orderId) {
-    const { enrollShopperMailRetry } = await import("./order-mail-retry");
-    enrollShopperMailRetry(input.orderId, `ops:${input.kind}`, opsAddress());
+  if (input.orderId) {
+    const { enrollShopperMailRetry, clearShopperMailRetry } = await import("./order-mail-retry");
+    if (result.sent) clearShopperMailRetry(input.orderId, `ops:${input.kind}`);
+    else {
+      enrollShopperMailRetry(input.orderId, `ops:${input.kind}`, opsAddress(), {
+        expectedCents: input.expectedCents,
+        paidCents: input.paidCents,
+        alreadyPaid: input.alreadyPaid,
+        title: input.title,
+        supplierOrderUrl: input.supplierOrderUrl,
+      });
+    }
   }
   return result;
 }

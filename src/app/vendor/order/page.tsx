@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { VENDOR_ORDER_LINK_INVALID } from "@/lib/vendor-order-link";
+import { VENDOR_ORDER_LINK_INVALID, vendorOrderLinkErrorMessage } from "@/lib/vendor-order-link";
 import { viewVendorOrderLink } from "@/lib/server/vendor-order-link";
 
 export const metadata: Metadata = {
@@ -17,13 +17,17 @@ function tokenFrom(value: string | string[] | undefined) {
 export default async function VendorOrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{ token?: string | string[]; error?: string | string[] }>;
 }) {
-  const token = tokenFrom((await searchParams).token);
+  const params = await searchParams;
+  const token = tokenFrom(params.token);
+  const errorMessage = vendorOrderLinkErrorMessage(tokenFrom(params.error) || undefined);
   const view = token ? viewVendorOrderLink(token) : null;
+  const team = view?.audience === "team";
   return (
     <main className="mx-auto flex min-h-full w-full max-w-lg flex-col gap-6 px-4 py-8 text-foreground">
       <h1 className="font-heading text-2xl">Order</h1>
+      {errorMessage && view ? <p>{errorMessage}</p> : null}
       {!view ? (
         <p>{VENDOR_ORDER_LINK_INVALID}</p>
       ) : (
@@ -68,7 +72,11 @@ export default async function VendorOrderPage({
             ))}
           </ul>
           {view.rush ? (
-            <p>This shopper chose rush. Reply to the email about rush timing.</p>
+            <p>
+              {team
+                ? "This shopper chose rush. Corrections go through the store desk."
+                : "This shopper chose rush. Reply to the email about rush timing."}
+            </p>
           ) : null}
           {view.confirmed ? <p>This order is confirmed.</p> : null}
           {view.canConfirm && !view.confirmed ? (
@@ -84,7 +92,11 @@ export default async function VendorOrderPage({
             </form>
           ) : null}
           {view.shipped ? (
-            <p>Tracking is saved. Reply to the email for corrections.</p>
+            <p>
+              {team
+                ? "Tracking is saved. Corrections go through the store desk."
+                : "Tracking is saved. Reply to the email for corrections."}
+            </p>
           ) : null}
           {view.canTrack ? (
             <form method="post" action="/api/vendor/order" className="grid gap-3">
@@ -106,7 +118,7 @@ export default async function VendorOrderPage({
                   name="tracking"
                   required
                   minLength={4}
-                  maxLength={40}
+                  maxLength={50}
                   className="h-10 rounded-md border border-input bg-background px-3"
                 />
               </label>
