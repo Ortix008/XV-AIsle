@@ -15,6 +15,7 @@ import { homeFeaturedListings } from "./home-featured";
 import { alpcourCardTitle } from "./alpcour-ids";
 import {
   ALPCOUR_DESTINATION_ERROR,
+  ALPCOUR_PO_BOX_ERROR,
   ALPCOUR_PHONE_ERROR,
   ALPCOUR_RETURNS_FACT,
   ALPCOUR_RETURNS_LINE,
@@ -39,6 +40,7 @@ import { DEFAULT_VENDOR_ROUTES, matchVendor } from "./vendor-routing";
 import { parseTeamOrderSheet, renderTeamOrderSheet } from "./vendor-order-mail";
 import { checkoutFingerprint } from "./checkout-reuse";
 import { buyerOrder } from "./server/order-view";
+import { TEAK_EXCLUDED_ADDRESS, teakDestinationMessage, teakStreetLineRefused } from "./teak-shopper-lines";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-alpcour-")), "store.sqlite");
 
@@ -241,6 +243,36 @@ describe("Alpcour checkout gates", () => {
     }
   });
 
+  it("names PO boxes on otherwise deliverable addresses and keeps the continental message otherwise", () => {
+    const deliverable = { country: "US", region: "CT", postal: "06604" };
+    for (const poBox of [
+      { ...deliverable, line1: "PO Box 12" },
+      { ...deliverable, line1: "P.O. Box 12" },
+      { ...deliverable, line1: "Post Office Box 12" },
+      { ...deliverable, line1: "Box 123" },
+      { ...deliverable, line1: "100 Example Street", line2: "PO Box 9" },
+      { ...deliverable, line1: "100 Example Street", line2: "Box 45" },
+    ]) {
+      assert.equal(alpcourDestinationIssue(poBox), ALPCOUR_PO_BOX_ERROR, JSON.stringify(poBox));
+    }
+    for (const blocked of [
+      { ...deliverable, line1: "APO AE 09012" },
+      { ...deliverable, line1: "FPO AP 96362" },
+      { ...deliverable, line1: "DPO AE 09701" },
+      { ...deliverable, line1: "100 Example Street", line2: "APO AE 09012" },
+      { country: "US", region: "AK", postal: "99501", line1: "PO Box 12" },
+      { country: "US", region: "HI", postal: "96813", line1: "PO Box 12" },
+      { country: "US", region: "AE", postal: "09012", line1: "PO Box 12" },
+      { country: "CA", region: "ON", postal: "M5V 1A1", line1: "PO Box 12" },
+      { country: "US", region: "NY", postal: "90210", line1: "PO Box 12" },
+      { country: "US", region: "CT", postal: "99501", line1: "PO Box 12" },
+    ]) {
+      assert.equal(alpcourDestinationIssue(blocked), ALPCOUR_DESTINATION_ERROR, JSON.stringify(blocked));
+    }
+    assert.equal(teakDestinationMessage("US", "FL", "33101", "PO Box 12"), TEAK_EXCLUDED_ADDRESS);
+    assert.equal(teakStreetLineRefused("PO Box 12"), true);
+  });
+
   it("includes phone in the Alpcour fingerprint and leaves other carts unchanged", () => {
     const base = {
       qty: 1,
@@ -313,6 +345,51 @@ describe("Alpcour checkout gates", () => {
       );
       assert.equal(alaska.status, 400);
       assert.equal(((await alaska.json()) as { error: string }).error, ALPCOUR_DESTINATION_ERROR);
+
+      const poBox = await POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ...ship,
+            productId: "APC-FSSABK",
+            phone: "2035550148",
+            line1: "PO Box 12",
+          }),
+        }),
+      );
+      assert.equal(poBox.status, 400);
+      assert.equal(((await poBox.json()) as { error: string }).error, ALPCOUR_PO_BOX_ERROR);
+
+      const poBoxLine2 = await POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ...ship,
+            productId: "APC-RSSBK",
+            phone: "2035550148",
+            line2: "PO Box 9",
+          }),
+        }),
+      );
+      assert.equal(poBoxLine2.status, 400);
+      assert.equal(((await poBoxLine2.json()) as { error: string }).error, ALPCOUR_PO_BOX_ERROR);
+
+      const apo = await POST(
+        new Request("http://127.0.0.1/api/store/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ...ship,
+            productId: "APC-FSSABK",
+            phone: "2035550148",
+            line1: "APO AE 09012",
+          }),
+        }),
+      );
+      assert.equal(apo.status, 400);
+      assert.equal(((await apo.json()) as { error: string }).error, ALPCOUR_DESTINATION_ERROR);
 
       const dog = await POST(
         new Request("http://127.0.0.1/api/store/checkout", {

@@ -5992,6 +5992,13 @@ html.brand-font .hero-aisle h1 {
     overflow: visible;
   }
 
+  .product-card .assay-well-shop .assay-stage,
+  .product-card .assay-well-shop .shop-assay-photo,
+  .product-card .assay-well-shop .product-frame {
+    flex: 0 0 auto;
+    align-self: stretch;
+  }
+
   .product-card .assay-well-shop .assay-btn {
     position: static;
     align-self: flex-start;
@@ -6000,6 +6007,36 @@ html.brand-font .hero-aisle h1 {
     max-width: 100%;
     margin: 0 0 0 4px;
     padding: 0 12px;
+  }
+
+  .product-card .assay-well-shop .assay-overlay {
+    position: absolute;
+    inset: 0;
+  }
+
+  .product-card .assay-well-shop.is-assay {
+    overflow: visible;
+  }
+
+  .product-card .assay-well-shop.is-assay .assay-overlay {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    display: grid;
+    grid-template-rows: none;
+    gap: 6px;
+    padding: 10px 12px;
+    overflow: visible;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .product-card .assay-well-shop.is-assay .assay-copy,
+  .product-card .assay-well-shop.is-assay .assay-stamp-line,
+  .product-card .assay-well-shop.is-assay .assay-stamp-path {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
   }
 }
 
@@ -6031,11 +6068,21 @@ html.brand-font .hero-aisle h1 {
     font-size: 11px;
     line-height: 13px;
   }
+
+  .product-card .assay-well-shop.is-assay .assay-overlay {
+    gap: 3px;
+    padding: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .assay-overlay,
   .assay-well.is-assay .assay-overlay {
+    transition: none;
+    transform: none;
+  }
+
+  .product-card .assay-well-shop.is-assay .assay-overlay {
     transition: none;
     transform: none;
   }

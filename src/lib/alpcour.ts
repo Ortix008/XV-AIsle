@@ -40,6 +40,26 @@ export const ALPCOUR_FACTS_CHECKED_ON = "2026-12-29";
 export const ALPCOUR_PHONE_LABEL = "Phone";
 export const ALPCOUR_PHONE_ERROR = "Add a US phone number.";
 export const ALPCOUR_DESTINATION_ERROR = "We ship this seat to the continental US only.";
+export const ALPCOUR_PO_BOX_ERROR = "We can't ship this seat to PO boxes.";
+
+const ALPCOUR_PO_BOX_LINE =
+  /(?:\b(?:p\s*\.?\s*o\s*\.?\s*(?:box|b)|post\s+office\s+box)\b|^\s*box\s+\d+\b)/i;
+const ALPCOUR_MILITARY_LINE = /\b(?:apo|fpo|dpo)\b/i;
+
+function alpcourLineIsPoBox(line: string | null | undefined) {
+  return typeof line === "string" && ALPCOUR_PO_BOX_LINE.test(line);
+}
+
+function alpcourLineIsMilitary(line: string | null | undefined) {
+  return typeof line === "string" && ALPCOUR_MILITARY_LINE.test(line);
+}
+
+/** PO box on an otherwise deliverable street, not an APO/FPO/DPO line. */
+function alpcourStreetIsPoBoxOnly(line1: string | null | undefined, line2: string | null | undefined) {
+  if (!teakStreetLinesRefused([line1, line2])) return false;
+  if (alpcourLineIsMilitary(line1) || alpcourLineIsMilitary(line2)) return false;
+  return alpcourLineIsPoBox(line1) || alpcourLineIsPoBox(line2);
+}
 
 export type AlpcourSku = {
   sku: string;
@@ -188,10 +208,14 @@ export function alpcourDestinationIssue(input: {
   const country = input.country ?? "US";
   const region = input.region ?? "";
   const postal = input.postal ?? "";
-  if (teakStreetLinesRefused([input.line1, input.line2])) return ALPCOUR_DESTINATION_ERROR;
-  if (teakDestinationRefused(country, region, postal, "")) return ALPCOUR_DESTINATION_ERROR;
+  const streetRefused = teakStreetLinesRefused([input.line1, input.line2]);
+  const destinationRefused = teakDestinationRefused(country, region, postal, "");
   const zipState = zipRegionCode(postal);
   const typed = usStateCode(region);
-  if (zipState && typed && zipState !== typed) return ALPCOUR_DESTINATION_ERROR;
-  return null;
+  const zipMismatch = Boolean(zipState && typed && zipState !== typed);
+  if (!streetRefused && !destinationRefused && !zipMismatch) return null;
+  if (!destinationRefused && !zipMismatch && alpcourStreetIsPoBoxOnly(input.line1, input.line2)) {
+    return ALPCOUR_PO_BOX_ERROR;
+  }
+  return ALPCOUR_DESTINATION_ERROR;
 }
