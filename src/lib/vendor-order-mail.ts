@@ -4,7 +4,14 @@
  * A literal backslash is stored as \\.
  */
 
-import { formatISODate, isISODate, storeHolidays } from "./business-days";
+import {
+  addBusinessDaysSkipping,
+  businessDayStamp,
+  formatISODate,
+  isISODate,
+  shipDeadline,
+  storeHolidays,
+} from "./business-days";
 import { teamOrderSubject, type VendorRoute } from "./vendor-routing";
 
 export const UNKNOWN = "Unknown";
@@ -150,8 +157,31 @@ function shipByStamp(paidAt: number | null, days: number, holidays: ReadonlySet<
   return addNyBusinessDays(newYorkStamp(paidAt), days, holidays);
 }
 
-function shipByLabel(paidAt: number | null, days: number, holidays: ReadonlySet<string>) {
-  const stamp = shipByStamp(paidAt, days, holidays);
+function earlierStamp(left: string, right: string) {
+  if (!isISODate(left)) return right;
+  if (!isISODate(right)) return left;
+  return left < right ? left : right;
+}
+
+/** Earliest maker ship-by among the New York 7-day window, the listing deadline, and the shopper delay deadline. */
+export function makerShipByStamp(
+  paidAt: number | null,
+  shipDaysMax: number | null,
+  holidays: ReadonlySet<string> = storeHolidays(),
+) {
+  if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
+  const ny = shipByStamp(paidAt, 7, holidays);
+  const listing = businessDayStamp(shipDeadline(paidAt, shipDaysMax));
+  const shopper = businessDayStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
+  return earlierStamp(earlierStamp(ny, listing), shopper);
+}
+
+function makerShipByLabel(paidAt: number | null, lines: VendorMailLine[], holidays: ReadonlySet<string>) {
+  if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
+  let stamp = makerShipByStamp(paidAt, lines[0]?.shipDaysMax ?? null, holidays);
+  for (const line of lines.slice(1)) {
+    stamp = earlierStamp(stamp, makerShipByStamp(paidAt, line.shipDaysMax, holidays));
+  }
   return stamp === UNKNOWN ? UNKNOWN : formatISODate(stamp);
 }
 
@@ -190,8 +220,7 @@ export function autoOrderSubject(orderNumber: string, lines: VendorMailLine[]) {
   return `New XV-AIsle order ${orderNumber}: ${autoSubjectName(lines)}`;
 }
 
-function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, holidays: ReadonlySet<string>) {
-  const day7 = shipByLabel(order.paidAt, 7, holidays);
+function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: string) {
   const lines = [
     `- Order number: ${present(order.number)}`,
     `- Order date: ${paidLabel(order.paidAt)}`,
@@ -200,17 +229,13 @@ function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, holidays: R
     `- Quantity: ${Number.isInteger(line.qty) && line.qty > 0 ? String(line.qty) : UNKNOWN}`,
     `- Personalization (exactly as the shopper typed it): ${personalizationText(line.personalization)}`,
     `- Ship to: ${present(order.shipToName)}, ${shipAddress(order)}`,
-    `- Please ship by: ${day7} (5 to 7 business days)`,
+    `- Please ship by: ${shipBy} (5 to 7 business days)`,
     `- Rush: ${line.rush || order.rush ? "yes" : "no"}`,
   ];
   if (line.rush || order.rush) {
-    const day1 = shipByLabel(order.paidAt, 1, holidays);
-    lines.push(
-      "",
-      `This shopper chose the $25 rush option. Requested rush ship-by: ${day1}. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by?`,
-    );
+    lines.push("", "This shopper chose the rush option.");
   }
-  return { day7, text: lines.join("\n") };
+  return lines.join("\n");
 }
 
 export function renderAutoOrderMail(input: {
@@ -219,8 +244,8 @@ export function renderAutoOrderMail(input: {
   holidays?: ReadonlySet<string>;
 }) {
   const holidays = input.holidays ?? storeHolidays();
-  const blocks = input.order.lines.map((line) => autoLineBlock(input.order, line, holidays));
-  const day7 = blocks[0]?.day7 ?? UNKNOWN;
+  const shipBy = makerShipByLabel(input.order.paidAt, input.order.lines, holidays);
+  const blocks = input.order.lines.map((line) => autoLineBlock(input.order, line, shipBy));
   const hello = input.vendor.greeting === "elaverix" ? "Hi Valerie," : `Hi ${input.vendor.name},`;
   const intro =
     input.vendor.greeting === "elaverix"
@@ -231,24 +256,18 @@ export function renderAutoOrderMail(input: {
     "",
     intro,
     "",
-    blocks.map((block) => block.text).join("\n\n"),
+    blocks.join("\n\n"),
     "",
-    `Could you reply to confirm you received this order and that you can make it by ${day7}? When it ships, please reply with the carrier and tracking number so we can email the shopper.`,
+    `Could you reply to confirm you received this order and that you can make it by ${shipBy}? When it ships, please reply with the carrier and tracking number so we can email the shopper.`,
     "",
     "Thank you so much,",
-    "Xavier",
     "XV-AIsle",
     "",
   ].join("\n");
-  const htmlBlocks = input.order.lines
-    .map((line) => {
-      const block = autoLineBlock(input.order, line, holidays);
-      return `<p>${escapeHtml(block.text).replace(/\n/g, "<br>")}</p>`;
-    })
-    .join("");
+  const htmlBlocks = blocks.map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`).join("");
   const html = `<p>${escapeHtml(hello)}</p><p>${escapeHtml(intro)}</p>${htmlBlocks}<p>${escapeHtml(
-    `Could you reply to confirm you received this order and that you can make it by ${day7}? When it ships, please reply with the carrier and tracking number so we can email the shopper.`,
-  )}</p><p>Thank you so much,<br>Xavier<br>XV-AIsle</p>`;
+    `Could you reply to confirm you received this order and that you can make it by ${shipBy}? When it ships, please reply with the carrier and tracking number so we can email the shopper.`,
+  )}</p><p>Thank you so much,<br>XV-AIsle</p>`;
   return {
     to: input.vendor.to,
     cc: [...input.vendor.cc],

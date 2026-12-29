@@ -423,6 +423,7 @@ function migratePaidOrderMail(database: DatabaseSync) {
     );
   `);
   addColumn(database, "order_vendor_mail", "claimed_at", "INTEGER");
+  addColumn(database, "order_vendor_mail", "uncertain", "INTEGER NOT NULL DEFAULT 0");
 }
 
 function addColumn(database: DatabaseSync, table: string, column: string, definition: string) {

@@ -15,7 +15,7 @@ import {
   type VendorRoute,
 } from "../vendor-routing";
 import { getDb } from "./db";
-import { sendMail } from "./mail";
+import { mailDeliveryUncertain, sendMail } from "./mail";
 import { stripeLiveMode, stripeTestMode } from "./stripe";
 import { getListing, getOrder } from "./store";
 
@@ -250,15 +250,43 @@ async function deliver(orderId: string, vendorId: string, kind: string, message:
     }
     markSent(orderId, vendorId, kind);
     return true;
-  } catch {
+  } catch (error) {
     if (kind === "auto_supplier") {
       markUncertain(orderId, vendorId);
     } else {
+      if (kind === "auto" && mailDeliveryUncertain(error)) markAutoUncertain(orderId, vendorId);
       release(orderId, vendorId, kind);
     }
     console.error("Paid order mail was not sent.");
     return false;
   }
+}
+
+function markAutoUncertain(orderId: string, vendorId: string) {
+  getDb()
+    .prepare("UPDATE order_vendor_mail SET uncertain = 1 WHERE order_id = ? AND vendor_id = ? AND kind = 'decision'")
+    .run(orderId, vendorId);
+}
+
+function autoUncertain(orderId: string, vendorId: string) {
+  const row = getDb()
+    .prepare("SELECT uncertain FROM order_vendor_mail WHERE order_id = ? AND vendor_id = ? AND kind = 'decision'")
+    .get(orderId, vendorId) as { uncertain: number | null } | undefined;
+  return row?.uncertain === 1;
+}
+
+function duplicateNotice(orderNumber: string) {
+  return `This may be a duplicate of an email we already sent for order ${orderNumber}. It is the same order, so please make it only once.`;
+}
+
+function withDuplicateWarning(message: MailMessageInput, orderNumber: string): MailMessageInput {
+  const notice = duplicateNotice(orderNumber);
+  return {
+    ...message,
+    subject: `[POSSIBLE DUPLICATE] ${message.subject}`,
+    text: `${notice}\n\n${message.text}`,
+    ...(message.html ? { html: `<p>${notice}</p>${message.html}` } : {}),
+  };
 }
 
 function markUncertain(orderId: string, vendorId: string) {
@@ -371,6 +399,7 @@ function recoverStaleClaims(orderId: string, now: number) {
       markUncertain(orderId, row.vendor_id);
       continue;
     }
+    if (row.kind === "auto") markAutoUncertain(orderId, row.vendor_id);
     release(orderId, row.vendor_id, row.kind);
   }
 }
@@ -417,20 +446,24 @@ export async function notifyPaidOrderMail(orderId: string, input: { paymentStatu
         }
         if (decision?.decision === "auto") {
           const mail = renderAutoOrderMail({ vendor: group.vendor, order: slice });
-          if (stripeTestMode()) {
-            await deliver(orderId, group.vendor.id, "auto", {
-              to: TEAM_ORDER_INBOX,
-              replyTo: TEAM_ORDER_INBOX,
-              subject: testSubject(mail.subject),
-              text: mail.text,
-              html: mail.html,
-            });
-          } else {
-            await deliver(orderId, group.vendor.id, "auto", {
-              ...mail,
-              replyTo: TEAM_ORDER_INBOX,
-            });
-          }
+          const outbound = stripeTestMode()
+            ? {
+                to: TEAM_ORDER_INBOX,
+                replyTo: TEAM_ORDER_INBOX,
+                subject: testSubject(mail.subject),
+                text: mail.text,
+                html: mail.html,
+              }
+            : {
+                ...mail,
+                replyTo: TEAM_ORDER_INBOX,
+              };
+          await deliver(
+            orderId,
+            group.vendor.id,
+            "auto",
+            autoUncertain(orderId, group.vendor.id) ? withDuplicateWarning(outbound, loaded.order.number) : outbound,
+          );
           continue;
         }
         if (decision?.decision === "auto_supplier") {

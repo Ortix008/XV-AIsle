@@ -6,11 +6,19 @@ import test from "node:test";
 import { COMPANY_EMAIL } from "./company";
 import { orderChargeCents } from "./order-total";
 import {
+  makerShipByStamp,
   newYorkStamp,
   parseTeamOrderSheet,
   renderAutoOrderMail,
   renderTeamOrderSheet,
 } from "./vendor-order-mail";
+import {
+  addBusinessDaysSkipping,
+  businessDayStamp,
+  formatISODate,
+  shipDeadline,
+  storeHolidays,
+} from "./business-days";
 import {
   AUTO_SUPPLIER_MAX_COST_CENTS,
   DEFAULT_VENDOR_ROUTES,
@@ -208,6 +216,73 @@ test("maker email includes a rush line for each item", () => {
     },
   });
   assert.match(mail.text, /- Rush: yes/);
+  assert.match(mail.text, /This shopper chose the rush option\./);
+  assert.equal(mail.text.includes("$25"), false);
+  assert.equal(mail.text.includes("Xavier"), false);
+  assert.match(mail.text, /Thank you so much,\nXV-AIsle/);
+  assert.match(mail.html, /Thank you so much,<br>XV-AIsle/);
+  assert.equal(mail.html.includes("Xavier"), false);
+});
+
+test("maker ship-by is never later than the listing or shopper deadline", () => {
+  const vendor = DEFAULT_VENDOR_ROUTES.find((route) => route.id === "elaverix");
+  assert.ok(vendor);
+  if (!vendor) return;
+  const previous = process.env.STORE_HOLIDAYS;
+  const orderFor = (paidAt: number) => ({
+    number: "XV-22",
+    paidAt,
+    shipToName: "Ada Buyer",
+    shipToLine1: "1 Example Street",
+    shipToLine2: "",
+    shipToCity: "Atlanta",
+    shipToState: "GA",
+    shipToPostal: "30303",
+    shipToCountry: "United States",
+    rush: false,
+    lines: [
+      {
+        sku: "EL-HC-CAKE",
+        title: "Happy Camper 3D Cake Topper",
+        qty: 1,
+        personalization: "Sam 5",
+        rush: false,
+        shipDaysMax: 7,
+        supplierCostUnitCents: null,
+      },
+    ],
+  });
+  const assertNotLater = (paidAt: number, holidays: ReadonlySet<string>) => {
+    const stamp = makerShipByStamp(paidAt, 7, holidays);
+    const listing = businessDayStamp(shipDeadline(paidAt, 7));
+    const shopper = businessDayStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
+    assert.equal(stamp <= listing, true);
+    assert.equal(stamp <= shopper, true);
+    const mail = renderAutoOrderMail({ vendor, order: orderFor(paidAt), holidays });
+    const label = formatISODate(stamp);
+    assert.match(mail.text, new RegExp(`Please ship by: ${label}`));
+    assert.match(mail.text, new RegExp(`make it by ${label}`));
+    assert.equal(mail.html.includes(label), true);
+  };
+  try {
+    process.env.STORE_HOLIDAYS = "2027-01-01";
+    const listed = storeHolidays();
+    assertNotLater(Date.UTC(2026, 11, 29, 17), listed);
+    assertNotLater(Date.UTC(2026, 11, 30, 4), listed);
+    delete process.env.STORE_HOLIDAYS;
+    const unlisted = storeHolidays();
+    assertNotLater(Date.UTC(2026, 11, 29, 17), unlisted);
+    assertNotLater(Date.UTC(2026, 11, 30, 4), unlisted);
+    for (let day = 0; day < 28; day += 1) {
+      const paidAt = Date.UTC(2026, 11, 14 + day, 17);
+      assertNotLater(paidAt, unlisted);
+      assertNotLater(paidAt, listed);
+      assertNotLater(Date.UTC(2026, 11, 14 + day, 4), listed);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.STORE_HOLIDAYS;
+    else process.env.STORE_HOLIDAYS = previous;
+  }
 });
 
 test("sendMail keeps a valid replyTo and drops an invalid one", async () => {
@@ -1022,6 +1097,116 @@ test("paid checkout mail, auto_supplier guardrails, and replay", async () => {
     else process.env.STRIPE_SECRET_KEY = previousKey;
     if (previousAlert === undefined) delete process.env.ORDER_ALERT_EMAIL;
     else process.env.ORDER_ALERT_EMAIL = previousAlert;
+    stopMailCapture();
+  }
+});
+
+test("uncertain auto sends retry with a duplicate warning that survives restart", async () => {
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "sk_live_vendor_mail";
+  const { setMailDelivery, startMailCapture, stopMailCapture } = await import("./server/mail");
+  const { notifyPaidOrderMail } = await import("./server/paid-order-mail");
+  const { createPendingOrder } = await import("./server/store");
+  const { settleCheckoutSession } = await import("./server/ledger");
+  const { getDb, closeDb } = await import("./server/db");
+  const notice = (number: string) =>
+    `This may be a duplicate of an email we already sent for order ${number}. It is the same order, so please make it only once.`;
+
+  async function paidCake() {
+    const pending = createPendingOrder({
+      productId: "EL-HC-CAKE",
+      qty: 1,
+      ship: SHIP,
+      personalization: "Sam 5",
+    });
+    assert.ok(!("error" in pending), "error" in pending ? pending.error : "");
+    if ("error" in pending) throw new Error(pending.error);
+    const charge = orderChargeCents(pending.order.amountCents, pending.order.taxCents, pending.order.rushCents);
+    const settled = await settleCheckoutSession({
+      id: `cs_${pending.order.id}`,
+      url: null,
+      status: "complete",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      amount_total: charge,
+      metadata: { kind: "order", order_id: pending.order.id },
+      payment_intent: { id: `pi_${pending.order.id}`, latest_charge: { id: `ch_${pending.order.id}` } },
+    });
+    assert.equal("error" in settled, false);
+    return pending.order;
+  }
+
+  try {
+    setVendorRoutesForTest(null);
+    let failUncertain = true;
+    setMailDelivery(async () => {
+      if (!failUncertain) return;
+      const error = new Error("drop") as Error & { uncertain: boolean };
+      error.uncertain = true;
+      throw error;
+    });
+    const uncertainOrder = await paidCake();
+    getDb().prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind = 'auto'").run(uncertainOrder.id);
+    failUncertain = true;
+    await notifyPaidOrderMail(uncertainOrder.id, { paymentStatus: "paid" });
+    const uncertainRow = getDb()
+      .prepare("SELECT uncertain FROM order_vendor_mail WHERE order_id = ? AND vendor_id = 'elaverix' AND kind = 'decision'")
+      .get(uncertainOrder.id) as { uncertain: number };
+    assert.equal(uncertainRow.uncertain, 1);
+    closeDb();
+    failUncertain = false;
+    setMailDelivery(async () => undefined);
+    const retryMail = startMailCapture();
+    await notifyPaidOrderMail(uncertainOrder.id, { paymentStatus: "paid" });
+    const retried = retryMail.find((message) => message.to === "elaverixpartystudio@gmail.com");
+    assert.ok(retried);
+    assert.equal(retried?.subject.startsWith("[POSSIBLE DUPLICATE] "), true);
+    assert.equal(retried?.text.startsWith(notice(uncertainOrder.number)), true);
+    assert.equal(retried?.html?.startsWith(`<p>${notice(uncertainOrder.number)}</p>`), true);
+    stopMailCapture();
+
+    let failPlain = true;
+    setMailDelivery(async () => {
+      if (!failPlain) return;
+      throw new Error("refused");
+    });
+    const plainOrder = await paidCake();
+    getDb().prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind = 'auto'").run(plainOrder.id);
+    await notifyPaidOrderMail(plainOrder.id, { paymentStatus: "paid" });
+    const plainRow = getDb()
+      .prepare("SELECT uncertain FROM order_vendor_mail WHERE order_id = ? AND vendor_id = 'elaverix' AND kind = 'decision'")
+      .get(plainOrder.id) as { uncertain: number };
+    assert.equal(plainRow.uncertain, 0);
+    failPlain = false;
+    setMailDelivery(async () => undefined);
+    const plainMail = startMailCapture();
+    await notifyPaidOrderMail(plainOrder.id, { paymentStatus: "paid" });
+    const plainRetry = plainMail.find((message) => message.to === "elaverixpartystudio@gmail.com");
+    assert.ok(plainRetry);
+    assert.equal(plainRetry?.subject.includes("[POSSIBLE DUPLICATE]"), false);
+    assert.equal(plainRetry?.text.includes("This may be a duplicate"), false);
+    stopMailCapture();
+
+    setMailDelivery(async () => undefined);
+    const staleOrder = await paidCake();
+    getDb().prepare("DELETE FROM order_vendor_mail WHERE order_id = ? AND kind = 'auto'").run(staleOrder.id);
+    getDb()
+      .prepare(
+        "INSERT INTO order_vendor_mail (order_id, vendor_id, kind, sent_at, claimed_at, decision, fallback_reason) VALUES (?, 'elaverix', 'auto', NULL, ?, NULL, NULL)",
+      )
+      .run(staleOrder.id, Date.now() - 16 * 60 * 1000);
+    const staleMail = startMailCapture();
+    await notifyPaidOrderMail(staleOrder.id, { paymentStatus: "paid" });
+    const staleRetry = staleMail.find((message) => message.to === "elaverixpartystudio@gmail.com");
+    assert.ok(staleRetry);
+    assert.equal(staleRetry?.subject.startsWith("[POSSIBLE DUPLICATE] "), true);
+    stopMailCapture();
+  } finally {
+    setMailDelivery(null);
+    setVendorRoutesForTest(null);
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousKey;
     stopMailCapture();
   }
 });
