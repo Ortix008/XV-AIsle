@@ -9,6 +9,44 @@ export const ASSAY_CHECKED_ON = "2026-12-26";
 export const ASSAY_PRICE_STOCK_EXPIRES_ON = "2027-01-02";
 export const ASSAY_LEAD_TIME_EXPIRES_ON = "2027-01-09";
 export const ASSAY_MAKER_EXPIRES_ON = "2027-01-25";
+
+/**
+ * Mon Dec 28, 2026 supplier re-check. KC-033 and TVL-059 stay on the Dec 26
+ * stamps until maker MAP confirmation. Price and stock expiry is checked_at + 7 days.
+ */
+export const ASSAY_PRICE_STOCK_RECHECK: Readonly<
+  Record<string, { checkedAt: string; priceStockExpiresAt: string }>
+> = {
+  "LS-024": { checkedAt: "2026-12-28T19:20:03-05:00", priceStockExpiresAt: "2027-01-04T19:20:03-05:00" },
+  "CT-4320": { checkedAt: "2026-12-28T19:20:09-05:00", priceStockExpiresAt: "2027-01-04T19:20:09-05:00" },
+  "TB-020MS": { checkedAt: "2026-12-28T19:20:21-05:00", priceStockExpiresAt: "2027-01-04T19:20:21-05:00" },
+  "DS-3026": { checkedAt: "2026-12-28T19:20:27-05:00", priceStockExpiresAt: "2027-01-04T19:20:27-05:00" },
+  "TBF-5080R": { checkedAt: "2026-12-28T19:20:33-05:00", priceStockExpiresAt: "2027-01-04T19:20:33-05:00" },
+  "PL-001": { checkedAt: "2026-12-28T19:20:39-05:00", priceStockExpiresAt: "2027-01-04T19:20:39-05:00" },
+  "AD-CP36": { checkedAt: "2026-12-28T19:20:10-05:00", priceStockExpiresAt: "2027-01-04T19:20:10-05:00" },
+  "AD-CP42": { checkedAt: "2026-12-28T19:20:10-05:00", priceStockExpiresAt: "2027-01-04T19:20:10-05:00" },
+  "AD-FCXL": { checkedAt: "2026-12-28T19:20:11-05:00", priceStockExpiresAt: "2027-01-04T19:20:11-05:00" },
+  "AD-RALG": { checkedAt: "2026-12-28T19:20:11-05:00", priceStockExpiresAt: "2027-01-04T19:20:11-05:00" },
+  "AD-RE42": { checkedAt: "2026-12-28T19:20:12-05:00", priceStockExpiresAt: "2027-01-04T19:20:12-05:00" },
+  "AD-RBLG": { checkedAt: "2026-12-28T19:20:12-05:00", priceStockExpiresAt: "2027-01-04T19:20:12-05:00" },
+  "EL-HC-CAKE": { checkedAt: "2026-12-28T19:20:43-05:00", priceStockExpiresAt: "2027-01-04T19:20:43-05:00" },
+  "EL-HC-CUP": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+  "EL-HC-GABLE": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+  "EL-HC-BUNDLE": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+  "EL-LP-CAKE": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+  "EL-LD-GIRL": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+  "EL-LD-BOY": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+};
+
+export function assayPriceStockStamp(sku: string) {
+  return (
+    ASSAY_PRICE_STOCK_RECHECK[sku] ?? {
+      checkedAt: ASSAY_CHECKED_AT,
+      priceStockExpiresAt: ASSAY_PRICE_STOCK_EXPIRES_ON,
+    }
+  );
+}
+
 export const ASSAY_LEDGER_FOOTER =
   "Facts checked against maker records on Dec 26, 2026. Every claim is sourced, never guessed.";
 export const ASSAY_PAUSED_CTA = "Paused while re-verifying";
@@ -79,8 +117,23 @@ const EXPIRES: AssayExpiresAt = {
   maker_materials_returns_safety: ASSAY_MAKER_EXPIRES_ON,
 };
 
+function expiresForSku(sku: string): AssayExpiresAt {
+  return { ...EXPIRES, price_stock: assayPriceStockStamp(sku).priceStockExpiresAt };
+}
+
 const ANDERSON_OVERLAY_ORIGIN = "Anderson Teak · Ships from US warehouse (made in Indonesia)";
-const ANDERSON_STAMP = "Checked Dec 26 · Valid until Jan 2";
+const STAMP_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function stampMonthDay(iso: string) {
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  return `${STAMP_MONTHS[month - 1]} ${day}`;
+}
+
+function andersonStamp(sku: string) {
+  const stamp = assayPriceStockStamp(sku);
+  return `Checked ${stampMonthDay(stamp.checkedAt)} · Valid until ${stampMonthDay(stamp.priceStockExpiresAt)}`;
+}
 const ANDERSON_LEDGER_MAKER = "Anderson Teak (made in Indonesia)";
 const ANDERSON_LEDGER_SHIPS = "Anderson Teak's US warehouse";
 const ANDERSON_LEDGER_RETURNS =
@@ -161,14 +214,14 @@ function anderson(partial: {
     returnWindow: ANDERSON_RETURN_WINDOW,
     returnAddressConfirmed: true,
     prop65CpscStatus: ANDERSON_PROP65,
-    checkedAt: ASSAY_CHECKED_AT,
-    expiresAt: EXPIRES,
+    checkedAt: assayPriceStockStamp(partial.sku).checkedAt,
+    expiresAt: expiresForSku(partial.sku),
     overlay: {
       makerOrigin: ANDERSON_OVERLAY_ORIGIN,
       materialsLabel: "Materials & Timing",
       materialsTiming: partial.overlayMaterials,
       skipIf: partial.overlaySkip,
-      stamp: ANDERSON_STAMP,
+      stamp: andersonStamp(partial.sku),
     },
     ledger: {
       maker: ANDERSON_LEDGER_MAKER,
@@ -208,8 +261,8 @@ function americanDog(partial: {
     returnWindow: AD_RETURN_WINDOW,
     returnAddressConfirmed: false,
     prop65CpscStatus: AD_PROP65,
-    checkedAt: ASSAY_CHECKED_AT,
-    expiresAt: EXPIRES,
+    checkedAt: assayPriceStockStamp(partial.sku).checkedAt,
+    expiresAt: expiresForSku(partial.sku),
     overlay: {
       makerOrigin: AD_OVERLAY_ORIGIN,
       materialsLabel: "Materials & Timing",
@@ -256,8 +309,8 @@ function elaverix(partial: {
     returnWindow: EL_RETURN_WINDOW,
     returnAddressConfirmed: false,
     prop65CpscStatus: EL_PROP65,
-    checkedAt: ASSAY_CHECKED_AT,
-    expiresAt: EXPIRES,
+    checkedAt: assayPriceStockStamp(partial.sku).checkedAt,
+    expiresAt: expiresForSku(partial.sku),
     overlay: {
       makerOrigin: EL_OVERLAY_ORIGIN,
       materialsLabel: "Materials & Returns",

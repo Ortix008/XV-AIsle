@@ -42,17 +42,20 @@ function assayNow(now?: Date) {
   return now ?? assayClockNow ?? new Date();
 }
 
-function earliestExpiryDay(record: AssayRecord) {
-  return [
-    record.expiresAt.price_stock,
-    record.expiresAt.lead_time,
-    record.expiresAt.maker_materials_returns_safety,
-  ].sort()[0];
+/** Date-only stamps stay valid through that UTC day. Timed stamps expire at that instant. */
+function expiryInstantMs(stamp: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(stamp)) {
+    return Date.parse(`${stamp}T00:00:00.000Z`) + 24 * 60 * 60 * 1000;
+  }
+  return Date.parse(stamp);
 }
 
-/** Date-only stamps stay valid through that UTC day. Grace starts at the next midnight. */
 function expiresAtMs(record: AssayRecord) {
-  return Date.parse(`${earliestExpiryDay(record)}T00:00:00.000Z`) + 24 * 60 * 60 * 1000;
+  return Math.min(
+    expiryInstantMs(record.expiresAt.price_stock),
+    expiryInstantMs(record.expiresAt.lead_time),
+    expiryInstantMs(record.expiresAt.maker_materials_returns_safety),
+  );
 }
 
 function expiryPhase(record: AssayRecord, now = assayNow()) {
