@@ -16,8 +16,10 @@ import { shelfAisleCards } from "@/lib/shelf-aisles";
 import { giftsAndersonSkus } from "@/lib/anderson-teak";
 import { AMERICAN_DOG_AISLE, isAmericanDogSku } from "@/lib/american-dog";
 import { ELAVERIX_AISLE, isElaverixSku } from "@/lib/elaverix";
+import { ALPCOUR_AISLE, isAlpcourSku } from "@/lib/alpcour";
 import { AmericanDogShelf } from "@/components/american-dog-shelf";
 import { ElaverixShelf } from "@/components/elaverix-shelf";
+import { AlpcourShelf } from "@/components/alpcour-shelf";
 import { FlagshipShelf } from "@/components/flagship-shelf";
 import { listingInStall } from "@/lib/shop-stalls";
 import { requestTraffic } from "@/lib/agent-request";
@@ -59,26 +61,37 @@ export function ShopScreen({
   const world = canonical ? nightWorldBySlug(canonical) : null;
   const pets = canonical === AMERICAN_DOG_AISLE ? liveAisleBySlug(AMERICAN_DOG_AISLE) : null;
   const events = canonical === ELAVERIX_AISLE ? liveAisleBySlug(ELAVERIX_AISLE) : null;
+  const auto = canonical === ALPCOUR_AISLE ? liveAisleBySlug(ALPCOUR_AISLE) : null;
   const photos = shopCardsWithPhotos(listings);
   const stalls = shopStallTabs(photos, giftOffers);
   const giftsTeak = new Set(giftsAndersonSkus().map((sku) => sku.sku));
   const shown = pets
     ? photos.filter((item) => isAmericanDogSku(item.productId) || listingInStall(item, AMERICAN_DOG_AISLE))
-    : events
+      : events
       ? photos.filter((item) => isElaverixSku(item.productId) || listingInStall(item, ELAVERIX_AISLE))
+      : auto
+        ? photos.filter((item) => isAlpcourSku(item.productId) || listingInStall(item, ALPCOUR_AISLE))
       : world
         ? photos.filter((item) => listingInStall(item, world.slug))
         : photos;
   const gridListings =
     canonical === "home-and-gifts"
       ? shown.filter(
-          (item) => !giftsTeak.has(item.productId) && !isAmericanDogSku(item.productId) && !isElaverixSku(item.productId),
+          (item) =>
+            !giftsTeak.has(item.productId) &&
+            !isAmericanDogSku(item.productId) &&
+            !isElaverixSku(item.productId) &&
+            !isAlpcourSku(item.productId),
         )
       : pets
-        ? shown.filter((item) => !isAmericanDogSku(item.productId) && !isElaverixSku(item.productId))
+        ? shown.filter((item) => !isAmericanDogSku(item.productId) && !isElaverixSku(item.productId) && !isAlpcourSku(item.productId))
         : events
-          ? shown.filter((item) => !isElaverixSku(item.productId))
-          : shown.filter((item) => !isAmericanDogSku(item.productId) && !isElaverixSku(item.productId));
+          ? shown.filter((item) => !isElaverixSku(item.productId) && !isAlpcourSku(item.productId))
+          : auto
+            ? shown.filter((item) => !isAlpcourSku(item.productId))
+          : shown.filter(
+              (item) => !isAmericanDogSku(item.productId) && !isElaverixSku(item.productId) && !isAlpcourSku(item.productId),
+            );
   const showAmazonPicks = canonical === "home-and-gifts";
   const shopIndex = !canonical;
   return (
@@ -88,18 +101,28 @@ export function ShopScreen({
     >
       <ShopBandPreload />
       <ShopGrid
-        kicker={world || aisle || pets || events ? "Aisle" : "Store"}
+        kicker={world || aisle || pets || events || auto ? "Aisle" : "Store"}
         title={
-          pets ? pets.name : events ? events.name : world ? world.title : aisle ? aisle.title : "What's on the shelves"
+          pets
+            ? pets.name
+            : events
+              ? events.name
+              : auto
+                ? auto.name
+                : world
+                  ? world.title
+                  : aisle
+                    ? aisle.title
+                    : "What's on the shelves"
         }
-        lede={pets ? pets.intro : events ? events.intro : world ? world.story : SHOP_LEDE}
+        lede={pets ? pets.intro : events ? events.intro : auto ? auto.intro : world ? world.story : SHOP_LEDE}
         query={
-          pets || events || world
-            ? `?aisle=${encodeURIComponent(pets ? AMERICAN_DOG_AISLE : events ? ELAVERIX_AISLE : world?.slug ?? "")}`
+          pets || events || auto || world
+            ? `?aisle=${encodeURIComponent(pets ? AMERICAN_DOG_AISLE : events ? ELAVERIX_AISLE : auto ? ALPCOUR_AISLE : world?.slug ?? "")}`
             : ""
         }
         empty={
-          world || aisle || pets || events
+          world || aisle || pets || events || auto
             ? "This aisle is quiet for now. Every piece is reviewed before it's listed, and new ones will show up here."
             : "Nothing's on the shelves yet. We're picking the first pieces now."
         }
@@ -110,13 +133,14 @@ export function ShopScreen({
         browseHref={shopIndex ? "/aisles" : undefined}
         showPrices={showPrices}
         initialListings={shopIndex ? [] : gridListings}
-        hideProductCards={shopIndex || Boolean(pets) || Boolean(events)}
+        hideProductCards={shopIndex || Boolean(pets) || Boolean(events) || Boolean(auto)}
         afterHero={
           shopIndex ? (
             <>
               <FlagshipShelf />
               <AmericanDogShelf />
               <ElaverixShelf />
+              <AlpcourShelf />
             </>
           ) : showAmazonPicks ? (
             <>
@@ -128,6 +152,8 @@ export function ShopScreen({
             <AmericanDogShelf />
           ) : events ? (
             <ElaverixShelf />
+          ) : auto ? (
+            <AlpcourShelf />
           ) : null
         }
       />

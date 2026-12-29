@@ -39,6 +39,12 @@ import {
   teakDestinationMessage,
   teakStreetLinesRefused,
 } from "@/lib/teak-shopper-lines";
+import {
+  alpcourDestinationIssue,
+  alpcourPhoneIssue,
+  isAlpcourSku,
+  normalizeUsPhone,
+} from "@/lib/alpcour";
 import { normalizeUsShipPlace } from "@/lib/us-region";
 import { TEST_SKU_ID, TEST_SKU_ROBOTS_HEADER, isTestSkuId } from "@/lib/test-sku";
 
@@ -132,6 +138,7 @@ type CheckoutBody = {
   token?: string;
   personalization?: string;
   rush?: boolean;
+  phone?: string;
 };
 
 function hiddenNotFound() {
@@ -172,6 +179,7 @@ async function readCheckoutBody(request: Request): Promise<{ body: CheckoutBody 
         token: text("token"),
         personalization: text("personalization"),
         rush: text("rush") === "1" || text("rush") === "true" || text("rush") === "on",
+        phone: text("phone"),
       },
     };
   }
@@ -210,14 +218,25 @@ export async function POST(request: Request) {
     const teak = teakOrderBlock(productId);
     if (teak) return checkoutError(teak, 409, form);
     const teakSku = isAndersonTeakSku(productId);
+    const alpcourSku = isAlpcourSku(productId);
     const line1 = typeof body.line1 === "string" ? body.line1 : "";
     const line2 = typeof body.line2 === "string" ? body.line2 : "";
     const destination = teakSku
       ? teakStreetLinesRefused([line1, line2])
         ? TEAK_EXCLUDED_ADDRESS
         : teakDestinationMessage(body.country ?? "US", body.region ?? "", body.postal ?? "", "")
-      : null;
+      : alpcourSku
+        ? alpcourDestinationIssue({
+            country: body.country ?? "US",
+            region: body.region ?? "",
+            postal: body.postal ?? "",
+            line1,
+            line2,
+          })
+        : null;
     if (destination) return checkoutError(destination, 400, form);
+    const phoneIssue = alpcourPhoneIssue(typeof body.phone === "string" ? body.phone : "", alpcourSku);
+    if (phoneIssue) return checkoutError(phoneIssue, 400, form);
     if (!shopperCardCharge()) {
       console.error("Card checkout refused because card payment is not available.");
       return checkoutError(TEAK_PAYMENT_UNAVAILABLE_LINE, 503, form);
@@ -238,6 +257,7 @@ export async function POST(request: Request) {
     postal: body.postal ?? "",
     country: body.country ?? "US",
     county: body.county,
+    phone: isAlpcourSku(productId) ? normalizeUsPhone(typeof body.phone === "string" ? body.phone : "") : null,
   };
   const place = normalizeUsShipPlace(ship.city, ship.region, ship.postal);
   const elaverix = elaverixBySku(productId);
@@ -264,6 +284,7 @@ export async function POST(request: Request) {
     county: checkoutCountyKey(ship.postal, ship.county),
     personalization,
     rush: rushOn,
+    phone: isAlpcourSku(productId) ? ship.phone : null,
   });
   if (body.email && productId) {
     const prior = findRecentPendingCheckout(body.email, productId, fingerprint);

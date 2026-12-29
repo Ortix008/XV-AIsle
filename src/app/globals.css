@@ -5772,6 +5772,13 @@ html.brand-font .hero-aisle h1 {
   border-radius: var(--r-md);
 }
 
+.assay-stage {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
 .flagship-well-link,
 .flagship-copy-link,
 .shop-assay-photo {
@@ -5975,6 +5982,24 @@ html.brand-font .hero-aisle h1 {
 @media (max-width: 639px) {
   .flagship-grid {
     grid-template-columns: 1fr;
+  }
+
+  .product-card .assay-well-shop {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .product-card .assay-well-shop .assay-btn {
+    position: static;
+    align-self: flex-start;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 100%;
+    margin: 0 0 0 4px;
+    padding: 0 12px;
   }
 }
 

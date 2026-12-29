@@ -360,7 +360,7 @@ describe("Elaverix catalog.json and checkout", () => {
       const doc = (await (await GET()).json()) as {
         items: { sku: string; availability: string; price: number; url: string; brand: string }[];
       };
-      assert.equal(doc.items.length, 21);
+      assert.equal(doc.items.length, 23);
       for (const sku of visibleElaverixSkus()) {
         const item = catalogItemBySku(sku.sku);
         assert.ok(item, sku.sku);
@@ -375,7 +375,7 @@ describe("Elaverix catalog.json and checkout", () => {
         assert.equal(row?.price, sku.priceCents / 100);
       }
       assert.equal(agentCatalogItems().filter((item) => item.sku.startsWith("EL-")).length, 7);
-      assert.equal(agentCatalogDocument().items.length, 21);
+      assert.equal(agentCatalogDocument().items.length, 23);
     } finally {
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("STRIPE_SECRET_KEY", previousKey);

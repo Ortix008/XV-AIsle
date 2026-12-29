@@ -13,6 +13,8 @@ import { nightWorlds, nightWorldVars, type NightWorld } from "@/lib/night-worlds
 import { PRICE_NOT_AVAILABLE } from "@/lib/anderson-copy";
 import { isAmericanDogSku } from "@/lib/american-dog-ids";
 import { isElaverixSku } from "@/lib/elaverix-ids";
+import { alpcourCardTitle, isAlpcourSku } from "@/lib/alpcour-ids";
+import { homeFeaturedListings } from "@/lib/home-featured";
 import { isPricedTeakSku } from "@/lib/priced-teak-ids";
 import { SHOP_CARD_STATUS, shopCardShowsPrice, showShopPrices } from "@/lib/shop-prices";
 import { hasRealProductPhoto } from "@/lib/shop-photo";
@@ -53,11 +55,15 @@ function eyebrow(listing: ShopCard) {
 export function ShopCardCopy({ listing, showPrices = false }: { listing: ShopCard; showPrices?: boolean }) {
   const label = eyebrow(listing);
   const pricesOn =
-    showPrices || isPricedTeakSku(listing.productId) || isAmericanDogSku(listing.productId) || isElaverixSku(listing.productId);
+    showPrices ||
+    isPricedTeakSku(listing.productId) ||
+    isAmericanDogSku(listing.productId) ||
+    isElaverixSku(listing.productId) ||
+    isAlpcourSku(listing.productId);
   return (
     <div className="shop-card-text">
       {label ? <p className="shop-card-eyebrow">{label}</p> : null}
-      <h3 className="shop-card-title">{listing.title}</h3>
+      <h3 className="shop-card-title">{alpcourCardTitle(listing.productId, listing.title)}</h3>
       <p className="shop-card-price" aria-hidden={listing.priceUnavailable ? true : undefined}>
         {listing.priceUnavailable
           ? PRICE_NOT_AVAILABLE
@@ -91,6 +97,7 @@ export function ShopGrid({
   photosOnly = false,
   afterHero = null,
   hideProductCards = false,
+  homeFeatured = false,
 }: {
   kicker: string;
   title: string;
@@ -116,6 +123,8 @@ export function ShopGrid({
   afterHero?: ReactNode;
   /** The shop index shows aisle tiles only. Aisle views still render product cards. */
   hideProductCards?: boolean;
+  /** Homepage "In the store" uses the featured mix. /shop keeps listing order. */
+  homeFeatured?: boolean;
 }) {
   const pricesOn = showPrices ?? showShopPrices();
   const hidePlainPhotos = catalog || photosOnly;
@@ -174,7 +183,8 @@ export function ShopGrid({
 
   const withPhotos =
     listings === null ? null : hidePlainPhotos ? listings.filter((item) => hasRealProductPhoto(item.image)) : listings;
-  const visible = withPhotos === null ? null : limit === undefined ? withPhotos : withPhotos.slice(0, limit);
+  const ordered = withPhotos === null ? null : homeFeatured ? homeFeaturedListings(withPhotos, limit ?? 4) : withPhotos;
+  const visible = ordered === null ? null : limit === undefined ? ordered : ordered.slice(0, limit);
   const Heading = level === "page" ? "h1" : "h2";
   const otherStalls = (stalls ?? nightWorlds).filter((stall) => stall.slug !== world?.slug);
   if (hideWhenEmpty && (visible === null || visible.length === 0)) return null;
@@ -296,12 +306,12 @@ export function ShopGrid({
             <Reveal key={listing.productId} as="li" index={index} pace={catalog ? "shop" : "page"}>
               {listing.assay ? (
                 <article className="product-card h-full border border-border bg-card p-2 sm:p-3">
-                  <AssayWellView view={listing.assay}>
+                  <AssayWellView view={listing.assay} shopCard>
                     <Link href={`/shop/${listing.productId}`} className="shop-assay-photo">
                       <ShopperPhoto
                         productId={listing.productId}
                         src={listing.image}
-                        alt={listing.title}
+                        alt={alpcourCardTitle(listing.productId, listing.title)}
                         priority={index === 0}
                         loading={index === 0 ? undefined : catalog && index < 3 ? "eager" : "lazy"}
                       />
@@ -327,7 +337,7 @@ export function ShopGrid({
                 <ShopperPhoto
                   productId={listing.productId}
                   src={listing.image}
-                  alt={listing.title}
+                  alt={alpcourCardTitle(listing.productId, listing.title)}
                   priority={index === 0}
                   loading={index === 0 ? undefined : catalog && index < 3 ? "eager" : "lazy"}
                 />

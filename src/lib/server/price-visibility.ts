@@ -1,3 +1,4 @@
+import { alpcourCents, isAlpcourSku } from "../alpcour";
 import { americanDogCents, isAmericanDogSku } from "../american-dog";
 import { elaverixCents, isElaverixSku } from "../elaverix";
 import { andersonBySku } from "../anderson-teak";
@@ -26,6 +27,9 @@ export function shopperMaySeePrice(productId: string, pricesOn = showShopPrices(
   }
   if (isElaverixSku(productId)) {
     return elaverixCents(productId) != null;
+  }
+  if (isAlpcourSku(productId)) {
+    return alpcourCents(productId) != null;
   }
   return pricesOn && itemOrderable(productId);
 }

@@ -123,6 +123,10 @@ function splitTrailingCode(value: string) {
  * USPS 3-digit prefixes that belong to one state. Gaps and military ranges are unknown,
  * so they never override what the shopper typed.
  */
+export function zipRegionCode(postal: string) {
+  return stateFromZip(postal);
+}
+
 function stateFromZip(postal: string) {
   const digits = postal.trim().replace(/[\s-]/g, "");
   if (!/^\d{5}(?:\d{4})?$/.test(digits)) return null;

@@ -27,6 +27,15 @@ import {
   visibleElaverixSkus,
 } from "./elaverix";
 import { isElaverixSku } from "./elaverix-ids";
+import {
+  ALPCOUR_DELIVERY_ESTIMATE,
+  ALPCOUR_RETURNS_FACT,
+  ALPCOUR_SHIPS_FROM,
+  ALPCOUR_SHIPS_TO,
+  alpcourSitemapPaths,
+  visibleAlpcourSkus,
+} from "./alpcour";
+import { isAlpcourSku } from "./alpcour-ids";
 import { teakHolidayBannerEnabled } from "./teak-copy";
 import { liveAislePaths } from "./amazon-aisles";
 import { HOW_WE_JUDGE_PATH } from "./aisle-pages";
@@ -59,10 +68,11 @@ function assertCleanCopy(label: string, text: string) {
 describe("agent-ready catalog mismatch", () => {
   it("keeps catalog.json, JSON-LD, llms.txt, and Verified Facts aligned for all 8 SKUs", () => {
     const items = agentCatalogItems();
-    assert.equal(items.length, 21);
+    assert.equal(items.length, 23);
     assert.equal(visibleAndersonSkus().length, 8);
     assert.equal(visibleAmericanDogSkus().length, 6);
     assert.equal(visibleElaverixSkus().length, 7);
+    assert.equal(visibleAlpcourSkus().length, 2);
     const llms = publishedLlmsTxt();
     const catalog = agentCatalogDocument("2026-12-21T00:00:00.000Z");
     for (const item of items) {
@@ -117,6 +127,11 @@ describe("agent-ready catalog mismatch", () => {
         assert.equal(fact("Ships to"), "US addresses only");
         assert.equal(fact("Delivery estimate"), ELAVERIX_DELIVERY_ESTIMATE);
         assert.equal(fact("Returns"), ELAVERIX_RETURNS_FACT);
+      } else if (isAlpcourSku(item.sku)) {
+        assert.equal(fact("Ships from"), ALPCOUR_SHIPS_FROM);
+        assert.equal(fact("Ships to"), ALPCOUR_SHIPS_TO);
+        assert.equal(fact("Delivery estimate"), ALPCOUR_DELIVERY_ESTIMATE);
+        assert.equal(fact("Returns"), ALPCOUR_RETURNS_FACT);
       } else {
         assert.equal(fact("Delivery estimate"), catalogDeliveryEstimate(item));
         assert.equal(fact("Returns"), catalogReturnsLine());
@@ -132,6 +147,11 @@ describe("agent-ready catalog mismatch", () => {
         assert.equal(html.includes("Elaverix Party Studio"), true);
         assert.equal(html.includes(ELAVERIX_DELIVERY_ESTIMATE), true);
         assert.equal(html.includes("Anderson Teak returns"), false);
+      } else if (isAlpcourSku(item.sku)) {
+        assert.equal(html.includes(ALPCOUR_SHIPS_FROM), true);
+        assert.equal(html.includes(ALPCOUR_DELIVERY_ESTIMATE), true);
+        assert.equal(html.includes(ALPCOUR_RETURNS_FACT), true);
+        assert.equal(html.includes("Anderson Teak returns"), false);
       } else {
         assert.equal(html.includes(catalogDeliveryEstimate(item)), true);
         assert.equal(html.includes("Leaves the warehouse in about"), true);
@@ -143,7 +163,7 @@ describe("agent-ready catalog mismatch", () => {
 });
 
 describe("sitemap about and sellers", () => {
-  it("lists /about and /sellers, 42 unique URLs, and no duplicate Anderson SKUs", async () => {
+  it("lists /about and /sellers, 44 unique URLs, and no duplicate Anderson SKUs", async () => {
     const { sitemapListsProduct } = await import("../app/sitemap");
     const { listPublished } = await import("./server/store");
     const { ensureAndersonListings } = await import("./server/anderson-shelf");
@@ -160,6 +180,7 @@ describe("sitemap about and sellers", () => {
       ...directBrandSitemapPaths().map((path) => `${origin}${path}`),
       ...americanDogSitemapPaths().map((path) => `${origin}${path}`),
       ...elaverixSitemapPaths().map((path) => `${origin}${path}`),
+      ...alpcourSitemapPaths().map((path) => `${origin}${path}`),
       ...listPublished()
         .filter(sitemapListsProduct)
         .map((listing) => `${origin}/shop/${listing.productId}`),
@@ -168,11 +189,14 @@ describe("sitemap about and sellers", () => {
     assert.equal(urls.includes("https://xvaisle.com/sellers"), true);
     assert.equal(urls.includes("https://xvaisle.com/assay"), true);
     assert.equal(new Set(urls).size, urls.length);
-    assert.equal(urls.length, 42);
+    assert.equal(urls.length, 44);
     for (const sku of visibleAmericanDogSkus()) {
       assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), true, sku.sku);
     }
     for (const sku of visibleElaverixSkus()) {
+      assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), true, sku.sku);
+    }
+    for (const sku of visibleAlpcourSkus()) {
       assert.equal(urls.includes(`${origin}/shop/${sku.sku}`), true, sku.sku);
     }
     for (const sku of visibleAndersonSkus()) {

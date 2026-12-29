@@ -68,6 +68,8 @@ export type ReceiptFacts = {
 };
 
 function shippingWindow(input: ReceiptFacts) {
+  const custom = input.eta?.trim() ?? "";
+  if (custom) return custom;
   return receiptShipWindow(input.shipDaysMin, input.shipDaysMax, input);
 }
 

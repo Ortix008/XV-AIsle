@@ -35,8 +35,8 @@ describe("assay index", () => {
       .items.filter((item) => item.availability === "InStock")
       .map((item) => item.sku);
     const rows = assayIndexRows();
-    assert.equal(inStock.length, 21);
-    assert.equal(rows.length, 21);
+    assert.equal(inStock.length, 23);
+    assert.equal(rows.length, 23);
     assert.deepEqual(
       rows.map((row) => row.sku),
       inStock,

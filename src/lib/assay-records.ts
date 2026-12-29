@@ -1,5 +1,5 @@
 /**
- * Phase 1 assay source of truth for the 21 live InStock SKUs.
+ * Phase 1 assay source of truth for the live InStock SKUs.
  * Facts come from the Dec 26, 2026 assay ledger. Unconfirmed fields stay "Unknown".
  * Shopper overlay and ledger copy stay without brand hype and keep Unknown values.
  */
@@ -277,6 +277,70 @@ function americanDog(partial: {
       timing: AD_LEDGER_TIMING,
       returns: AD_LEDGER_RETURNS,
       lastVerified: AD_LEDGER_VERIFIED,
+      skipIf: partial.ledgerSkip,
+    },
+  };
+}
+
+const ALPCOUR_CHECKED_AT = "2026-12-29T09:45:00-05:00";
+const ALPCOUR_EXPIRES: AssayExpiresAt = {
+  price_stock: "2027-01-05",
+  lead_time: "2027-01-12",
+  maker_materials_returns_safety: "2027-01-28",
+};
+const ALPCOUR_STAMP = "Checked Dec 29 · Valid until Jan 5";
+const ALPCOUR_LEAD =
+  "About 2 business days handling, then 1 to 5 business days transit. Continental US only.";
+const ALPCOUR_RETURN_WINDOW =
+  "Store window: 14 days from delivery, unused and in the original packaging unless damaged, defective or wrong. US street return address confirmed.";
+const ALPCOUR_PROP65 = 'Prop 65: "Unknown". CPSC checked 2026-12-29: 0 recalls for Alpcour.';
+const ALPCOUR_LEDGER_RETURNS =
+  "14 days from delivery. Contact us first to start a return. Unless it arrived damaged, defective or wrong, it must be unused and in its original packaging. You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. For a damaged or defective item, email us a photo within 7 days of delivery.";
+const ALPCOUR_LEDGER_TIMING =
+  "Leaves the warehouse in about 2 business days, then takes 1 to 5 business days to reach you. We ship this seat to the continental US only. Shipping is included in the price.";
+
+function alpcour(partial: {
+  sku: string;
+  title: string;
+  materials: string;
+  dimensions: string;
+  overlayMaterials: string;
+  overlaySkip: string;
+  ledgerBuilt: string;
+  ledgerSkip: string;
+  lastVerified: string;
+}): AssayRecord {
+  return {
+    sku: partial.sku,
+    title: partial.title,
+    ledgerStatus: "VERIFIED",
+    needsReviewReasons: [],
+    maker: "Alpcour",
+    shipFrom: "Bridgeport, CT",
+    materials: partial.materials,
+    dimensions: partial.dimensions,
+    priceCents: 5995,
+    shippingIncluded: true,
+    leadTime: ALPCOUR_LEAD,
+    returnWindow: ALPCOUR_RETURN_WINDOW,
+    returnAddressConfirmed: true,
+    prop65CpscStatus: ALPCOUR_PROP65,
+    checkedAt: ALPCOUR_CHECKED_AT,
+    expiresAt: ALPCOUR_EXPIRES,
+    overlay: {
+      makerOrigin: "Alpcour · Ships from Bridgeport, CT",
+      materialsLabel: "Materials & Timing",
+      materialsTiming: partial.overlayMaterials,
+      skipIf: partial.overlaySkip,
+      stamp: ALPCOUR_STAMP,
+    },
+    ledger: {
+      maker: "Alpcour",
+      builtFrom: partial.ledgerBuilt,
+      shipsFrom: "Bridgeport, CT",
+      timing: ALPCOUR_LEDGER_TIMING,
+      returns: ALPCOUR_LEDGER_RETURNS,
+      lastVerified: partial.lastVerified,
       skipIf: partial.ledgerSkip,
     },
   };
@@ -630,6 +694,34 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
       'Layered cardstock, sequins, sealed acetate window, and a food-safe clear stake (about 7" x 7.5", fully assembled)',
     ledgerSkip:
       "You need a returnable item for change of mind or last-minute delivery. Personalized to order, decorative only, and non-returnable unless damaged or wrong.",
+  }),
+  alpcour({
+    sku: "APC-FSSABK",
+    title: "Alpcour Folding Stadium Seat with Armrests (Black)",
+    materials: "Folding alloy frame and Oxford fabric. Country of origin: Unknown.",
+    dimensions: '21"W x 17"D x 18"H',
+    overlayMaterials: "Alloy frame, Oxford fabric · About 2 business days, then 1 to 5 in transit",
+    overlaySkip: "You want a reclining backrest or a seat that stands on the ground.",
+    ledgerBuilt:
+      "Folding alloy frame and Oxford fabric, with a padded seat, padded backrest and padded armrests; bleacher hooks, cup holder and storage pockets (open size 21 in W x 17 in D x 18 in H; weight limit: Unknown)",
+    ledgerSkip:
+      "You want a backrest that reclines or need a chair that stands on the ground. This seat has a fixed upright backrest and is meant for a supported bench or bleacher.",
+    lastVerified:
+      "Dec 29, 2026 (Alpcour product page and product data, plus Alpcour's written terms of Dec 28, 2026; Prop 65: Unknown; CPSC recall check Dec 29, 2026: 0 recalls)",
+  }),
+  alpcour({
+    sku: "APC-RSSBK",
+    title: "Alpcour 6-Position Reclining Stadium Seat (Black)",
+    materials: "600D polyester with a reinforced anti-slip PVC underside. Country of origin: Unknown.",
+    dimensions: '21"W x 14"D x 17"H',
+    overlayMaterials: "600D polyester, 6 recline angles · About 2 business days, then 1 to 5 in transit",
+    overlaySkip: "You want armrests or a seat that stands on the ground.",
+    ledgerBuilt:
+      "600D polyester with a reinforced anti-slip PVC underside; padded seat and backrest with 6 reclining positions; no armrests (open size 21 in W x 14 in D x 17 in H; weight limit: Unknown)",
+    ledgerSkip:
+      "You want armrests or a chair that stands on the ground. This seat has no armrests and is meant for a supported bench or bleacher.",
+    lastVerified:
+      "Dec 29, 2026 (Alpcour product page, product data and linked quickstart guide, plus Alpcour's written terms of Dec 28, 2026; Prop 65: Unknown; CPSC recall check Dec 29, 2026: 0 recalls)",
   }),
 ];
 

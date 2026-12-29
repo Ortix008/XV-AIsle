@@ -37,6 +37,7 @@ export type VendorMailOrder = {
   shipToState: string;
   shipToPostal: string;
   shipToCountry: string;
+  shipToPhone?: string | null;
   rush: boolean;
   lines: VendorMailLine[];
 };
@@ -54,6 +55,7 @@ export type ParsedVendorOrderSheet = {
   shipToState: string;
   shipToPostal: string;
   shipToCountry: string;
+  shipToPhone: string;
   lines: {
     sku: string;
     title: string;
@@ -327,8 +329,11 @@ export function renderTeamOrderSheet(input: {
     `ship_to_state: ${sheetField(input.order.shipToState)}`,
     `ship_to_postal: ${sheetField(input.order.shipToPostal)}`,
     `ship_to_country: ${sheetField(input.order.shipToCountry)}`,
-    `line_count: ${input.order.lines.length}`,
   ];
+  if (input.vendor.id === "alpcour") {
+    rows.push(`ship_to_phone: ${sheetField(input.order.shipToPhone ?? "")}`);
+  }
+  rows.push(`line_count: ${input.order.lines.length}`);
   let orderTotal = 0;
   let orderCostKnown = input.order.lines.length > 0;
   input.order.lines.forEach((line, index) => {
@@ -405,6 +410,7 @@ export function parseTeamOrderSheet(text: string): ParsedVendorOrderSheet {
     shipToState: decodeSheetValue(readField(body, "ship_to_state")),
     shipToPostal: decodeSheetValue(readField(body, "ship_to_postal")),
     shipToCountry: decodeSheetValue(readField(body, "ship_to_country")),
+    shipToPhone: decodeSheetValue(readField(body, "ship_to_phone")),
     lines: parsedLines,
     supplierCostOrderTotalUsd: decodeSheetValue(readField(body, "supplier_cost_order_total_usd")),
     fallbackReason: decodeSheetValue(readField(body, "fallback_reason")),

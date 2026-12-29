@@ -1,3 +1,4 @@
+import { visibleAlpcourSkus } from "@/lib/alpcour";
 import { visibleAmericanDogSkus } from "@/lib/american-dog";
 import { visibleElaverixSkus } from "@/lib/elaverix";
 import { visibleAndersonSkus } from "@/lib/anderson-teak";
@@ -31,6 +32,7 @@ export type ShelfAisleSlug = (typeof SHELF_AISLE_ORDER)[number];
  * - home-and-gifts: AmazonAisle.items plus all visible Anderson Teak SKUs
  * - pets: AmazonAisle.items plus the American Dog SKUs
  * - events-party-crafts: AmazonAisle.items plus the Elaverix SKUs
+ * - auto-tools-gear: AmazonAisle.items plus the Alpcour SKUs
  * - every other slug: AmazonAisle.items in AMAZON_AISLES (src/lib/amazon-aisles.ts)
  * An aisle whose guide picks are all Wait or Skip counts as zero and sorts last.
  */
@@ -44,6 +46,9 @@ export function shelfItemCount(slug: string) {
   }
   if (slug === "events-party-crafts") {
     return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleElaverixSkus().length;
+  }
+  if (slug === "auto-tools-gear") {
+    return (AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0) + visibleAlpcourSkus().length;
   }
   return AMAZON_AISLES.find((aisle) => aisle.slug === slug)?.items.length ?? 0;
 }

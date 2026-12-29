@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AislePicks, type AislePick } from "@/components/aisle-picks";
 import { AmericanDogProduct } from "@/components/american-dog-product";
 import { ElaverixProduct } from "@/components/elaverix-product";
+import { AlpcourProduct } from "@/components/alpcour-product";
 import { AndersonProduct } from "@/components/anderson-product";
 import { ProductBuy } from "@/components/product-buy";
 import { ShopFrame } from "@/components/shop-frame";
@@ -27,6 +28,7 @@ import { itemOrderable, shopperMaySeePrice, withShopperPrice } from "@/lib/serve
 import { productShopperJsonLd, showShopPrices } from "@/lib/shop-prices";
 import { americanDogBySku } from "@/lib/american-dog";
 import { elaverixBySku } from "@/lib/elaverix";
+import { alpcourBySku } from "@/lib/alpcour";
 import { andersonBySku, andersonProductPath } from "@/lib/anderson-teak";
 import { shopCanonicalPath } from "@/lib/direct-brands";
 import { productOgImage } from "@/lib/product-og";
@@ -147,6 +149,7 @@ export default async function ProductPage({
   const teakSku = andersonBySku(listing.productId);
   const dogSku = americanDogBySku(listing.productId);
   const elaverixSku = elaverixBySku(listing.productId);
+  const alpcourSku = alpcourBySku(listing.productId);
   const buyable = pricesOn && !checkoutClosed && itemOrderable(listing.productId);
   if (teakSku) {
     return (
@@ -173,6 +176,16 @@ export default async function ProductPage({
       <ShopFrame livingNight>
         <div className="teak-shop-product">
           <ElaverixProduct sku={elaverixSku} origin={origin} showPrices={pricesOn} />
+          <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
+        </div>
+      </ShopFrame>
+    );
+  }
+  if (alpcourSku) {
+    return (
+      <ShopFrame livingNight>
+        <div className="teak-shop-product">
+          <AlpcourProduct sku={alpcourSku} origin={origin} showPrices={pricesOn} />
           <AislePicks aisle={aisle} picks={picksWithStock} showPrices={pricesOn} />
         </div>
       </ShopFrame>

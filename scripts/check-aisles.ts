@@ -689,6 +689,7 @@ async function main() {
       assert(html.includes("https://www.tkqlhce.com/click-101925111-15767014"), "Rig gear renders the Mavis tracking URL");
       assert(html.includes("View Mavis (paid link)"), "Rig gear uses the approved Mavis button");
       assert(html.includes("These partner links are paid links. We may earn a commission when you buy through them."), "Rig gear shows the partner strip note");
+      assert(html.indexOf("alpcour-heading") < html.indexOf("affiliate-grid"), "Auto keeps affiliate picks below Alpcour");
       assert(html.indexOf("affiliate-grid") < html.indexOf("https://www.tkqlhce.com/click-101925111-15767014"), "Rig gear keeps the Mavis card below the products");
     }
     if (slug === "events-party-crafts") {

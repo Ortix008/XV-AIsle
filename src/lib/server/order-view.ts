@@ -33,7 +33,7 @@ export function resellerListing(listing: StoreListing) {
 
 /** Buyer payloads never include wholesale cost or what the supplier is owed. */
 export function buyerOrder(order: StoreOrder) {
-  return omitKeys(order, ["supplierPaidCents", "supplierAmountCents"]);
+  return omitKeys(order, ["supplierPaidCents", "supplierAmountCents", "shipPhone"]);
 }
 
 export function presentOrder(
