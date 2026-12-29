@@ -1,3 +1,4 @@
+import { alpcourCents, isAlpcourSku } from "./alpcour";
 import { americanDogCents, isAmericanDogSku } from "./american-dog";
 import { elaverixCents, isElaverixSku } from "./elaverix";
 import { checkoutOpen, shopperCheckoutRefused } from "./shop-buying";
@@ -28,6 +29,10 @@ export function shopperSkuCheckoutRefused(subject?: {
   }
   if (subject && isElaverixSku(subject.productId ?? "")) {
     if (elaverixCents(subject.productId) == null) return true;
+    return !checkoutOpen();
+  }
+  if (subject && isAlpcourSku(subject.productId ?? "")) {
+    if (alpcourCents(subject.productId) == null) return true;
     return !checkoutOpen();
   }
   if (subject && directBrandBySku(subject.productId ?? "")) {

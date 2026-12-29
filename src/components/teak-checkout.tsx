@@ -27,6 +27,7 @@ export function TeakCheckout({
   personalizationPlaceholder = null,
   personalizationReminder = null,
   rushLabel = null,
+  phoneLabel = null,
 }: {
   productId: string;
   closed: boolean;
@@ -48,6 +49,7 @@ export function TeakCheckout({
   personalizationPlaceholder?: string | null;
   personalizationReminder?: string | null;
   rushLabel?: string | null;
+  phoneLabel?: string | null;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -62,6 +64,7 @@ export function TeakCheckout({
   const [county, setCounty] = useState("");
   const [personalization, setPersonalization] = useState("");
   const [rush, setRush] = useState(false);
+  const [phone, setPhone] = useState("");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -99,6 +102,7 @@ export function TeakCheckout({
         county,
         ...(personalizationLabel ? { personalization } : {}),
         ...(rushLabel ? { rush } : {}),
+        ...(phoneLabel ? { phone } : {}),
       }),
     });
     const data = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
@@ -190,6 +194,18 @@ export function TeakCheckout({
               Email
               <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
             </label>
+            {phoneLabel ? (
+              <label>
+                {phoneLabel}
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  autoComplete="tel"
+                  required
+                />
+              </label>
+            ) : null}
             <label>
               Street
               <input value={line1} onChange={(event) => setLine1(event.target.value)} autoComplete="address-line1" required />

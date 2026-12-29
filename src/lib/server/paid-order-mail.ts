@@ -70,7 +70,7 @@ function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: Loaded
   if (!stored) return null;
   const raw = getDb()
     .prepare(
-      `SELECT customer_name, ship_line1, ship_city, ship_region, ship_postal, ship_country, personalization, rush, paid_at, amount_cents, rush_cents, qty, product_id, fulfillment_flag, status
+      `SELECT customer_name, ship_line1, ship_city, ship_region, ship_postal, ship_country, ship_phone, personalization, rush, paid_at, amount_cents, rush_cents, qty, product_id, fulfillment_flag, status
        FROM orders WHERE id = ?`,
     )
     .get(orderId) as
@@ -81,6 +81,7 @@ function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: Loaded
         ship_region: string;
         ship_postal: string;
         ship_country: string;
+        ship_phone: string | null;
         personalization: string | null;
         rush: number | null;
         paid_at: number | null;
@@ -153,6 +154,7 @@ function loadOrderMail(orderId: string): { order: VendorMailOrder; lines: Loaded
       shipToState: raw.ship_region,
       shipToPostal: raw.ship_postal,
       shipToCountry: raw.ship_country,
+      shipToPhone: raw.ship_phone,
       rush: raw.rush === 1,
       lines: lines.map((line) => ({
         sku: line.sku,

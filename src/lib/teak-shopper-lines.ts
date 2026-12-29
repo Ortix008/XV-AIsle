@@ -1,4 +1,5 @@
 import { ANDERSON_SKUS } from "./anderson-teak";
+import { isAlpcourSku } from "./alpcour-ids";
 import { TEAK_CARD_CHARGE_LINE } from "./anderson-copy";
 import { QA_TEST_BANNER } from "./shelf-copy";
 import { TEAK_SHIP_REFUSAL_MSG } from "./teak-copy";
@@ -220,7 +221,7 @@ export function teakStripeDestinationShouldFlag(
   const line1 = address.line1 ?? "";
   const line2 = address.line2 ?? "";
   if (!country.trim() && !state.trim() && !postal.trim() && !line1.trim() && !line2.trim()) return false;
-  if (isAndersonTeakSku(productId) && teakStripeAddressRefused(address)) return true;
+  if ((isAndersonTeakSku(productId) || isAlpcourSku(productId)) && teakStripeAddressRefused(address)) return true;
   const stripeRegion = normalizeRegion(state);
   const storedRegion = normalizeRegion(stored.region);
   if (!stripeRegion || !storedRegion) return false;

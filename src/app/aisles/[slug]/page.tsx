@@ -10,6 +10,7 @@ import { ShopFrame } from "@/components/shop-frame";
 import { visibleAndersonSkus } from "@/lib/anderson-teak";
 import { AmericanDogShelf } from "@/components/american-dog-shelf";
 import { ElaverixShelf } from "@/components/elaverix-shelf";
+import { AlpcourShelf } from "@/components/alpcour-shelf";
 import { DirectBrandBand } from "@/components/direct-brand-band";
 import { DirectBrandShelf } from "@/components/direct-brand-product";
 import { directBrandBySlug, directBrandShelfPath, publishedDirectBrands } from "@/lib/direct-brands";
@@ -124,7 +125,12 @@ export default async function AislePage({ params }: { params: Promise<{ slug: st
         <AisleDetail
           aisle={aisle}
           traffic={traffic}
-          belowHero={<DirectBrandBand aisle={slug} />}
+          belowHero={
+            <>
+              <AlpcourShelf />
+              <DirectBrandBand aisle={slug} />
+            </>
+          }
           afterListings={
             <PartnerAside note={CJ_PARTNER_STRIP_NOTE}>
               <CjPartnerCard aisle="car" />

@@ -45,12 +45,12 @@ function wholeWord(text: string, word: string) {
 }
 
 describe("Phase 1 assay records", () => {
-  it("covers all 21 live SKUs with honest statuses and Unknown fields", () => {
-    assert.equal(ASSAY_RECORDS.length, 21);
-    assert.equal(assaySkus().length, 21);
+  it("covers all 23 live SKUs with honest statuses and Unknown fields", () => {
+    assert.equal(ASSAY_RECORDS.length, 23);
+    assert.equal(assaySkus().length, 23);
     const verified = ASSAY_RECORDS.filter((row) => row.ledgerStatus === "VERIFIED");
     const review = ASSAY_RECORDS.filter((row) => row.ledgerStatus === "Needs review");
-    assert.equal(verified.length, 8);
+    assert.equal(verified.length, 10);
     assert.equal(review.length, 13);
     assert.equal(ASSAY_RECORDS.find((row) => row.sku === "AD-RALG")?.dimensions.includes("Unknown"), true);
     assert.equal(ASSAY_RECORDS.find((row) => row.sku === "EL-HC-CUP")?.dimensions.includes("Unknown"), true);
@@ -67,6 +67,7 @@ describe("Phase 1 assay records", () => {
     for (const row of ASSAY_RECORDS) {
       if (row.sku.startsWith("AD-")) assert.equal(row.shipFrom, "Denver, CO", row.sku);
       else if (row.sku.startsWith("EL-")) assert.equal(row.shipFrom, "Elaverix Party Studio (US studio)", row.sku);
+      else if (row.sku.startsWith("APC-")) assert.equal(row.shipFrom, "Bridgeport, CT", row.sku);
       else assert.equal(row.shipFrom, "Anderson Teak's US warehouse", row.sku);
     }
   });
@@ -105,6 +106,7 @@ describe("signed assay endpoints", () => {
       assert.equal(signedAssayDocument(sku)?.sku, sku);
       if (sku.startsWith("AD-")) assert.equal(body.ship_from, "Denver, CO", sku);
       else if (sku.startsWith("EL-")) assert.equal(body.ship_from, "Elaverix Party Studio (US studio)", sku);
+      else if (sku.startsWith("APC-")) assert.equal(body.ship_from, "Bridgeport, CT", sku);
       else assert.equal(body.ship_from, "Anderson Teak's US warehouse", sku);
     }
   });
@@ -116,7 +118,7 @@ describe("signed assay endpoints", () => {
       items: { sku: string; assayUrl: string; assayStatus: string; checkedAt: string; expiresAt: string }[];
     };
     assert.equal(doc.assayKeyUrl, "/.well-known/xvaisle-assay-key.json");
-    assert.equal(doc.items.length, 21);
+    assert.equal(doc.items.length, 23);
     for (const item of doc.items) {
       const record = assayRecordBySku(item.sku);
       assert.ok(record, item.sku);
@@ -130,7 +132,7 @@ describe("signed assay endpoints", () => {
   it("renews price_stock stamps for 19 SKUs and holds KC-033 and TVL-059", () => {
     const renewed = Object.keys(ASSAY_PRICE_STOCK_RECHECK);
     assert.equal(renewed.length, 19);
-    assert.equal(ASSAY_RECORDS.length, 21);
+    assert.equal(ASSAY_RECORDS.length, 23);
     for (const sku of HOLD_SKUS) {
       const record = assayRecordBySku(sku);
       assert.ok(record, sku);
@@ -340,6 +342,8 @@ describe("aisle SKU routes", () => {
     assert.equal(canonicalAisleSkuPath("pets", "AD-RALG"), "/shop/AD-RALG");
     assert.equal(canonicalAisleSkuPath("elaverix", "EL-HC-CAKE"), "/shop/EL-HC-CAKE");
     assert.equal(canonicalAisleSkuPath("events-party-crafts", "EL-HC-CAKE"), "/shop/EL-HC-CAKE");
+    assert.equal(canonicalAisleSkuPath("alpcour", "APC-FSSABK"), "/shop/APC-FSSABK");
+    assert.equal(canonicalAisleSkuPath("auto-tools-gear", "APC-FSSABK"), "/shop/APC-FSSABK");
     assert.equal(canonicalAisleSkuPath("anderson-teak", "CT-4320"), "/aisles/anderson-teak/CT-4320");
     assert.equal(canonicalAisleSkuPath("not-a-brand", "NOPE"), null);
   });
@@ -350,7 +354,9 @@ describe("aisle SKU routes", () => {
         ? "american-dog"
         : sku.startsWith("EL-")
           ? "elaverix"
-          : "anderson-teak";
+          : sku.startsWith("APC-")
+            ? "alpcour"
+            : "anderson-teak";
       const path = canonicalAisleSkuPath(slug, sku);
       assert.ok(path, sku);
       assert.equal(path.includes(sku), true, sku);

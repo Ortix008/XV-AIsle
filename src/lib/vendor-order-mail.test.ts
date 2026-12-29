@@ -85,6 +85,9 @@ test("MakerPrintLab matches nothing and unmatched SKUs stay Unassigned", () => {
   assert.equal(matchVendor({ sku: "KC-033" }).id, "anderson-teak");
   assert.equal(matchVendor({ sku: "EL-HC-CAKE" }).id, "elaverix");
   assert.equal(matchVendor({ sku: "AD-CP36" }).id, "american-dog");
+  assert.equal(matchVendor({ sku: "APC-FSSABK" }).id, "alpcour");
+  assert.equal(matchVendor({ sku: "APC-RSSBK" }).id, "alpcour");
+  assert.equal(DEFAULT_VENDOR_ROUTES.find((route) => route.id === "alpcour")?.mode, "team");
 });
 
 test("team sheet parser round-trips escaped personalization", () => {

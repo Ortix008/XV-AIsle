@@ -16,8 +16,9 @@ export function checkoutFingerprint(input: {
   county?: string | null;
   personalization?: string | null;
   rush?: boolean | null;
+  phone?: string | null;
 }) {
-  const payload = {
+  const payload: Record<string, string | number | boolean | null> = {
     qty: input.qty,
     variantId: input.variantId?.trim() || null,
     name: input.name.trim().replace(/\s+/g, " "),
@@ -30,6 +31,7 @@ export function checkoutFingerprint(input: {
     personalization: input.personalization?.trim() || null,
     rush: input.rush === true,
   };
+  if (input.phone) payload.phone = input.phone.trim();
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 

@@ -32,6 +32,15 @@ import { pricedOwnStoreCents } from "../priced-own-store";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
 import { ELAVERIX_RETURNS_LINE, isElaverixSku } from "../elaverix";
+import {
+  ALPCOUR_PHONE_ERROR,
+  ALPCOUR_RETURNS_LINE,
+  ALPCOUR_TIMING_LINE,
+  alpcourDestinationIssue,
+  alpcourPhoneIssue,
+  isAlpcourSku,
+  normalizeUsPhone,
+} from "../alpcour";
 import { supportAddress } from "../signup-copy";
 
 export type StoreListing = {
@@ -104,6 +113,7 @@ export type StoreOrder = {
   shipRegion: string;
   shipPostal: string;
   shipCountry: string;
+  shipPhone: string | null;
   shipCounty: string | null;
   stripeSessionId: string | null;
   status: string;
@@ -220,6 +230,7 @@ type OrderRow = {
   ship_region: string;
   ship_postal: string;
   ship_country: string;
+  ship_phone?: string | null;
   ship_county?: string | null;
   stripe_session_id: string | null;
   status: string;
@@ -407,6 +418,7 @@ function orderFrom(row: OrderRow, listing?: ListingRow): StoreOrder {
     shipRegion: row.ship_region,
     shipPostal: row.ship_postal,
     shipCountry: row.ship_country,
+    shipPhone: row.ship_phone?.trim() || null,
     shipCounty: row.ship_county?.trim() || null,
     stripeSessionId: row.stripe_session_id,
     status: row.status,
@@ -869,6 +881,7 @@ export type ShipTo = {
   postal: string;
   country: string;
   county?: string | null;
+  phone?: string | null;
 };
 
 export function createPendingOrder(input: {
@@ -906,6 +919,20 @@ export function createPendingOrder(input: {
   if (ship.postal.trim().length < 4 || ship.postal.length > 12) return { error: "Add the postal code." as const };
   const country = normalizeCountry(ship.country.trim() || "US");
   if (country !== "US") return { error: TEAK_US_ONLY_ERROR };
+  const alpcour = isAlpcourSku(input.productId);
+  const phoneIssue = alpcourPhoneIssue(ship.phone, alpcour);
+  if (phoneIssue) return { error: phoneIssue };
+  const destinationIssue = alpcour
+    ? alpcourDestinationIssue({
+        country,
+        region: ship.region,
+        postal: ship.postal,
+        line1: ship.line1,
+      })
+    : null;
+  if (destinationIssue) return { error: destinationIssue };
+  const shipPhone = alpcour ? normalizeUsPhone(ship.phone) : null;
+  if (alpcour && !shipPhone) return { error: ALPCOUR_PHONE_ERROR };
   const taxPlace = quoteFloridaSalesTax({
     region: ship.region,
     postal: ship.postal,
@@ -1034,7 +1061,7 @@ export function createPendingOrder(input: {
       const rush = input.rush === true;
       const rushCents = rush ? Math.max(0, input.rushCents ?? 0) : 0;
       db.prepare(
-        "UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ?, personalization = ?, rush = ?, rush_cents = ? WHERE id = ?",
+        "UPDATE orders SET tax_cents = ?, ship_county = ?, county_source = ?, checkout_fingerprint = ?, personalization = ?, rush = ?, rush_cents = ?, ship_phone = ? WHERE id = ?",
       ).run(
         taxCents,
         shipCounty,
@@ -1051,10 +1078,12 @@ export function createPendingOrder(input: {
           county: checkoutCountyKey(ship.postal, ship.county),
           personalization,
           rush,
+          phone: shipPhone,
         }),
         personalization,
         rush ? 1 : 0,
         rushCents,
+        shipPhone,
         id,
       );
       db.prepare(
@@ -1489,7 +1518,7 @@ export function customerReceiptMailInput(
     rush: isElaverixSku(order.productId) ? order.rush : null,
     taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
     shipsFrom: listing?.shipsFrom ?? null,
-    eta: etaFromListing(listing),
+    eta: isAlpcourSku(order.productId) ? ALPCOUR_TIMING_LINE : etaFromListing(listing),
     shipDaysMin: listing?.shipDaysMin ?? 0,
     shipDaysMax: listing?.shipDaysMax ?? 0,
     supplierName: listing?.supplierName ?? null,
@@ -1498,7 +1527,9 @@ export function customerReceiptMailInput(
     productId: order.productId,
     returnAddress: isElaverixSku(order.productId)
       ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
-      : formatOrderReturn(order),
+      : isAlpcourSku(order.productId)
+        ? ALPCOUR_RETURNS_LINE
+        : formatOrderReturn(order),
   };
 }
 

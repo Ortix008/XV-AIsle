@@ -25,6 +25,20 @@ import {
   type AmericanDogSku,
 } from "./american-dog";
 import {
+  ALPCOUR_BRAND,
+  ALPCOUR_DELIVERY_ESTIMATE,
+  ALPCOUR_FACTS_CHECKED_ON,
+  ALPCOUR_HANDLING_DAYS,
+  ALPCOUR_RETURNS_FACT,
+  ALPCOUR_SHIPS_FROM,
+  ALPCOUR_SHIPS_TO,
+  ALPCOUR_TRANSIT_DAYS,
+  alpcourProductPath,
+  isAlpcourSku,
+  visibleAlpcourSkus,
+  type AlpcourSku,
+} from "./alpcour";
+import {
   ELAVERIX_BRAND,
   ELAVERIX_DELIVERY_ESTIMATE,
   ELAVERIX_FACTS_CHECKED_ON,
@@ -121,6 +135,15 @@ const AMERICAN_DOG_RETURNS: AgentCatalogReturns = {
   window_days: 14,
   method: "mail",
   condition: "original packaging and box required",
+  refund: "full item price",
+  policy_url: "https://xvaisle.com/shop/returns",
+};
+
+const ALPCOUR_RETURNS: AgentCatalogReturns = {
+  window_days: 14,
+  method: "mail",
+  customer_pays_return_shipping: true,
+  condition: "unused and in the original packaging unless damaged, defective or wrong",
   refund: "full item price",
   policy_url: "https://xvaisle.com/shop/returns",
 };
@@ -229,6 +252,38 @@ function americanDogCatalogItem(sku: AmericanDogSku, soldOutSkus: ReadonlySet<st
   };
 }
 
+function alpcourCatalogItem(sku: AlpcourSku, soldOutSkus: ReadonlySet<string>): AgentCatalogItem {
+  const path = alpcourProductPath(sku.sku);
+  return {
+    sku: sku.sku,
+    name: sku.name,
+    summary: sku.blurb,
+    url: `${CATALOG_ORIGIN}${path}`,
+    image: `${CATALOG_ORIGIN}${sku.image.src}`,
+    price: sku.priceCents / 100,
+    priceCents: sku.priceCents,
+    shipping_included: true,
+    availability: catalogAvailability(sku, soldOutSkus),
+    seller: "XV-AIsle",
+    brand: ALPCOUR_BRAND,
+    ships_from: {
+      country: "US",
+      supplier: ALPCOUR_BRAND,
+      verified_on: ALPCOUR_FACTS_CHECKED_ON,
+      source: "Alpcour product listing and Bridgeport, CT fulfillment confirmation",
+    },
+    ships_to: ALPCOUR_SHIPS_TO,
+    handling_days: [ALPCOUR_HANDLING_DAYS[0], ALPCOUR_HANDLING_DAYS[1]],
+    transit_days: [ALPCOUR_TRANSIT_DAYS[0], ALPCOUR_TRANSIT_DAYS[1]],
+    returns: ALPCOUR_RETURNS,
+    recall_check: { source: "CPSC", checked_on: ALPCOUR_FACTS_CHECKED_ON },
+    price_checked_on: ALPCOUR_FACTS_CHECKED_ON,
+    gtin: sku.sku === "APC-FSSABK" ? "850036463214" : "850036463085",
+    manufacturedWood: false,
+    material: sku.sku === "APC-FSSABK" ? "Oxford fabric" : "600D polyester",
+  };
+}
+
 function elaverixCatalogItem(sku: ElaverixSku, soldOutSkus: ReadonlySet<string>): AgentCatalogItem {
   const path = elaverixProductPath(sku.sku);
   return {
@@ -260,7 +315,7 @@ function elaverixCatalogItem(sku: ElaverixSku, soldOutSkus: ReadonlySet<string>)
   };
 }
 
-/** Live Sold-by-XV-AIsle rows. Anderson Teak, American Dog, and Elaverix; pass extraItems when DIRECT_BRANDS publish. */
+/** Live Sold-by-XV-AIsle rows. Anderson Teak, American Dog, Elaverix, and Alpcour; pass extraItems when DIRECT_BRANDS publish. */
 export function agentCatalogItems(
   soldOutSkus: ReadonlySet<string> = new Set(),
   extraItems: readonly AgentCatalogItem[] = [],
@@ -269,6 +324,7 @@ export function agentCatalogItems(
     ...visibleAndersonSkus().map((sku) => andersonCatalogItem(sku, soldOutSkus)),
     ...visibleAmericanDogSkus().map((sku) => americanDogCatalogItem(sku, soldOutSkus)),
     ...visibleElaverixSkus().map((sku) => elaverixCatalogItem(sku, soldOutSkus)),
+    ...visibleAlpcourSkus().map((sku) => alpcourCatalogItem(sku, soldOutSkus)),
     ...extraItems,
   ];
 }
@@ -391,6 +447,17 @@ export function verifiedFactsRows(item: AgentCatalogItem): VerifiedFactsRow[] {
       { label: "Returns", value: AMERICAN_DOG_RETURNS_FACT },
     ];
   }
+  if (isAlpcourSku(item.sku)) {
+    return [
+      { label: "Price", value: `${catalogPriceLabel(item)} (Shipping is included in the price.)` },
+      { label: "Availability", value: catalogAvailabilityLabel(item) },
+      { label: "Sold by", value: "XV-AIsle" },
+      { label: "Ships from", value: ALPCOUR_SHIPS_FROM },
+      { label: "Ships to", value: ALPCOUR_SHIPS_TO },
+      { label: "Delivery estimate", value: ALPCOUR_DELIVERY_ESTIMATE },
+      { label: "Returns", value: ALPCOUR_RETURNS_FACT },
+    ];
+  }
   if (isElaverixSku(item.sku)) {
     return [
       { label: "Price", value: `${catalogPriceLabel(item)} (Shipping is included in the price.)` },
@@ -451,7 +518,7 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
         : {
             "@type": "DefinedRegion",
             addressCountry: "US",
-            addressRegion: [...LOWER_48_REGIONS],
+            addressRegion: isAlpcourSku(item.sku) ? [...LOWER_48_REGIONS, "DC"] : [...LOWER_48_REGIONS],
           },
       deliveryTime: {
         "@type": "ShippingDeliveryTime",
@@ -509,6 +576,18 @@ export function catalogBreadcrumbJsonLd(item: AgentCatalogItem) {
       ],
     };
   }
+  if (isAlpcourSku(item.sku)) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${CATALOG_ORIGIN}/` },
+        { "@type": "ListItem", position: 2, name: "Shop", item: `${CATALOG_ORIGIN}/shop` },
+        { "@type": "ListItem", position: 3, name: "Auto, Tools & Gear", item: `${CATALOG_ORIGIN}/aisles/auto-tools-gear` },
+        { "@type": "ListItem", position: 4, name: item.name, item: item.url },
+      ],
+    };
+  }
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -539,7 +618,7 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
     "",
     `- [Anderson Teak](${CATALOG_ORIGIN}/aisles/anderson-teak): Tables, carts, and patio pieces sold by XV-AIsle and shipped from Anderson Teak's US warehouse.`,
   ];
-  for (const item of items.filter((row) => !isAmericanDogSku(row.sku) && !isElaverixSku(row.sku))) {
+  for (const item of items.filter((row) => !isAmericanDogSku(row.sku) && !isElaverixSku(row.sku) && !isAlpcourSku(row.sku))) {
     lines.push(catalogLlmsSkuLine(item));
   }
   lines.push("");
@@ -552,6 +631,11 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
     `- [Elaverix Party Studio](${CATALOG_ORIGIN}/aisles/events-party-crafts): Handmade cake toppers and party pieces sold by XV-AIsle.`,
   );
   for (const item of items.filter((row) => isElaverixSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
+  lines.push("");
+  lines.push(
+    `- [Alpcour](${CATALOG_ORIGIN}/aisles/auto-tools-gear): Stadium seats sold by XV-AIsle and shipped from Bridgeport, CT.`,
+  );
+  for (const item of items.filter((row) => isAlpcourSku(row.sku))) lines.push(catalogLlmsSkuLine(item));
   lines.push("");
   lines.push("## Store policies and company pages");
   lines.push("");
@@ -568,6 +652,9 @@ export function catalogLlmsSection(items: readonly AgentCatalogItem[] = agentCat
 /** Hidden SKUs stay out of the public catalog even if a caller asks by id. */
 export function catalogHasSku(sku: string) {
   return Boolean(
-    ANDERSON_SKUS.find((row) => row.sku === sku && row.visible) || isAmericanDogSku(sku) || isElaverixSku(sku),
+    ANDERSON_SKUS.find((row) => row.sku === sku && row.visible) ||
+      isAmericanDogSku(sku) ||
+      isElaverixSku(sku) ||
+      isAlpcourSku(sku),
   );
 }

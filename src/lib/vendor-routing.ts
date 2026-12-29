@@ -4,6 +4,7 @@
  * Matching prefers the listing supplier name, then an explicit SKU, then a SKU prefix.
  */
 
+import { ALPCOUR_SKU_IDS } from "./alpcour-ids";
 import { AMERICAN_DOG_SKU_IDS } from "./american-dog-ids";
 import { ANDERSON_SKUS } from "./anderson-teak";
 import { COMPANY_EMAIL } from "./company";
@@ -38,6 +39,7 @@ export type VendorRoute = {
       shipToState: string;
       shipToPostal: string;
       shipToCountry: string;
+      shipToPhone?: string | null;
       rush: boolean;
       lines: {
         sku: string;
@@ -107,6 +109,20 @@ export const DEFAULT_VENDOR_ROUTES: readonly VendorRoute[] = [
     skus: [...AMERICAN_DOG_SKU_IDS],
     supplierNames: ["American Dog"],
     orderMethod: "Portal order at the American Dog wholesale portal",
+    greeting: "generic",
+    supplierOrderEmail: "",
+    supplierCc: [],
+  },
+  {
+    id: "alpcour",
+    name: "Alpcour",
+    mode: "team",
+    to: COMPANY_EMAIL,
+    cc: [],
+    skuPrefixes: ["APC-"],
+    skus: [...ALPCOUR_SKU_IDS],
+    supplierNames: ["Alpcour"],
+    orderMethod: "Email order to info@alpcour.com, then pay their invoice link by card",
     greeting: "generic",
     supplierOrderEmail: "",
     supplierCc: [],
