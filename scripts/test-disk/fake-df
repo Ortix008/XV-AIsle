@@ -1,0 +1,9 @@
+#!/bin/sh
+if [ "${FAKE_DF_FAIL:-}" = "1" ]; then
+  echo "df failed" >&2
+  exit 1
+fi
+avail=${FAKE_DF_AVAIL_KB:-8000000}
+pct=${FAKE_DF_USE_PCT:-69}
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+echo "/dev/fake 24117248 1000 ${avail} ${pct}% /"

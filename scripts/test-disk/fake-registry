@@ -1,0 +1,22 @@
+#!/bin/sh
+# $1 sha, $2 local digest. Consult FAKE_REGISTRY map.
+sha=$1
+want=$2
+map=${FAKE_REGISTRY:-}
+if [ -z "$map" ] || [ ! -f "$map" ]; then
+  exit 1
+fi
+mode=$(awk -v sha="$sha" '$1==sha { print $2; exit }' "$map")
+digest=$(awk -v sha="$sha" '$1==sha { print $3; exit }' "$map")
+case "$mode" in
+  ok)
+    [ "$digest" = "$want" ]
+    exit $?
+    ;;
+  timeout|404|fail|mismatch)
+    exit 1
+    ;;
+  *)
+    exit 1
+    ;;
+esac

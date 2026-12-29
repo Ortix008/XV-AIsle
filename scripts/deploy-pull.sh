@@ -30,7 +30,12 @@ if [ "${1:-}" = "--self-test" ]; then
   exit "$fail"
 fi
 
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+DOCKER=${DOCKER:-docker}
 state=${XV_DEPLOY_STATE:-/root/xvaisle/.deploy-state}
+health_url=${XV_HEALTH_URL:-https://xvaisle.com}
+# 2 GiB in 1024-byte blocks, matching df -Pk.
+min_available_kb=2097152
 
 sha=${1:-}
 case "$sha" in
@@ -48,15 +53,46 @@ if [ "${#sha}" -ne 40 ]; then
   exit 2
 fi
 
-cd "$(dirname "$0")/.."
+cd "$script_dir/.."
+
+disk_line() {
+  sh "$script_dir/disk-status.sh" || true
+}
+
+# Refuse a normal deploy when the host disk has less than 2 GiB available.
+# Rollbacks skip this guard so a recovery can always run. A failed measurement
+# does not block the deploy. Cleanup is not run here.
+require_available_space() {
+  if [ "${XV_PULL_ACTION:-deploy}" = "rollback" ]; then
+    return 0
+  fi
+  kb=""
+  if ! kb=$(sh "$script_dir/disk-status.sh" --available-kb 2>/dev/null); then
+    echo "available space could not be measured; continuing" >&2
+    return 0
+  fi
+  case "$kb" in
+    ''|*[!0-9]*)
+      echo "available space could not be measured; continuing" >&2
+      return 0
+      ;;
+  esac
+  if [ "$kb" -lt "$min_available_kb" ]; then
+    echo "available space is below 2 GiB; deploy stopped before any change" >&2
+    echo "review with: sh scripts/prune-store-images.sh" >&2
+    echo "if the list looks right, run: sh scripts/prune-store-images.sh --apply" >&2
+    echo "then retry the deploy" >&2
+    exit 1
+  fi
+}
 
 running_sha() {
-  container=$(docker compose -p xvaisle ps -q store 2>/dev/null || true)
+  container=$("$DOCKER" compose -p xvaisle ps -q store 2>/dev/null || true)
   if [ -z "$container" ]; then
     return 0
   fi
-  image=$(docker inspect --format '{{.Image}}' "$container")
-  docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image" 2>/dev/null || true
+  image=$("$DOCKER" inspect --format '{{.Image}}' "$container")
+  "$DOCKER" image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image" 2>/dev/null || true
 }
 
 write_state() {
@@ -68,16 +104,16 @@ write_state() {
 
 healthy() {
   target=$1
-  container=$(docker compose -p xvaisle ps -q store 2>/dev/null || true)
+  container=$("$DOCKER" compose -p xvaisle ps -q store 2>/dev/null || true)
   if [ -z "$container" ]; then
     return 1
   fi
-  image=$(docker inspect --format '{{.Image}}' "$container")
-  revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image" 2>/dev/null || true)
+  image=$("$DOCKER" inspect --format '{{.Image}}' "$container")
+  revision=$("$DOCKER" image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image" 2>/dev/null || true)
   if [ "$revision" != "$target" ]; then
     return 1
   fi
-  code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 https://xvaisle.com || echo 000)
+  code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$health_url" || echo 000)
   [ "$code" = "200" ]
 }
 
@@ -86,7 +122,8 @@ wait_healthy() {
   if healthy "$target"; then
     return 0
   fi
-  for delay in 2 4 8 16 30 30; do
+  delays=${XV_HEALTH_DELAYS-2 4 8 16 30 30}
+  for delay in $delays; do
     sleep "$delay"
     if healthy "$target"; then
       return 0
@@ -94,6 +131,8 @@ wait_healthy() {
   done
   return 1
 }
+
+require_available_space
 
 before=""
 if [ -f "$state" ]; then
@@ -104,13 +143,13 @@ if [ -n "$old" ]; then
   write_state "$old" "$old"
 fi
 
-IMAGE_TAG="$sha" docker compose -p xvaisle pull store
-IMAGE_TAG="$sha" docker compose -p xvaisle up -d
+IMAGE_TAG="$sha" "$DOCKER" compose -p xvaisle pull store
+IMAGE_TAG="$sha" "$DOCKER" compose -p xvaisle up -d
 
 if wait_healthy "$sha"; then
   write_state "$sha" "$old"
   # Keep the compose pin and the recorded digest on the image that is now live.
-  pin_env="$(dirname "$0")/../.env"
+  pin_env="$script_dir/../.env"
   if [ -f "$pin_env" ]; then
     if grep -q '^IMAGE_TAG=' "$pin_env"; then
       sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$sha/" "$pin_env"
@@ -118,17 +157,26 @@ if wait_healthy "$sha"; then
       printf '\nIMAGE_TAG=%s\n' "$sha" >> "$pin_env"
     fi
   fi
-  digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "ghcr.io/ortix008/xv-aisle-store:$sha" 2>/dev/null || true)
+  digest=$("$DOCKER" image inspect --format '{{index .RepoDigests 0}}' "ghcr.io/ortix008/xv-aisle-store:$sha" 2>/dev/null || true)
   printf 'digest=%s\n' "$digest" >> "$state"
+  disk_line
   if [ "${XV_PULL_ACTION:-deploy}" = "rollback" ]; then
     echo "rolled back $sha"
   else
     echo "deployed $sha"
+    prune_args="--apply"
+    if [ -n "$before" ]; then
+      prune_args="$prune_args --before $before"
+    fi
+    # Cleanup must never change the deploy exit status.
+    # shellcheck disable=SC2086
+    sh "$script_dir/prune-store-images.sh" $prune_args || echo "image cleanup skipped" >&2
+    disk_line
   fi
   exit 0
 fi
 
-echo "https://xvaisle.com did not stay healthy on $sha" >&2
+echo "$health_url did not stay healthy on $sha" >&2
 if [ "${XV_PULL_ACTION:-deploy}" = "rollback" ] || [ -z "$old" ] || [ "$old" = "$sha" ]; then
   echo "no further rollback was started" >&2
   exit 1
