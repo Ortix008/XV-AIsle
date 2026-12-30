@@ -603,7 +603,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Personalized 3D Shaker Cake Topper",
     materials: "Paper, layered cardstock, sequins, acetate, food-safe clear stake.",
     dimensions: 'About 8" x 8", fully assembled',
-    priceCents: 3499,
+    priceCents: 3899,
     overlayMaterials: "Layered cardstock, acetate shaker · Damaged or wrong only (24h)",
     overlaySkip: "You need change-of-mind returns or overnight delivery (5 to 7d make).",
     ledgerBuilt:
@@ -616,7 +616,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Woodland Cupcake Toppers, Set of 14",
     materials: "Premium paper, layered cardstock.",
     dimensions: '"Unknown"',
-    priceCents: 2799,
+    priceCents: 3199,
     overlayMaterials: "Layered cardstock (14 pcs, size: Unknown) · Damaged/wrong only (24h)",
     overlaySkip: "You want custom names, exact inch specs, or change-of-mind returns.",
     ledgerBuilt: "Premium paper and layered cardstock (set of 14; exact dimensions: Unknown, sized for standard cupcakes)",
@@ -628,7 +628,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Personalized Gable Favor Boxes, Set of 6",
     materials: "Premium cardstock.",
     dimensions: '"Unknown"',
-    priceCents: 3999,
+    priceCents: 4399,
     overlayMaterials: "Premium cardstock (6 flat boxes, size: Unknown) · Damaged/wrong (24h)",
     overlaySkip: "You need pre-folded boxes, exact dimensions, or change-of-mind returns.",
     ledgerBuilt:
@@ -643,7 +643,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Personalized Party Bundle",
     materials: "Layered cardstock, sequins, acetate, clear stake.",
     dimensions: '"Unknown"',
-    priceCents: 7599,
+    priceCents: 7999,
     overlayMaterials: "Cardstock & shaker set (1 + 14 + 6 pcs) · Damaged/wrong only (24h)",
     overlaySkip: "You only need one piece, fast delivery, or change-of-mind returns.",
     ledgerBuilt:
@@ -658,7 +658,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold",
     materials: "Cardstock, textured cardstock, glitter cardstock, printed paper, food-safe clear stake.",
     dimensions: 'About 6.5" x 6.5", fully assembled, including stems and leaves',
-    priceCents: 2699,
+    priceCents: 3099,
     overlayMaterials: 'Layered & glitter cardstock (age only, 6.5") · Damaged/wrong (24h)',
     overlaySkip: "You want a child's name on it, fast shipping, or change-of-mind returns.",
     ledgerBuilt:
@@ -671,7 +671,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple",
     materials: "Cardstock, sequins, rhinestones, acetate, food-safe clear stake.",
     dimensions: 'About 7" x 7.5", fully assembled',
-    priceCents: 3499,
+    priceCents: 3899,
     overlayMaterials: 'Cardstock, sequins, rhinestones (7" x 7.5") · Damaged/wrong only (24h)',
     overlaySkip: "You need change-of-mind returns or overnight delivery (5 to 7d make).",
     ledgerBuilt:
@@ -684,7 +684,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow",
     materials: "Cardstock, sequins, acetate, food-safe clear stake.",
     dimensions: 'About 7" x 7.5", fully assembled',
-    priceCents: 3499,
+    priceCents: 3899,
     overlayMaterials: 'Cardstock, sequins, acetate shaker (7" x 7.5") · Damaged/wrong (24h)',
     overlaySkip: "You need change-of-mind returns or overnight delivery (5 to 7d make).",
     ledgerBuilt:

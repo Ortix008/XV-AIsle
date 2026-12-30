@@ -143,7 +143,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Personalized 3D Shaker Cake Topper",
     shortTitle: "Happy Camper 3D Cake Topper",
-    priceCents: 3499,
+    priceCents: 3899,
     shippingCents: 0,
     blurb: 'Handmade 8" x 8" woodland camping shaker cake topper, personalized with your child\'s name and age.',
     description:
@@ -171,7 +171,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Woodland Cupcake Toppers, Set of 14",
     shortTitle: "Happy Camper Cupcake Set (14)",
-    priceCents: 2799,
+    priceCents: 3199,
     shippingCents: 0,
     blurb: "Set of 14 handmade woodland camping cupcake toppers (7 designs, 2 of each), ready to place.",
     description:
@@ -199,7 +199,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Personalized Gable Favor Boxes, Set of 6",
     shortTitle: "Happy Camper Favor Boxes (6)",
-    priceCents: 3999,
+    priceCents: 4399,
     shippingCents: 0,
     blurb: "Set of 6 handmade woodland camping gable favor boxes, personalized with your child's name and age.",
     description:
@@ -227,7 +227,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Personalized Party Bundle",
     shortTitle: "Happy Camper Party Bundle",
-    priceCents: 7599,
+    priceCents: 7999,
     shippingCents: 0,
     blurb: "Complete woodland birthday set: 1 personalized shaker cake topper, 14 cupcake toppers, 6 favor boxes.",
     description:
@@ -255,7 +255,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold",
     shortTitle: "Little Pumpkin Cake Topper",
-    priceCents: 2699,
+    priceCents: 3099,
     shippingCents: 0,
     blurb: 'Handmade 6.5" x 6.5" blush and gold layered cardstock pumpkin cake topper, personalized with age.',
     description:
@@ -283,7 +283,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple",
     shortTitle: "Lucky Duck Cake Topper, Pink",
-    priceCents: 3499,
+    priceCents: 3899,
     shippingCents: 0,
     blurb: 'Handmade 7" x 7.5" pink and purple duckling shaker cake topper, personalized with name and age.',
     description:
@@ -311,7 +311,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow",
     shortTitle: "Lucky Duck Cake Topper, Blue",
-    priceCents: 3499,
+    priceCents: 3899,
     shippingCents: 0,
     blurb: 'Handmade 7" x 7.5" blue and yellow duckling shaker cake topper, personalized with name and age.',
     description:

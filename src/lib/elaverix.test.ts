@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,13 +65,13 @@ const ASSAY_SKIP_PUMPKIN =
   "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery.";
 
 const EXPECTED = [
-  ["EL-HC-CAKE", 3499, "One Happy Camper Personalized 3D Shaker Cake Topper", "Happy Camper 3D Cake Topper", "name_age"],
-  ["EL-HC-CUP", 2799, "One Happy Camper Woodland Cupcake Toppers, Set of 14", "Happy Camper Cupcake Set (14)", "none"],
-  ["EL-HC-GABLE", 3999, "One Happy Camper Personalized Gable Favor Boxes, Set of 6", "Happy Camper Favor Boxes (6)", "name_age"],
-  ["EL-HC-BUNDLE", 7599, "One Happy Camper Personalized Party Bundle", "Happy Camper Party Bundle", "name_age"],
-  ["EL-LP-CAKE", 2699, "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold", "Little Pumpkin Cake Topper", "age"],
-  ["EL-LD-GIRL", 3499, "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple", "Lucky Duck Cake Topper, Pink", "name_age"],
-  ["EL-LD-BOY", 3499, "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow", "Lucky Duck Cake Topper, Blue", "name_age"],
+  ["EL-HC-CAKE", 3899, "One Happy Camper Personalized 3D Shaker Cake Topper", "Happy Camper 3D Cake Topper", "name_age"],
+  ["EL-HC-CUP", 3199, "One Happy Camper Woodland Cupcake Toppers, Set of 14", "Happy Camper Cupcake Set (14)", "none"],
+  ["EL-HC-GABLE", 4399, "One Happy Camper Personalized Gable Favor Boxes, Set of 6", "Happy Camper Favor Boxes (6)", "name_age"],
+  ["EL-HC-BUNDLE", 7999, "One Happy Camper Personalized Party Bundle", "Happy Camper Party Bundle", "name_age"],
+  ["EL-LP-CAKE", 3099, "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold", "Little Pumpkin Cake Topper", "age"],
+  ["EL-LD-GIRL", 3899, "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple", "Lucky Duck Cake Topper, Pink", "name_age"],
+  ["EL-LD-BOY", 3899, "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow", "Lucky Duck Cake Topper, Blue", "name_age"],
 ] as const;
 
 function wholeWord(text: string, word: string) {
@@ -176,9 +176,9 @@ describe("Elaverix personalization, rush, and charge totals", () => {
 
   it("adds rush cents once and fingerprints personalization plus rush", () => {
     assert.equal(ELAVERIX_RUSH_CENTS, 2599);
-    assert.equal(orderChargeCents(3499, 0, 0), 3499);
-    assert.equal(orderChargeCents(3499, 200, 2599), 6298);
-    assert.equal(orderChargeCents(3499, null), 3499);
+    assert.equal(orderChargeCents(3899, 0, 0), 3899);
+    assert.equal(orderChargeCents(3899, 200, 2599), 6698);
+    assert.equal(orderChargeCents(3899, null), 3899);
     const base = {
       qty: 1,
       name: "Test Buyer",
@@ -248,7 +248,7 @@ describe("Elaverix shop surfaces", () => {
       const dogHtml = renderToStaticMarkup(createElement(AmericanDogProduct, { sku: dog, origin: "http://127.0.0.1" }));
       const teakHtml = renderToStaticMarkup(createElement(AndersonProduct, { sku: teak, origin: "http://127.0.0.1" }));
       assert.equal(htmlHas(cakeHtml, cake.name), true);
-      assert.equal(cakeHtml.includes("$34.99"), true);
+      assert.equal(cakeHtml.includes("$38.99"), true);
       assert.equal(cakeHtml.includes("Name and age"), true);
       assert.equal(cakeHtml.includes(ELAVERIX_RUSH_LABEL), true);
       assert.equal(cakeHtml.includes(ELAVERIX_PERSONALIZATION_REMINDER), true);
@@ -407,7 +407,7 @@ describe("Elaverix catalog.json and checkout", () => {
       const bundle = getListing("EL-HC-BUNDLE");
       assert.ok(bundle);
       assert.equal(bundle.published, true);
-      assert.equal(bundle.priceCents, 7599);
+      assert.equal(bundle.priceCents, 7999);
       assert.equal(bundle.aisle, "events-party-crafts");
       const kind = getDb().prepare("SELECT kind FROM listings WHERE product_id = ?").get("EL-HC-BUNDLE") as {
         kind: string;
@@ -432,11 +432,11 @@ describe("Elaverix catalog.json and checkout", () => {
       });
       assert.equal("error" in created, false);
       if (!("error" in created)) {
-        assert.equal(created.order.amountCents, 3499);
+        assert.equal(created.order.amountCents, 3899);
         assert.equal(created.order.personalization, "Leo, 1");
         assert.equal(created.order.rush, true);
         assert.equal(created.order.rushCents, 2599);
-        assert.equal(orderChargeCents(created.order.amountCents, created.order.taxCents, created.order.rushCents), 6098);
+        assert.equal(orderChargeCents(created.order.amountCents, created.order.taxCents, created.order.rushCents), 6498);
       }
       const { POST } = await import("../app/api/store/checkout/route");
       const missing = await POST(
@@ -465,7 +465,7 @@ describe("Elaverix catalog.json and checkout", () => {
         accountId: "acct",
         orderId: "ord-elaverix",
         name: "One Happy Camper Personalized 3D Shaker Cake Topper",
-        amountCents: 3499,
+        amountCents: 3899,
         quantity: 1,
         successPath: "/shop/return",
         cancelPath: "/shop/EL-HC-CAKE",
@@ -573,6 +573,59 @@ describe("Elaverix catalog.json and checkout", () => {
       const mail = captured.find((message) => message.subject.startsWith("An update on your order"));
       assert.equal(mail?.text.includes("it's been 3 business days"), true);
       stopMailCapture();
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
+      restore("STRIPE_SECRET_KEY", previousStripe);
+    }
+  });
+
+  it("syncs a stale listing price and leaves an existing order amount alone", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousStripe = process.env.STRIPE_SECRET_KEY;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_price_sync";
+    try {
+      const dbSource = readFileSync(join(process.cwd(), "src/lib/server/db.ts"), "utf8");
+      assert.equal(dbSource.includes("ensureElaverixListings(next);"), true);
+      const { getDb } = await import("./server/db");
+      const { createPendingOrder, getListing, getOrder } = await import("./server/store");
+      const { ensureElaverixListings } = await import("./server/elaverix-shelf");
+      const { assayPriceDrifted } = await import("./assay-live");
+      const { orderSummary } = await import("./server/order-summary");
+      const { adminRefundQuote } = await import("./server/order-view");
+      getDb();
+      const created = createPendingOrder({
+        productId: "EL-HC-CAKE",
+        qty: 1,
+        personalization: "Leo, 1",
+        ship: {
+          name: "Test Buyer",
+          email: "buyer@example.com",
+          line1: "100 Example Street",
+          city: "Denver",
+          region: "CO",
+          postal: "80202",
+          country: "US",
+        },
+      });
+      assert.equal("error" in created, false);
+      if ("error" in created) return;
+      const storedAmount = created.order.amountCents;
+      assert.equal(storedAmount, 3899);
+      getDb().prepare("UPDATE listings SET price_cents = 1 WHERE product_id = ?").run("EL-HC-CAKE");
+      assert.equal(getListing("EL-HC-CAKE")?.priceCents, 1);
+      ensureElaverixListings(getDb());
+      assert.equal(getListing("EL-HC-CAKE")?.priceCents, 3899);
+      const kept = getOrder(created.order.id);
+      assert.equal(kept?.amountCents, storedAmount);
+      assert.equal(orderSummary(kept!).amountCents, storedAmount);
+      getDb().prepare("UPDATE orders SET delivered_at = ? WHERE id = ?").run(Date.now(), created.order.id);
+      const delivered = getOrder(created.order.id);
+      assert.equal(adminRefundQuote(delivered!, Date.now())?.itemCents, storedAmount);
+      for (const sku of visibleElaverixSkus()) {
+        assert.equal(assayPriceDrifted(sku.sku), false, sku.sku);
+        assert.equal(getListing(sku.sku)?.priceCents, sku.priceCents, sku.sku);
+      }
     } finally {
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("STRIPE_SECRET_KEY", previousStripe);
