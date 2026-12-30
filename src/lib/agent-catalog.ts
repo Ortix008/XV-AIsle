@@ -43,7 +43,7 @@ import {
   ELAVERIX_DELIVERY_ESTIMATE,
   ELAVERIX_FACTS_CHECKED_ON,
   ELAVERIX_HANDLING_DAYS,
-  ELAVERIX_RETURNS_FACT,
+  elaverixReturnsFact,
   ELAVERIX_SHIPS_TO,
   elaverixProductPath,
   isElaverixSku,
@@ -61,6 +61,7 @@ import type { AssayLiveStatus } from "./assay-records";
 export const CATALOG_ORIGIN = COMPANY_STORE;
 export const CATALOG_CURRENCY = "USD";
 export const CATALOG_FACTS_CHECKED_ON = "2026-12-21";
+export const CATALOG_PRICE_CHECKED_ON = "2026-12-30";
 export const CATALOG_RECALL_CHECKED_ON = "2026-12-04";
 export const CATALOG_SHIPS_FROM_VERIFIED_ON = "2026-12-04";
 export const CATALOG_SHIPS_FROM_SOURCE = "Anderson Teak product listing and US warehouse confirmation";
@@ -71,7 +72,7 @@ export type CatalogAvailability = "InStock" | "OutOfStock";
 
 export type AgentCatalogReturns = {
   window_days: number;
-  method: "mail";
+  method: "mail" | "photo by email, nothing to send back";
   customer_pays_return_shipping?: boolean;
   condition: string;
   refund: string;
@@ -148,13 +149,15 @@ const ALPCOUR_RETURNS: AgentCatalogReturns = {
   policy_url: "https://xvaisle.com/shop/returns",
 };
 
-const ELAVERIX_RETURNS: AgentCatalogReturns = {
-  window_days: 1,
-  method: "mail",
-  condition: "damaged or wrong items reported within 24 hours of delivery confirmation",
-  refund: "full item price",
-  policy_url: "https://xvaisle.com/shop/returns",
-};
+function elaverixCatalogReturns(sku: string): AgentCatalogReturns {
+  return {
+    window_days: 1,
+    method: "photo by email, nothing to send back",
+    condition: elaverixReturnsFact(sku),
+    refund: "replacement, or a full refund if a replacement won't arrive in time",
+    policy_url: "https://xvaisle.com/shop/returns",
+  };
+}
 
 export function catalogMaterial(sku: Pick<AndersonSku, "manufacturedWood" | "specs" | "sku">) {
   if (sku.manufacturedWood) return "manufactured wood";
@@ -214,7 +217,7 @@ function andersonCatalogItem(sku: AndersonSku, soldOutSkus: ReadonlySet<string>)
     transit_days: [CATALOG_TRANSIT_DAYS[0], CATALOG_TRANSIT_DAYS[1]],
     returns: RETURNS,
     recall_check: { source: "CPSC", checked_on: CATALOG_RECALL_CHECKED_ON },
-    price_checked_on: CATALOG_FACTS_CHECKED_ON,
+    price_checked_on: CATALOG_PRICE_CHECKED_ON,
     gtin: sku.upc.trim() ? sku.upc.trim() : null,
     manufacturedWood: sku.manufacturedWood,
     material: catalogMaterial(sku),
@@ -245,7 +248,7 @@ function americanDogCatalogItem(sku: AmericanDogSku, soldOutSkus: ReadonlySet<st
     handling_days: [AMERICAN_DOG_HANDLING_DAYS[0], AMERICAN_DOG_HANDLING_DAYS[1]],
     transit_days: [AMERICAN_DOG_TRANSIT_DAYS[0], AMERICAN_DOG_TRANSIT_DAYS[1]],
     returns: AMERICAN_DOG_RETURNS,
-    price_checked_on: AMERICAN_DOG_FACTS_CHECKED_ON,
+    price_checked_on: CATALOG_PRICE_CHECKED_ON,
     gtin: null,
     manufacturedWood: false,
     material: "1680D Nylon Ballistic",
@@ -277,7 +280,7 @@ function alpcourCatalogItem(sku: AlpcourSku, soldOutSkus: ReadonlySet<string>): 
     transit_days: [ALPCOUR_TRANSIT_DAYS[0], ALPCOUR_TRANSIT_DAYS[1]],
     returns: ALPCOUR_RETURNS,
     recall_check: { source: "CPSC", checked_on: ALPCOUR_FACTS_CHECKED_ON },
-    price_checked_on: ALPCOUR_FACTS_CHECKED_ON,
+    price_checked_on: CATALOG_PRICE_CHECKED_ON,
     gtin: sku.sku === "APC-FSSABK" ? "850036463214" : "850036463085",
     manufacturedWood: false,
     material: sku.sku === "APC-FSSABK" ? "Oxford fabric" : "600D polyester",
@@ -307,8 +310,8 @@ function elaverixCatalogItem(sku: ElaverixSku, soldOutSkus: ReadonlySet<string>)
     ships_to: ELAVERIX_SHIPS_TO,
     handling_days: [ELAVERIX_HANDLING_DAYS[0], ELAVERIX_HANDLING_DAYS[1]],
     transit_days: [0, 0],
-    returns: ELAVERIX_RETURNS,
-    price_checked_on: ELAVERIX_FACTS_CHECKED_ON,
+    returns: elaverixCatalogReturns(sku.sku),
+    price_checked_on: CATALOG_PRICE_CHECKED_ON,
     gtin: null,
     manufacturedWood: false,
     material: "cardstock",
@@ -466,7 +469,7 @@ export function verifiedFactsRows(item: AgentCatalogItem): VerifiedFactsRow[] {
       { label: "Made by", value: ELAVERIX_BRAND },
       { label: "Ships to", value: ELAVERIX_SHIPS_TO },
       { label: "Delivery estimate", value: ELAVERIX_DELIVERY_ESTIMATE },
-      { label: "Returns", value: ELAVERIX_RETURNS_FACT },
+      { label: "Returns", value: elaverixReturnsFact(item.sku) },
     ];
   }
   return [
@@ -541,7 +544,7 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
       applicableCountry: "US",
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: item.returns.window_days,
-      returnMethod: "https://schema.org/ReturnByMail",
+      ...(item.returns.method === "mail" ? { returnMethod: "https://schema.org/ReturnByMail" } : {}),
       ...(item.returns.customer_pays_return_shipping
         ? { returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" }
         : {}),

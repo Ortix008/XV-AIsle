@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,7 +21,9 @@ import {
   ELAVERIX_LEAD_RUSH_LINE,
   ELAVERIX_PERSONALIZATION_ERROR,
   ELAVERIX_PERSONALIZATION_REMINDER,
-  ELAVERIX_RETURNS_LINE,
+  elaverixReturnsShopperLine,
+  elaverixReturnsText,
+  elaverixRushShipLine,
   ELAVERIX_RUSH_CENTS,
   ELAVERIX_RUSH_LABEL,
   ELAVERIX_RUSH_SETTING,
@@ -49,10 +51,10 @@ const BANNED = ["fr", "ee"].join("");
 const EM_DASH = "\u2014";
 const EN_DASH = "\u2013";
 const LEAD_SPEC =
-  "Lead time & rush: Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+  "Lead time & rush: Made to order in 5 to 7 business days; optional rush (+$25.99): made in 3 business days, plus shipping time.";
 const LEAD_SPEC_NO_RUSH = "Lead time: Made to order in 5 to 7 business days.";
 const PUMPKIN_CARE_SPEC =
-  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional rush (+$25.99): made in 3 business days, plus shipping time.";
 const PUMPKIN_CARE_SPEC_NO_RUSH =
   "Care & lead time: Keep dry and away from direct moisture. Made to order in 5 to 7 business days.";
 const ASSAY_TIMING =
@@ -63,13 +65,13 @@ const ASSAY_SKIP_PUMPKIN =
   "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery.";
 
 const EXPECTED = [
-  ["EL-HC-CAKE", 3499, "One Happy Camper Personalized 3D Shaker Cake Topper", "Happy Camper 3D Cake Topper", "name_age"],
-  ["EL-HC-CUP", 2799, "One Happy Camper Woodland Cupcake Toppers, Set of 14", "Happy Camper Cupcake Set (14)", "none"],
-  ["EL-HC-GABLE", 3999, "One Happy Camper Personalized Gable Favor Boxes, Set of 6", "Happy Camper Favor Boxes (6)", "name_age"],
-  ["EL-HC-BUNDLE", 7599, "One Happy Camper Personalized Party Bundle", "Happy Camper Party Bundle", "name_age"],
-  ["EL-LP-CAKE", 2699, "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold", "Little Pumpkin Cake Topper", "age"],
-  ["EL-LD-GIRL", 3499, "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple", "Lucky Duck Cake Topper, Pink", "name_age"],
-  ["EL-LD-BOY", 3499, "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow", "Lucky Duck Cake Topper, Blue", "name_age"],
+  ["EL-HC-CAKE", 3899, "One Happy Camper Personalized 3D Shaker Cake Topper", "Happy Camper 3D Cake Topper", "name_age"],
+  ["EL-HC-CUP", 3199, "One Happy Camper Woodland Cupcake Toppers, Set of 14", "Happy Camper Cupcake Set (14)", "none"],
+  ["EL-HC-GABLE", 4399, "One Happy Camper Personalized Gable Favor Boxes, Set of 6", "Happy Camper Favor Boxes (6)", "name_age"],
+  ["EL-HC-BUNDLE", 7999, "One Happy Camper Personalized Party Bundle", "Happy Camper Party Bundle", "name_age"],
+  ["EL-LP-CAKE", 3099, "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold", "Little Pumpkin Cake Topper", "age"],
+  ["EL-LD-GIRL", 3899, "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple", "Lucky Duck Cake Topper, Pink", "name_age"],
+  ["EL-LD-BOY", 3899, "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow", "Lucky Duck Cake Topper, Blue", "name_age"],
 ] as const;
 
 function wholeWord(text: string, word: string) {
@@ -123,7 +125,7 @@ describe("Elaverix catalog", () => {
         ELAVERIX_SHIPPING_LINE,
         ELAVERIX_DELIVERY_ESTIMATE,
         ELAVERIX_LEAD_RUSH_LINE,
-        ELAVERIX_RETURNS_LINE,
+        elaverixReturnsShopperLine(sku),
         ELAVERIX_RUSH_LABEL,
         ELAVERIX_PERSONALIZATION_REMINDER,
         ELAVERIX_PERSONALIZATION_ERROR,
@@ -133,6 +135,8 @@ describe("Elaverix catalog", () => {
       assert.equal(blob.includes("$25.99"), true, sku);
       assert.equal(blob.includes("5 to 7 business days"), true, sku);
       assert.equal(blob.includes("24 hours"), true, sku);
+      assert.equal(blob.includes("low season"), false, sku);
+      assert.equal(elaverixReturnsText(sku).startsWith("Damaged or wrong items only."), true, sku);
     }
     assert.equal(elaverixNeedsPersonalization("EL-HC-CUP"), false);
     assert.equal(elaverixNeedsPersonalization("KC-033"), false);
@@ -172,9 +176,9 @@ describe("Elaverix personalization, rush, and charge totals", () => {
 
   it("adds rush cents once and fingerprints personalization plus rush", () => {
     assert.equal(ELAVERIX_RUSH_CENTS, 2599);
-    assert.equal(orderChargeCents(3499, 0, 0), 3499);
-    assert.equal(orderChargeCents(3499, 200, 2599), 6298);
-    assert.equal(orderChargeCents(3499, null), 3499);
+    assert.equal(orderChargeCents(3899, 0, 0), 3899);
+    assert.equal(orderChargeCents(3899, 200, 2599), 6698);
+    assert.equal(orderChargeCents(3899, null), 3899);
     const base = {
       qty: 1,
       name: "Test Buyer",
@@ -244,7 +248,7 @@ describe("Elaverix shop surfaces", () => {
       const dogHtml = renderToStaticMarkup(createElement(AmericanDogProduct, { sku: dog, origin: "http://127.0.0.1" }));
       const teakHtml = renderToStaticMarkup(createElement(AndersonProduct, { sku: teak, origin: "http://127.0.0.1" }));
       assert.equal(htmlHas(cakeHtml, cake.name), true);
-      assert.equal(cakeHtml.includes("$34.99"), true);
+      assert.equal(cakeHtml.includes("$38.99"), true);
       assert.equal(cakeHtml.includes("Name and age"), true);
       assert.equal(cakeHtml.includes(ELAVERIX_RUSH_LABEL), true);
       assert.equal(cakeHtml.includes(ELAVERIX_PERSONALIZATION_REMINDER), true);
@@ -318,6 +322,7 @@ describe("Elaverix shop surfaces", () => {
         assert.equal(htmlHas(html, ELAVERIX_RUSH_LABEL), false, sku.sku);
         assert.equal(htmlHas(html, ELAVERIX_DELIVERY_ESTIMATE), true, sku.sku);
         assert.equal(htmlHas(html, ASSAY_TIMING), true, sku.sku);
+        assert.equal(htmlHas(html, elaverixReturnsText(sku.sku)), true, sku.sku);
         if (sku.sku === "EL-LP-CAKE") {
           assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC_NO_RUSH), true, sku.sku);
           assert.equal(htmlHas(html, ASSAY_SKIP_PUMPKIN), true, sku.sku);
@@ -337,7 +342,8 @@ describe("Elaverix shop surfaces", () => {
         assert.equal(htmlHas(html, ELAVERIX_RUSH_LABEL), true, sku.sku);
         if (sku.sku === "EL-LP-CAKE") assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC), true, sku.sku);
         else assert.equal(htmlHas(html, LEAD_SPEC), true, sku.sku);
-        assert.equal(htmlHas(html, ASSAY_TIMING), true, sku.sku);
+        assert.equal(html.includes("Optional rush (+$25.99): made in 3 business days, plus shipping time."), true, sku.sku);
+        assert.equal(htmlHas(html, `${ASSAY_TIMING} Optional rush (+$25.99): made in 3 business days, plus shipping time.`), true, sku.sku);
       }
     } finally {
       setRush("1");
@@ -369,7 +375,11 @@ describe("Elaverix catalog.json and checkout", () => {
         assert.equal(item.brand, "Elaverix Party Studio");
         assert.equal(item.returns.window_days, 1);
         assert.deepEqual(item.handling_days, [5, 7]);
-        assert.equal(item.price_checked_on, "2026-12-23");
+        assert.equal(item.price_checked_on, "2026-12-30");
+        assert.equal(item.returns.method, "photo by email, nothing to send back");
+        assert.equal(item.returns.refund, "replacement, or a full refund if a replacement won't arrive in time");
+        assert.equal(item.returns.condition, elaverixReturnsText(sku.sku));
+        assert.equal(item.ships_from.verified_on, "2026-12-23");
         const row = doc.items.find((entry) => entry.sku === sku.sku);
         assert.equal(row?.availability, "InStock");
         assert.equal(row?.price, sku.priceCents / 100);
@@ -397,7 +407,7 @@ describe("Elaverix catalog.json and checkout", () => {
       const bundle = getListing("EL-HC-BUNDLE");
       assert.ok(bundle);
       assert.equal(bundle.published, true);
-      assert.equal(bundle.priceCents, 7599);
+      assert.equal(bundle.priceCents, 7999);
       assert.equal(bundle.aisle, "events-party-crafts");
       const kind = getDb().prepare("SELECT kind FROM listings WHERE product_id = ?").get("EL-HC-BUNDLE") as {
         kind: string;
@@ -422,11 +432,11 @@ describe("Elaverix catalog.json and checkout", () => {
       });
       assert.equal("error" in created, false);
       if (!("error" in created)) {
-        assert.equal(created.order.amountCents, 3499);
+        assert.equal(created.order.amountCents, 3899);
         assert.equal(created.order.personalization, "Leo, 1");
         assert.equal(created.order.rush, true);
         assert.equal(created.order.rushCents, 2599);
-        assert.equal(orderChargeCents(created.order.amountCents, created.order.taxCents, created.order.rushCents), 6098);
+        assert.equal(orderChargeCents(created.order.amountCents, created.order.taxCents, created.order.rushCents), 6498);
       }
       const { POST } = await import("../app/api/store/checkout/route");
       const missing = await POST(
@@ -455,7 +465,7 @@ describe("Elaverix catalog.json and checkout", () => {
         accountId: "acct",
         orderId: "ord-elaverix",
         name: "One Happy Camper Personalized 3D Shaker Cake Topper",
-        amountCents: 3499,
+        amountCents: 3899,
         quantity: 1,
         successPath: "/shop/return",
         cancelPath: "/shop/EL-HC-CAKE",
@@ -474,6 +484,150 @@ describe("Elaverix catalog.json and checkout", () => {
     } finally {
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("SHOW_PRICES", previousPrices);
+      restore("STRIPE_SECRET_KEY", previousStripe);
+    }
+  });
+
+  it("uses per-SKU returns text and 3-day rush ship lines", () => {
+    assert.equal(
+      elaverixReturnsText("EL-HC-CAKE"),
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. If we get the name or age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced. If a replacement won't arrive in time, we'll refund you in full.",
+    );
+    assert.equal(elaverixReturnsText("EL-LD-GIRL"), elaverixReturnsText("EL-HC-CAKE"));
+    assert.equal(elaverixReturnsText("EL-LD-BOY"), elaverixReturnsText("EL-HC-CAKE"));
+    assert.equal(elaverixReturnsText("EL-HC-BUNDLE"), elaverixReturnsText("EL-HC-CAKE"));
+    assert.equal(
+      elaverixReturnsText("EL-LP-CAKE"),
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. If we get the age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced. If a replacement won't arrive in time, we'll refund you in full.",
+    );
+    assert.equal(
+      elaverixReturnsText("EL-HC-CUP"),
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A damaged or wrong item is replaced. If a replacement won't arrive in time, we'll refund you in full.",
+    );
+    assert.equal(elaverixReturnsText("EL-HC-GABLE"), elaverixReturnsText("EL-HC-CUP"));
+    assert.equal(
+      elaverixReturnsShopperLine("EL-HC-CAKE"),
+      `${elaverixReturnsText("EL-HC-CAKE")} Email {SUPPORT_EMAIL} with your order number.`,
+    );
+    const paidAt = Date.UTC(2026, 11, 29, 17);
+    assert.equal(
+      elaverixRushShipLine(paidAt),
+      "Rush order ships by January 1, 2027. Delivery takes additional shipping time. Tracking emailed when it ships.",
+    );
+  });
+
+  it("uses 3 business days for rush delay flags and delay mail", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousStripe = process.env.STRIPE_SECRET_KEY;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_delay";
+    try {
+      const { getDb } = await import("./server/db");
+      const { createPendingOrder, getOrder } = await import("./server/store");
+      const { flagShippingDelays, notifyUnshippedDelays } = await import("./server/order-routing");
+      const { startMailCapture, stopMailCapture } = await import("./server/mail");
+      getDb();
+      const ship = {
+        name: "Test Buyer",
+        email: "buyer@example.com",
+        line1: "100 Example Street",
+        city: "Denver",
+        region: "CO",
+        postal: "80202",
+        country: "US",
+      };
+      const rushPending = createPendingOrder({
+        productId: "EL-HC-CAKE",
+        qty: 1,
+        personalization: "Leo, 1",
+        rush: true,
+        rushCents: 2599,
+        ship,
+      });
+      const plainPending = createPendingOrder({
+        productId: "EL-HC-CUP",
+        qty: 1,
+        rush: false,
+        ship,
+      });
+      assert.equal("error" in rushPending, false);
+      assert.equal("error" in plainPending, false);
+      if ("error" in rushPending || "error" in plainPending) return;
+      const monday = Date.UTC(2026, 9, 5, 15, 0, 0);
+      getDb()
+        .prepare("UPDATE orders SET status = 'needs_placing', paid_at = ?, rush = 1 WHERE id = ?")
+        .run(monday, rushPending.order.id);
+      getDb()
+        .prepare("UPDATE orders SET status = 'needs_placing', paid_at = ?, rush = 0 WHERE id = ?")
+        .run(monday, plainPending.order.id);
+      flagShippingDelays(Date.UTC(2026, 9, 8, 12));
+      assert.equal(getOrder(rushPending.order.id)?.delayFlaggedAt == null, true);
+      flagShippingDelays(Date.UTC(2026, 9, 9, 4));
+      assert.equal(getOrder(rushPending.order.id)?.delayFlaggedAt != null, true);
+      assert.equal(getOrder(plainPending.order.id)?.delayFlaggedAt == null, true);
+      const captured = startMailCapture();
+      const early = await notifyUnshippedDelays(Date.UTC(2026, 9, 8, 12), new Set());
+      assert.equal(early.noticed, 0);
+      const due = await notifyUnshippedDelays(Date.UTC(2026, 9, 9, 4), new Set());
+      assert.equal(due.noticed, 1);
+      const mail = captured.find((message) => message.subject.startsWith("An update on your order"));
+      assert.equal(mail?.text.includes("it's been 3 business days"), true);
+      stopMailCapture();
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
+      restore("STRIPE_SECRET_KEY", previousStripe);
+    }
+  });
+
+  it("syncs a stale listing price and leaves an existing order amount alone", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousStripe = process.env.STRIPE_SECRET_KEY;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_price_sync";
+    try {
+      const dbSource = readFileSync(join(process.cwd(), "src/lib/server/db.ts"), "utf8");
+      assert.equal(dbSource.includes("ensureElaverixListings(next);"), true);
+      const { getDb } = await import("./server/db");
+      const { createPendingOrder, getListing, getOrder } = await import("./server/store");
+      const { ensureElaverixListings } = await import("./server/elaverix-shelf");
+      const { assayPriceDrifted } = await import("./assay-live");
+      const { orderSummary } = await import("./server/order-summary");
+      const { adminRefundQuote } = await import("./server/order-view");
+      getDb();
+      const created = createPendingOrder({
+        productId: "EL-HC-CAKE",
+        qty: 1,
+        personalization: "Leo, 1",
+        ship: {
+          name: "Test Buyer",
+          email: "buyer@example.com",
+          line1: "100 Example Street",
+          city: "Denver",
+          region: "CO",
+          postal: "80202",
+          country: "US",
+        },
+      });
+      assert.equal("error" in created, false);
+      if ("error" in created) return;
+      const storedAmount = created.order.amountCents;
+      assert.equal(storedAmount, 3899);
+      getDb().prepare("UPDATE listings SET price_cents = 1 WHERE product_id = ?").run("EL-HC-CAKE");
+      assert.equal(getListing("EL-HC-CAKE")?.priceCents, 1);
+      ensureElaverixListings(getDb());
+      assert.equal(getListing("EL-HC-CAKE")?.priceCents, 3899);
+      const kept = getOrder(created.order.id);
+      assert.equal(kept?.amountCents, storedAmount);
+      assert.equal(orderSummary(kept!).amountCents, storedAmount);
+      getDb().prepare("UPDATE orders SET delivered_at = ? WHERE id = ?").run(Date.now(), created.order.id);
+      const delivered = getOrder(created.order.id);
+      assert.equal(adminRefundQuote(delivered!, Date.now())?.itemCents, storedAmount);
+      for (const sku of visibleElaverixSkus()) {
+        assert.equal(assayPriceDrifted(sku.sku), false, sku.sku);
+        assert.equal(getListing(sku.sku)?.priceCents, sku.priceCents, sku.sku);
+      }
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
       restore("STRIPE_SECRET_KEY", previousStripe);
     }
   });

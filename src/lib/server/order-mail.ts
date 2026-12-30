@@ -400,10 +400,11 @@ export function brandOrderText(input: {
   ].join("\n");
 }
 
-/** Buyer mail after 7 business days with no shipment. No invented ship date. */
-export function unshippedDelayText(input: { number: string; title: string; orderUrl: string }) {
+/** Buyer mail after the promised ship window with no shipment. No invented ship date. */
+export function unshippedDelayText(input: { number: string; title: string; orderUrl: string; businessDays?: number }) {
+  const days = input.businessDays === 3 ? 3 : 7;
   return [
-    `We're sorry, your order ${input.number} hasn't shipped yet, and it's been 7 business days.`,
+    `We're sorry, your order ${input.number} hasn't shipped yet, and it's been ${days} business days.`,
     "",
     input.title,
     "",
@@ -587,6 +588,7 @@ export async function sendUnshippedDelayMail(input: {
   number: string;
   title: string;
   refundToken: string;
+  businessDays?: number;
 }) {
   return deliver({
     to: input.to,
@@ -595,6 +597,7 @@ export async function sendUnshippedDelayMail(input: {
       number: input.number,
       title: input.title,
       orderUrl: delayRefundUrl(input.refundToken),
+      businessDays: input.businessDays,
     }),
   });
 }

@@ -5,8 +5,11 @@
  */
 
 import { agentCatalogItems } from "./agent-catalog";
+import { ELAVERIX_RUSH_ASSAY_APPEND } from "./elaverix";
+import { isElaverixSku } from "./elaverix-ids";
 import { pricedOwnStoreCents } from "./priced-own-store";
 import { getDb } from "./server/db";
+import { elaverixRushEnabled } from "./server/elaverix-shelf";
 import {
   ASSAY_CHECKED_AT,
   ASSAY_KEY_PATH,
@@ -170,6 +173,29 @@ function liveStamp(record: AssayRecord, status: AssayLiveStatus) {
   return record.overlay.stamp;
 }
 
+function rushAssayOn() {
+  try {
+    return elaverixRushEnabled(getDb());
+  } catch {
+    return false;
+  }
+}
+
+/** Apply live rush copy before signing so the JSON and displayed ledger match. */
+export function assayLiveRecord(sku: string): AssayRecord | undefined {
+  const record = assayRecordBySku(sku);
+  if (!record) return undefined;
+  if (!isElaverixSku(sku) || !rushAssayOn()) return record;
+  return {
+    ...record,
+    leadTime: `${record.leadTime}${ELAVERIX_RUSH_ASSAY_APPEND}`,
+    ledger: {
+      ...record.ledger,
+      timing: `${record.ledger.timing}${ELAVERIX_RUSH_ASSAY_APPEND}`,
+    },
+  };
+}
+
 export function assayCardView(sku: string, now?: Date): AssayCardView | null {
   const record = assayRecordBySku(sku);
   if (!record) return null;
@@ -191,7 +217,7 @@ export function assayCardView(sku: string, now?: Date): AssayCardView | null {
 }
 
 export function assayPublicPayload(sku: string, now?: Date) {
-  const record = assayRecordBySku(sku);
+  const record = assayLiveRecord(sku);
   if (!record) return null;
   const status = assayLiveStatus(sku, now) ?? record.ledgerStatus;
   const stamp = liveStamp(record, status);

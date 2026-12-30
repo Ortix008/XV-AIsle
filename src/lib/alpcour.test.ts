@@ -138,6 +138,9 @@ describe("Alpcour shop surfaces", () => {
       assert.equal(html.includes(ALPCOUR_SHIPPING_LINE), true);
       assert.equal(html.includes(ALPCOUR_TIMING_LINE), true);
       assert.equal(html.includes(ALPCOUR_RETURNS_LINE), true);
+      assert.equal(html.includes("Weight limit: 440 lb per Alpcour"), true);
+      assert.equal(html.includes("Country of origin: Made in China"), true);
+      assert.equal(html.includes("Folded size: Unknown"), true);
       assert.equal(html.includes("Add to cart"), true);
       assert.equal(html.includes('width="1000"'), true);
       const facts = renderToStaticMarkup(createElement(VerifiedFacts, { sku: sku.sku }));
@@ -506,6 +509,10 @@ describe("Alpcour routing, catalog, and assay", () => {
         assert.equal(record?.maker, "Alpcour");
         assert.equal(record?.shipFrom, "Bridgeport, CT");
         assert.equal(record?.returnAddressConfirmed, true);
+        assert.equal(record?.overlay.stamp, "Checked Dec 30 · Valid until Jan 7");
+        assert.equal(record?.materials.includes("Country of origin: Made in China."), true);
+        assert.equal(record?.ledger.builtFrom.includes("weight limit: 440 lb per Alpcour"), true);
+        assert.equal(record?.prop65CpscStatus.startsWith("No Prop 65 warning per Alpcour."), true);
         assert.deepEqual(record?.needsReviewReasons, []);
         const signed = signedAssayDocument(sku.sku);
         assert.equal(signed?.sku, sku.sku);

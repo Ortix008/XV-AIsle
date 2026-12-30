@@ -12,6 +12,7 @@ import {
   shipDeadline,
   storeHolidays,
 } from "./business-days";
+import { ELAVERIX_RUSH_BUSINESS_DAYS } from "./elaverix";
 import { teamOrderSubject, type VendorRoute } from "./vendor-routing";
 
 export const UNKNOWN = "Unknown";
@@ -135,35 +136,41 @@ function shipByStamp(paidAt: number | null, days: number, holidays: ReadonlySet<
   return addNyBusinessDays(newYorkStamp(paidAt), days, holidays);
 }
 
-function shipByLabel(paidAt: number | null, days: number, holidays: ReadonlySet<string>) {
-  const stamp = shipByStamp(paidAt, days, holidays);
-  return stamp === UNKNOWN ? UNKNOWN : formatISODate(stamp);
-}
-
 function earlierStamp(left: string, right: string) {
   if (!isISODate(left)) return right;
   if (!isISODate(right)) return left;
   return left < right ? left : right;
 }
 
-/** Earliest maker ship-by among the New York 7-day window, the listing deadline, and the shopper delay deadline. */
+function shipWindowDays(rush: boolean) {
+  return rush ? ELAVERIX_RUSH_BUSINESS_DAYS : 7;
+}
+
+/** Earliest maker ship-by among the New York window, the listing deadline, and the shopper delay deadline. */
 export function makerShipByStamp(
   paidAt: number | null,
   shipDaysMax: number | null,
   holidays: ReadonlySet<string> = storeHolidays(),
+  rush = false,
 ) {
   if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
-  const ny = shipByStamp(paidAt, 7, holidays);
-  const listing = newYorkStamp(shipDeadline(paidAt, shipDaysMax));
-  const shopper = newYorkStamp(addBusinessDaysSkipping(paidAt, 7, holidays));
+  const days = shipWindowDays(rush);
+  const ny = shipByStamp(paidAt, days, holidays);
+  const listing = newYorkStamp(shipDeadline(paidAt, rush ? days : shipDaysMax));
+  const shopper = newYorkStamp(addBusinessDaysSkipping(paidAt, days, holidays));
   return earlierStamp(earlierStamp(ny, listing), shopper);
 }
 
-function makerShipByLabel(paidAt: number | null, lines: VendorMailLine[], holidays: ReadonlySet<string>) {
+function makerShipByLabel(
+  paidAt: number | null,
+  lines: VendorMailLine[],
+  holidays: ReadonlySet<string>,
+  rush = false,
+) {
   if (paidAt == null || !Number.isFinite(paidAt)) return UNKNOWN;
-  let stamp = makerShipByStamp(paidAt, lines[0]?.shipDaysMax ?? null, holidays);
+  let stamp = makerShipByStamp(paidAt, lines[0]?.shipDaysMax ?? null, holidays, rush);
   for (const line of lines.slice(1)) {
-    stamp = earlierStamp(stamp, makerShipByStamp(paidAt, line.shipDaysMax, holidays));
+    stamp = earlierStamp(stamp, makerShipByStamp(paidAt, line.shipDaysMax, holidays, rush || line.rush));
   }
   return stamp === UNKNOWN ? UNKNOWN : formatISODate(stamp);
 }
@@ -203,8 +210,9 @@ export function autoOrderSubject(orderNumber: string, lines: VendorMailLine[]) {
   return `New XV-AIsle order ${orderNumber}: ${autoSubjectName(lines)}`;
 }
 
-function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: string, holidays: ReadonlySet<string>) {
-  const lines = [
+function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: string) {
+  const rush = line.rush || order.rush;
+  return [
     `- Order number: ${present(order.number)}`,
     `- Order date: ${paidLabel(order.paidAt)}`,
     `- SKU: ${present(line.sku)}`,
@@ -212,17 +220,9 @@ function autoLineBlock(order: VendorMailOrder, line: VendorMailLine, shipBy: str
     `- Quantity: ${Number.isInteger(line.qty) && line.qty > 0 ? String(line.qty) : UNKNOWN}`,
     `- Personalization (exactly as the shopper typed it): ${personalizationText(line.personalization)}`,
     `- Ship to: ${present(order.shipToName)}, ${shipAddress(order)}`,
-    `- Please ship by: ${shipBy} (5 to 7 business days)`,
-    `- Rush: ${line.rush || order.rush ? "yes" : "no"}`,
-  ];
-  if (line.rush || order.rush) {
-    const day1 = shipByLabel(order.paidAt, 1, holidays);
-    lines.push(
-      "",
-      `This shopper chose the rush option. Requested rush ship-by: ${day1}. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by?`,
-    );
-  }
-  return lines.join("\n");
+    `- Please ship by: ${shipBy} (${rush ? "3 business days" : "5 to 7 business days"})`,
+    `- Rush: ${rush ? "yes" : "no"}`,
+  ].join("\n");
 }
 
 function makerLinkSentence(shipBy: string) {
@@ -241,8 +241,9 @@ export function renderAutoOrderMail(input: {
   orderLink?: string | null;
 }) {
   const holidays = input.holidays ?? storeHolidays();
-  const shipBy = makerShipByLabel(input.order.paidAt, input.order.lines, holidays);
-  const blocks = input.order.lines.map((line) => autoLineBlock(input.order, line, shipBy, holidays));
+  const rush = input.order.rush || input.order.lines.some((line) => line.rush);
+  const shipBy = makerShipByLabel(input.order.paidAt, input.order.lines, holidays, rush);
+  const blocks = input.order.lines.map((line) => autoLineBlock(input.order, line, shipBy));
   const hello = input.vendor.greeting === "elaverix" ? "Hi Valerie," : `Hi ${input.vendor.name},`;
   const intro =
     input.vendor.greeting === "elaverix"
@@ -310,10 +311,11 @@ export function renderTeamOrderSheet(input: {
   orderLink?: string | null;
 }) {
   const holidays = input.holidays ?? storeHolidays();
+  const rush = input.order.rush || input.order.lines.some((line) => line.rush);
   const windows = input.order.lines
-    .map((line) => (line.shipDaysMax && line.shipDaysMax > 0 ? line.shipDaysMax : 7))
+    .map((line) => (rush ? ELAVERIX_RUSH_BUSINESS_DAYS : line.shipDaysMax && line.shipDaysMax > 0 ? line.shipDaysMax : 7))
     .filter((days) => days > 0);
-  const window = windows.length > 0 ? Math.min(...windows) : 7;
+  const window = windows.length > 0 ? Math.min(...windows) : rush ? ELAVERIX_RUSH_BUSINESS_DAYS : 7;
   const supplier = input.audience === "supplier";
   const rows = [
     "XVAISLE_ORDER_V1",

@@ -1,41 +1,44 @@
+import { elaverixReturnsText } from "./elaverix";
+
 /**
  * Phase 1 assay source of truth for the live InStock SKUs.
  * Facts come from the Dec 26, 2026 assay ledger. Unconfirmed fields stay "Unknown".
  * Shopper overlay and ledger copy stay without brand hype and keep Unknown values.
  */
 
-export const ASSAY_CHECKED_AT = "2026-12-26T22:45:00-05:00";
-export const ASSAY_CHECKED_ON = "2026-12-26";
-export const ASSAY_PRICE_STOCK_EXPIRES_ON = "2027-01-02";
+export const ASSAY_CHECKED_AT = "2026-12-30T09:18:00-05:00";
+export const ASSAY_CHECKED_ON = "2026-12-30";
+export const ASSAY_PRICE_STOCK_EXPIRES_ON = "2027-01-07";
 export const ASSAY_LEAD_TIME_EXPIRES_ON = "2027-01-09";
 export const ASSAY_MAKER_EXPIRES_ON = "2027-01-25";
 
-/**
- * Mon Dec 28, 2026 supplier re-check. KC-033 and TVL-059 stay on the Dec 26
- * stamps until maker MAP confirmation. Price and stock expiry is checked_at + 7 days.
- */
+/** Wed Dec 30, 2026 supplier re-check. Price and stock expiry is date-only. */
 export const ASSAY_PRICE_STOCK_RECHECK: Readonly<
   Record<string, { checkedAt: string; priceStockExpiresAt: string }>
 > = {
-  "LS-024": { checkedAt: "2026-12-28T19:20:03-05:00", priceStockExpiresAt: "2027-01-04T19:20:03-05:00" },
-  "CT-4320": { checkedAt: "2026-12-28T19:20:09-05:00", priceStockExpiresAt: "2027-01-04T19:20:09-05:00" },
-  "TB-020MS": { checkedAt: "2026-12-28T19:20:21-05:00", priceStockExpiresAt: "2027-01-04T19:20:21-05:00" },
-  "DS-3026": { checkedAt: "2026-12-28T19:20:27-05:00", priceStockExpiresAt: "2027-01-04T19:20:27-05:00" },
-  "TBF-5080R": { checkedAt: "2026-12-28T19:20:33-05:00", priceStockExpiresAt: "2027-01-04T19:20:33-05:00" },
-  "PL-001": { checkedAt: "2026-12-28T19:20:39-05:00", priceStockExpiresAt: "2027-01-04T19:20:39-05:00" },
-  "AD-CP36": { checkedAt: "2026-12-28T19:20:10-05:00", priceStockExpiresAt: "2027-01-04T19:20:10-05:00" },
-  "AD-CP42": { checkedAt: "2026-12-28T19:20:10-05:00", priceStockExpiresAt: "2027-01-04T19:20:10-05:00" },
-  "AD-FCXL": { checkedAt: "2026-12-28T19:20:11-05:00", priceStockExpiresAt: "2027-01-04T19:20:11-05:00" },
-  "AD-RALG": { checkedAt: "2026-12-28T19:20:11-05:00", priceStockExpiresAt: "2027-01-04T19:20:11-05:00" },
-  "AD-RE42": { checkedAt: "2026-12-28T19:20:12-05:00", priceStockExpiresAt: "2027-01-04T19:20:12-05:00" },
-  "AD-RBLG": { checkedAt: "2026-12-28T19:20:12-05:00", priceStockExpiresAt: "2027-01-04T19:20:12-05:00" },
-  "EL-HC-CAKE": { checkedAt: "2026-12-28T19:20:43-05:00", priceStockExpiresAt: "2027-01-04T19:20:43-05:00" },
-  "EL-HC-CUP": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
-  "EL-HC-GABLE": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
-  "EL-HC-BUNDLE": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
-  "EL-LP-CAKE": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
-  "EL-LD-GIRL": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
-  "EL-LD-BOY": { checkedAt: "2026-12-28T19:20:14-05:00", priceStockExpiresAt: "2027-01-04T19:20:14-05:00" },
+  "AD-CP36": { checkedAt: "2026-12-30T09:18:03-05:00", priceStockExpiresAt: "2027-01-07" },
+  "AD-CP42": { checkedAt: "2026-12-30T09:18:03-05:00", priceStockExpiresAt: "2027-01-07" },
+  "AD-FCXL": { checkedAt: "2026-12-30T09:18:04-05:00", priceStockExpiresAt: "2027-01-07" },
+  "AD-RALG": { checkedAt: "2026-12-30T09:18:04-05:00", priceStockExpiresAt: "2027-01-07" },
+  "AD-RE42": { checkedAt: "2026-12-30T09:18:05-05:00", priceStockExpiresAt: "2027-01-07" },
+  "AD-RBLG": { checkedAt: "2026-12-30T09:18:05-05:00", priceStockExpiresAt: "2027-01-07" },
+  "APC-FSSABK": { checkedAt: "2026-12-30T09:18:06-05:00", priceStockExpiresAt: "2027-01-07" },
+  "APC-RSSBK": { checkedAt: "2026-12-30T09:18:06-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-HC-CAKE": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-HC-CUP": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-HC-GABLE": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-HC-BUNDLE": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-LP-CAKE": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-LD-GIRL": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "EL-LD-BOY": { checkedAt: "2026-12-30T09:18:07-05:00", priceStockExpiresAt: "2027-01-07" },
+  "KC-033": { checkedAt: "2026-12-30T09:18:10-05:00", priceStockExpiresAt: "2027-01-07" },
+  "LS-024": { checkedAt: "2026-12-30T09:18:15-05:00", priceStockExpiresAt: "2027-01-07" },
+  "CT-4320": { checkedAt: "2026-12-30T09:18:20-05:00", priceStockExpiresAt: "2027-01-07" },
+  "TVL-059": { checkedAt: "2026-12-30T09:18:26-05:00", priceStockExpiresAt: "2027-01-07" },
+  "TB-020MS": { checkedAt: "2026-12-30T09:18:31-05:00", priceStockExpiresAt: "2027-01-07" },
+  "DS-3026": { checkedAt: "2026-12-30T09:18:37-05:00", priceStockExpiresAt: "2027-01-07" },
+  "TBF-5080R": { checkedAt: "2026-12-30T09:18:42-05:00", priceStockExpiresAt: "2027-01-07" },
+  "PL-001": { checkedAt: "2026-12-30T09:18:48-05:00", priceStockExpiresAt: "2027-01-07" },
 };
 
 export function assayPriceStockStamp(sku: string) {
@@ -118,6 +121,9 @@ const EXPIRES: AssayExpiresAt = {
 };
 
 function expiresForSku(sku: string): AssayExpiresAt {
+  if (sku.startsWith("APC-")) {
+    return { ...ALPCOUR_EXPIRES, price_stock: assayPriceStockStamp(sku).priceStockExpiresAt };
+  }
   return { ...EXPIRES, price_stock: assayPriceStockStamp(sku).priceStockExpiresAt };
 }
 
@@ -130,7 +136,7 @@ function stampMonthDay(iso: string) {
   return `${STAMP_MONTHS[month - 1]} ${day}`;
 }
 
-function andersonStamp(sku: string) {
+function assayOverlayStamp(sku: string) {
   const stamp = assayPriceStockStamp(sku);
   return `Checked ${stampMonthDay(stamp.checkedAt)} · Valid until ${stampMonthDay(stamp.priceStockExpiresAt)}`;
 }
@@ -168,21 +174,14 @@ const AD_MATERIALS_ARMOR =
   "Outer cover rugged 1680D Nylon Ballistic; 1680D Nylon Ballistic bottom with non-skid strips; mattress proprietary blend of shredded memory foam and prime foam. Made in Denver, CO.";
 
 const EL_OVERLAY_ORIGIN = "Elaverix Party Studio · Handmade to order (US studio)";
-const EL_STAMP = "Needs review · US return address pending";
 const EL_LEDGER_MAKER = "Elaverix Party Studio (handmade to order)";
 const EL_LEDGER_SHIPS = "Elaverix Party Studio (US studio)";
 const EL_LEDGER_TIMING =
   "Made to order in 5 to 7 business days; carrier transit days: Unknown. Shipping is included in the price.";
-const EL_LEDGER_RETURNS =
-  "Damaged or wrong items only, reported within 24 hours of delivery confirmation (overrides our 14-day return window). US return address: Unknown.";
 const EL_LEDGER_VERIFIED =
   "Dec 26, 2026 (live maker feed and written terms; Prop 65: Unknown; 0 safety recalls; decorative piece, not a toy or edible)";
 const EL_PROP65 = 'Prop 65: "Unknown". CPSC checked 2026-12-26: 0 recalls for Elaverix. Decorative, not a toy.';
-const EL_RETURN_WINDOW =
-  "Damaged or wrong items only, reported within 24 hours of delivery confirmation. US street return address: Unknown.";
-const EL_NEEDS = [
-  "Confirmed non-PO-box US street return address or return route missing.",
-] as const;
+const EL_NEEDS: readonly string[] = [];
 const EL_LEAD = 'Made to order in 5 to 7 business days, then shipping time on top. Transit days: "Unknown".';
 
 function anderson(partial: {
@@ -221,7 +220,7 @@ function anderson(partial: {
       materialsLabel: "Materials & Timing",
       materialsTiming: partial.overlayMaterials,
       skipIf: partial.overlaySkip,
-      stamp: andersonStamp(partial.sku),
+      stamp: assayOverlayStamp(partial.sku),
     },
     ledger: {
       maker: ANDERSON_LEDGER_MAKER,
@@ -282,18 +281,16 @@ function americanDog(partial: {
   };
 }
 
-const ALPCOUR_CHECKED_AT = "2026-12-29T09:45:00-05:00";
 const ALPCOUR_EXPIRES: AssayExpiresAt = {
-  price_stock: "2027-01-05",
+  price_stock: ASSAY_PRICE_STOCK_EXPIRES_ON,
   lead_time: "2027-01-12",
   maker_materials_returns_safety: "2027-01-28",
 };
-const ALPCOUR_STAMP = "Checked Dec 29 · Valid until Jan 5";
 const ALPCOUR_LEAD =
   "About 2 business days handling, then 1 to 5 business days transit. Continental US only.";
 const ALPCOUR_RETURN_WINDOW =
   "Store window: 14 days from delivery, unused and in the original packaging unless damaged, defective or wrong. US street return address confirmed.";
-const ALPCOUR_PROP65 = 'Prop 65: "Unknown". CPSC checked 2026-12-29: 0 recalls for Alpcour.';
+const ALPCOUR_PROP65 = "No Prop 65 warning per Alpcour. CPSC checked 2026-12-29: 0 recalls for Alpcour.";
 const ALPCOUR_LEDGER_RETURNS =
   "14 days from delivery. Contact us first to start a return. Unless it arrived damaged, defective or wrong, it must be unused and in its original packaging. You pay return shipping, unless your item arrived damaged, defective or wrong. Then we cover it. For a damaged or defective item, email us a photo within 7 days of delivery.";
 const ALPCOUR_LEDGER_TIMING =
@@ -325,14 +322,14 @@ function alpcour(partial: {
     returnWindow: ALPCOUR_RETURN_WINDOW,
     returnAddressConfirmed: true,
     prop65CpscStatus: ALPCOUR_PROP65,
-    checkedAt: ALPCOUR_CHECKED_AT,
-    expiresAt: ALPCOUR_EXPIRES,
+    checkedAt: assayPriceStockStamp(partial.sku).checkedAt,
+    expiresAt: expiresForSku(partial.sku),
     overlay: {
       makerOrigin: "Alpcour · Ships from Bridgeport, CT",
       materialsLabel: "Materials & Timing",
       materialsTiming: partial.overlayMaterials,
       skipIf: partial.overlaySkip,
-      stamp: ALPCOUR_STAMP,
+      stamp: assayOverlayStamp(partial.sku),
     },
     ledger: {
       maker: "Alpcour",
@@ -361,7 +358,7 @@ function elaverix(partial: {
   return {
     sku: partial.sku,
     title: partial.title,
-    ledgerStatus: "Needs review",
+    ledgerStatus: "VERIFIED",
     needsReviewReasons: EL_NEEDS,
     maker: "Elaverix Party Studio",
     shipFrom: "Elaverix Party Studio (US studio)",
@@ -370,8 +367,8 @@ function elaverix(partial: {
     priceCents: partial.priceCents,
     shippingIncluded: true,
     leadTime: EL_LEAD,
-    returnWindow: EL_RETURN_WINDOW,
-    returnAddressConfirmed: false,
+    returnWindow: elaverixReturnsText(partial.sku),
+    returnAddressConfirmed: true,
     prop65CpscStatus: EL_PROP65,
     checkedAt: assayPriceStockStamp(partial.sku).checkedAt,
     expiresAt: expiresForSku(partial.sku),
@@ -380,14 +377,14 @@ function elaverix(partial: {
       materialsLabel: "Materials & Returns",
       materialsTiming: partial.overlayMaterials,
       skipIf: partial.overlaySkip,
-      stamp: EL_STAMP,
+      stamp: assayOverlayStamp(partial.sku),
     },
     ledger: {
       maker: EL_LEDGER_MAKER,
       builtFrom: partial.ledgerBuilt,
       shipsFrom: EL_LEDGER_SHIPS,
       timing: EL_LEDGER_TIMING,
-      returns: EL_LEDGER_RETURNS,
+      returns: elaverixReturnsText(partial.sku),
       lastVerified: partial.lastVerified ?? EL_LEDGER_VERIFIED,
       skipIf: partial.ledgerSkip,
     },
@@ -606,7 +603,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Personalized 3D Shaker Cake Topper",
     materials: "Paper, layered cardstock, sequins, acetate, food-safe clear stake.",
     dimensions: 'About 8" x 8", fully assembled',
-    priceCents: 3499,
+    priceCents: 3899,
     overlayMaterials: "Layered cardstock, acetate shaker · Damaged or wrong only (24h)",
     overlaySkip: "You need change-of-mind returns or overnight delivery (5 to 7d make).",
     ledgerBuilt:
@@ -619,7 +616,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Woodland Cupcake Toppers, Set of 14",
     materials: "Premium paper, layered cardstock.",
     dimensions: '"Unknown"',
-    priceCents: 2799,
+    priceCents: 3199,
     overlayMaterials: "Layered cardstock (14 pcs, size: Unknown) · Damaged/wrong only (24h)",
     overlaySkip: "You want custom names, exact inch specs, or change-of-mind returns.",
     ledgerBuilt: "Premium paper and layered cardstock (set of 14; exact dimensions: Unknown, sized for standard cupcakes)",
@@ -631,7 +628,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Personalized Gable Favor Boxes, Set of 6",
     materials: "Premium cardstock.",
     dimensions: '"Unknown"',
-    priceCents: 3999,
+    priceCents: 4399,
     overlayMaterials: "Premium cardstock (6 flat boxes, size: Unknown) · Damaged/wrong (24h)",
     overlaySkip: "You need pre-folded boxes, exact dimensions, or change-of-mind returns.",
     ledgerBuilt:
@@ -646,7 +643,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Happy Camper Personalized Party Bundle",
     materials: "Layered cardstock, sequins, acetate, clear stake.",
     dimensions: '"Unknown"',
-    priceCents: 7599,
+    priceCents: 7999,
     overlayMaterials: "Cardstock & shaker set (1 + 14 + 6 pcs) · Damaged/wrong only (24h)",
     overlaySkip: "You only need one piece, fast delivery, or change-of-mind returns.",
     ledgerBuilt:
@@ -661,7 +658,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold",
     materials: "Cardstock, textured cardstock, glitter cardstock, printed paper, food-safe clear stake.",
     dimensions: 'About 6.5" x 6.5", fully assembled, including stems and leaves',
-    priceCents: 2699,
+    priceCents: 3099,
     overlayMaterials: 'Layered & glitter cardstock (age only, 6.5") · Damaged/wrong (24h)',
     overlaySkip: "You want a child's name on it, fast shipping, or change-of-mind returns.",
     ledgerBuilt:
@@ -674,7 +671,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple",
     materials: "Cardstock, sequins, rhinestones, acetate, food-safe clear stake.",
     dimensions: 'About 7" x 7.5", fully assembled',
-    priceCents: 3499,
+    priceCents: 3899,
     overlayMaterials: 'Cardstock, sequins, rhinestones (7" x 7.5") · Damaged/wrong only (24h)',
     overlaySkip: "You need change-of-mind returns or overnight delivery (5 to 7d make).",
     ledgerBuilt:
@@ -687,7 +684,7 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
     title: "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow",
     materials: "Cardstock, sequins, acetate, food-safe clear stake.",
     dimensions: 'About 7" x 7.5", fully assembled',
-    priceCents: 3499,
+    priceCents: 3899,
     overlayMaterials: 'Cardstock, sequins, acetate shaker (7" x 7.5") · Damaged/wrong (24h)',
     overlaySkip: "You need change-of-mind returns or overnight delivery (5 to 7d make).",
     ledgerBuilt:
@@ -698,30 +695,30 @@ export const ASSAY_RECORDS: readonly AssayRecord[] = [
   alpcour({
     sku: "APC-FSSABK",
     title: "Alpcour Folding Stadium Seat with Armrests (Black)",
-    materials: "Folding alloy frame and Oxford fabric. Country of origin: Unknown.",
+    materials: "Folding alloy frame and Oxford fabric. Country of origin: Made in China.",
     dimensions: '21"W x 17"D x 18"H',
     overlayMaterials: "Alloy frame, Oxford fabric · About 2 business days, then 1 to 5 in transit",
     overlaySkip: "You want a reclining backrest or a seat that stands on the ground.",
     ledgerBuilt:
-      "Folding alloy frame and Oxford fabric, with a padded seat, padded backrest and padded armrests; bleacher hooks, cup holder and storage pockets (open size 21 in W x 17 in D x 18 in H; weight limit: Unknown)",
+      "Folding alloy frame and Oxford fabric, with a padded seat, padded backrest and padded armrests; bleacher hooks, cup holder and storage pockets (open size 21 in W x 17 in D x 18 in H; weight limit: 440 lb per Alpcour)",
     ledgerSkip:
       "You want a backrest that reclines or need a chair that stands on the ground. This seat has a fixed upright backrest and is meant for a supported bench or bleacher.",
     lastVerified:
-      "Dec 29, 2026 (Alpcour product page and product data, plus Alpcour's written terms of Dec 28, 2026; Prop 65: Unknown; CPSC recall check Dec 29, 2026: 0 recalls)",
+      "Dec 29, 2026 (Alpcour product page and product data, plus Alpcour's written terms of Dec 28, 2026; No Prop 65 warning per Alpcour; CPSC recall check Dec 29, 2026: 0 recalls)",
   }),
   alpcour({
     sku: "APC-RSSBK",
     title: "Alpcour 6-Position Reclining Stadium Seat (Black)",
-    materials: "600D polyester with a reinforced anti-slip PVC underside. Country of origin: Unknown.",
+    materials: "600D polyester with a reinforced anti-slip PVC underside. Country of origin: Made in China.",
     dimensions: '21"W x 14"D x 17"H',
     overlayMaterials: "600D polyester, 6 recline angles · About 2 business days, then 1 to 5 in transit",
     overlaySkip: "You want armrests or a seat that stands on the ground.",
     ledgerBuilt:
-      "600D polyester with a reinforced anti-slip PVC underside; padded seat and backrest with 6 reclining positions; no armrests (open size 21 in W x 14 in D x 17 in H; weight limit: Unknown)",
+      "600D polyester with a reinforced anti-slip PVC underside; padded seat and backrest with 6 reclining positions; no armrests (open size 21 in W x 14 in D x 17 in H; weight limit: 440 lb per Alpcour)",
     ledgerSkip:
       "You want armrests or a chair that stands on the ground. This seat has no armrests and is meant for a supported bench or bleacher.",
     lastVerified:
-      "Dec 29, 2026 (Alpcour product page, product data and linked quickstart guide, plus Alpcour's written terms of Dec 28, 2026; Prop 65: Unknown; CPSC recall check Dec 29, 2026: 0 recalls)",
+      "Dec 29, 2026 (Alpcour product page, product data and linked quickstart guide, plus Alpcour's written terms of Dec 28, 2026; No Prop 65 warning per Alpcour; CPSC recall check Dec 29, 2026: 0 recalls)",
   }),
 ];
 

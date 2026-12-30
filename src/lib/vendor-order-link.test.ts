@@ -269,6 +269,12 @@ test("maker confirm reminder skips a confirmed order and rush copy stays on the 
   const token = issueVendorOrderLink(cake.id, "elaverix");
   const view = viewVendorOrderLink(token);
   assert.equal(view?.rush, true);
+  const { makerShipByStamp } = await import("./vendor-order-mail");
+  const { formatISODate } = await import("./business-days");
+  const { getOrder } = await import("./server/store");
+  const stored = getOrder(cake.id);
+  assert.ok(stored?.paidAt);
+  assert.equal(view?.shipBy, formatISODate(makerShipByStamp(stored.paidAt, 7, undefined, true)));
   confirmVendorOrderLink(token);
   getDb().prepare("UPDATE orders SET paid_at = ? WHERE id = ?").run(Date.now() - 25 * 60 * 60 * 1000, cake.id);
   const captured = startMailCapture();

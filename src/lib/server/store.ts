@@ -31,7 +31,7 @@ import { TEST_SKU_ID, TEST_SKU_PRICE_CENTS, TEST_SKU_TITLE, isTestSkuId } from "
 import { pricedOwnStoreCents } from "../priced-own-store";
 import { OWN_STORE_ACCOUNT } from "./anderson-shelf";
 import { normalizeUsShipPlace } from "../us-region";
-import { ELAVERIX_RETURNS_LINE, isElaverixSku } from "../elaverix";
+import { elaverixReturnsShopperLine, elaverixRushShipLine, isElaverixSku } from "../elaverix";
 import {
   ALPCOUR_PHONE_ERROR,
   ALPCOUR_RETURNS_LINE,
@@ -1518,7 +1518,12 @@ export function customerReceiptMailInput(
     rush: isElaverixSku(order.productId) ? order.rush : null,
     taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
     shipsFrom: listing?.shipsFrom ?? null,
-    eta: isAlpcourSku(order.productId) ? ALPCOUR_TIMING_LINE : etaFromListing(listing),
+    eta:
+      isElaverixSku(order.productId) && order.rush
+        ? elaverixRushShipLine(order.paidAt)
+        : isAlpcourSku(order.productId)
+          ? ALPCOUR_TIMING_LINE
+          : etaFromListing(listing),
     shipDaysMin: listing?.shipDaysMin ?? 0,
     shipDaysMax: listing?.shipDaysMax ?? 0,
     supplierName: listing?.supplierName ?? null,
@@ -1526,7 +1531,7 @@ export function customerReceiptMailInput(
     token,
     productId: order.productId,
     returnAddress: isElaverixSku(order.productId)
-      ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
+      ? elaverixReturnsShopperLine(order.productId).replaceAll("{SUPPORT_EMAIL}", supportAddress())
       : isAlpcourSku(order.productId)
         ? ALPCOUR_RETURNS_LINE
         : formatOrderReturn(order),

@@ -3,7 +3,10 @@
  * Cost and wholesale figures are never stored here.
  */
 
-export { ELAVERIX_SKU_IDS, isElaverixSku } from "./elaverix-ids";
+import { addBusinessDaysSkipping, formatISODate, newYorkStamp, storeHolidays } from "./business-days";
+import { ELAVERIX_SKU_IDS, isElaverixSku } from "./elaverix-ids";
+
+export { ELAVERIX_SKU_IDS, isElaverixSku };
 
 export const ELAVERIX_BRAND = "Elaverix Party Studio";
 export const ELAVERIX_AISLE = "events-party-crafts";
@@ -14,16 +17,42 @@ export const ELAVERIX_DELIVERY_ESTIMATE =
   "Made to order in 5 to 7 business days by Elaverix Party Studio.";
 
 export const ELAVERIX_LEAD_RUSH_LINE =
-  "Made to order in 5 to 7 business days by Elaverix Party Studio. Need it sooner? An optional $25.99 rush order is available during low season.";
+  "Made to order in 5 to 7 business days by Elaverix Party Studio. Need it sooner? With optional rush (+$25.99), it's made in 3 business days, plus shipping time.";
 
 export const ELAVERIX_MAKER_LINE = "Made by Elaverix Party Studio";
 
-/** Approved returns line. {SUPPORT_EMAIL} is filled from SUPPORT_EMAIL at render time. */
-export const ELAVERIX_RETURNS_LINE =
-  "Because each piece is handmade to order, returns are accepted only for damaged or wrong items reported within 24 hours of delivery confirmation. Email {SUPPORT_EMAIL} with photos and your order number, and we will make it right.";
+export const ELAVERIX_RETURNS_BASE =
+  "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back.";
 
-export const ELAVERIX_RETURNS_COMPACT =
-  "Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation.";
+const ELAVERIX_RETURNS_NAME_AGE =
+  "If we get the name or age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced.";
+const ELAVERIX_RETURNS_AGE =
+  "If we get the age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced.";
+const ELAVERIX_RETURNS_REPLACE = "A damaged or wrong item is replaced.";
+const ELAVERIX_RETURNS_LATE = "If a replacement won't arrive in time, we'll refund you in full.";
+
+/** Per-SKU Elaverix returns text used on specs, facts, assay, and catalog. */
+export function elaverixReturnsText(sku: string) {
+  switch (sku) {
+    case "EL-HC-CAKE":
+    case "EL-LD-GIRL":
+    case "EL-LD-BOY":
+    case "EL-HC-BUNDLE":
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_NAME_AGE} ${ELAVERIX_RETURNS_LATE}`;
+    case "EL-LP-CAKE":
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_AGE} ${ELAVERIX_RETURNS_LATE}`;
+    case "EL-HC-CUP":
+    case "EL-HC-GABLE":
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_REPLACE} ${ELAVERIX_RETURNS_LATE}`;
+    default:
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_LATE}`;
+  }
+}
+
+/** Product page, receipt, and order summary. {SUPPORT_EMAIL} is filled at render time. */
+export function elaverixReturnsShopperLine(sku: string) {
+  return `${elaverixReturnsText(sku)} Email {SUPPORT_EMAIL} with your order number.`;
+}
 
 export const ELAVERIX_PERSONALIZATION_REMINDER =
   "Type your wording exactly as you want it to appear. We copy your spelling and capitalization as entered, so please double-check before checkout.";
@@ -32,7 +61,20 @@ export const ELAVERIX_PERSONALIZATION_ERROR = "Add the name and age for this pie
 
 export const ELAVERIX_PERSONALIZATION_PLACEHOLDER = "e.g. Leo, 1";
 
-export const ELAVERIX_RUSH_LABEL = "Optional rush (+$25.99), low season";
+export const ELAVERIX_RUSH_LABEL =
+  "Optional rush (+$25.99): made in 3 business days, plus shipping time.";
+export const ELAVERIX_RUSH_ASSAY_APPEND =
+  " Optional rush (+$25.99): made in 3 business days, plus shipping time.";
+export const ELAVERIX_RUSH_BUSINESS_DAYS = 3;
+
+/** Receipt and order summary shipping line for a stored rush order. */
+export function elaverixRushShipLine(paidAt: number | null | undefined) {
+  if (paidAt == null || !Number.isFinite(paidAt)) {
+    return "Rush order ships by Unknown. Delivery takes additional shipping time. Tracking emailed when it ships.";
+  }
+  const stamp = newYorkStamp(addBusinessDaysSkipping(paidAt, ELAVERIX_RUSH_BUSINESS_DAYS, storeHolidays()));
+  return `Rush order ships by ${formatISODate(stamp)}. Delivery takes additional shipping time. Tracking emailed when it ships.`;
+}
 export const ELAVERIX_RUSH_LINE_NAME = "Rush order";
 export const ELAVERIX_RUSH_CENTS = 2599;
 export const ELAVERIX_RUSH_SETTING = "elaverix_rush_enabled";
@@ -40,7 +82,9 @@ export const ELAVERIX_RUSH_SETTING = "elaverix_rush_enabled";
 export const ELAVERIX_SOLD_BY = "XV-AIsle";
 export const ELAVERIX_SELLER_LINE = "Sold by XV-AIsle";
 export const ELAVERIX_SHIPS_TO = "US addresses only";
-export const ELAVERIX_RETURNS_FACT = ELAVERIX_RETURNS_COMPACT;
+export function elaverixReturnsFact(sku: string) {
+  return elaverixReturnsText(sku);
+}
 
 export const ELAVERIX_CHECKOUT_CLOSED_LINE =
   "We're not taking orders yet, but we're happy to help in the meantime. Email us at {SUPPORT_EMAIL}.";
@@ -68,12 +112,12 @@ export type ElaverixSku = {
 };
 
 const LEAD_SPEC =
-  "Lead time & rush: Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+  "Lead time & rush: Made to order in 5 to 7 business days; optional rush (+$25.99): made in 3 business days, plus shipping time.";
 
 const LEAD_SPEC_NO_RUSH = "Lead time: Made to order in 5 to 7 business days.";
 
 const PUMPKIN_CARE_SPEC =
-  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional rush (+$25.99): made in 3 business days, plus shipping time.";
 
 const PUMPKIN_CARE_SPEC_NO_RUSH =
   "Care & lead time: Keep dry and away from direct moisture. Made to order in 5 to 7 business days.";
@@ -99,7 +143,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Personalized 3D Shaker Cake Topper",
     shortTitle: "Happy Camper 3D Cake Topper",
-    priceCents: 3499,
+    priceCents: 3899,
     shippingCents: 0,
     blurb: 'Handmade 8" x 8" woodland camping shaker cake topper, personalized with your child\'s name and age.',
     description:
@@ -109,7 +153,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       "Personalization: Child's name and age (up to 30 characters).",
       "Materials: Layered cardstock, paper, loose sequins, sealed acetate window, and a food-safe clear stake.",
       LEAD_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative piece, not a toy; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-HC-CAKE")} Decorative piece, not a toy; keep away from babies and toddlers.`,
     ],
     personalization: "name_age",
     personalizationLabel: "Name and age",
@@ -127,7 +171,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Woodland Cupcake Toppers, Set of 14",
     shortTitle: "Happy Camper Cupcake Set (14)",
-    priceCents: 2799,
+    priceCents: 3199,
     shippingCents: 0,
     blurb: "Set of 14 handmade woodland camping cupcake toppers (7 designs, 2 of each), ready to place.",
     description:
@@ -137,7 +181,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       "Fit: Sized for standard cupcakes.",
       "Materials: Layered cardstock, premium paper, and food-safe sticks.",
       LEAD_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative piece, not a toy; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-HC-CUP")} Decorative piece, not a toy; keep away from babies and toddlers.`,
     ],
     personalization: "none",
     personalizationLabel: null,
@@ -155,7 +199,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Personalized Gable Favor Boxes, Set of 6",
     shortTitle: "Happy Camper Favor Boxes (6)",
-    priceCents: 3999,
+    priceCents: 4399,
     shippingCents: 0,
     blurb: "Set of 6 handmade woodland camping gable favor boxes, personalized with your child's name and age.",
     description:
@@ -165,7 +209,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       "Personalization: Child's name and age, identical on all 6 boxes (up to 30 characters).",
       "Materials & use: Premium cardstock; sized for candy, cookies, or small toys.",
       LEAD_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative favor box, not edible and not a toy; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-HC-GABLE")} Decorative favor box, not edible and not a toy; keep away from babies and toddlers.`,
     ],
     personalization: "name_age",
     personalizationLabel: "Name and age",
@@ -183,7 +227,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Happy Camper Personalized Party Bundle",
     shortTitle: "Happy Camper Party Bundle",
-    priceCents: 7599,
+    priceCents: 7999,
     shippingCents: 0,
     blurb: "Complete woodland birthday set: 1 personalized shaker cake topper, 14 cupcake toppers, 6 favor boxes.",
     description:
@@ -193,7 +237,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       "Personalization: Same child's name and age on the cake topper and all 6 gable boxes (up to 30 characters).",
       "Materials: Layered cardstock, sequins, sealed acetate, and food-safe sticks for the cake and cupcake toppers.",
       LEAD_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative pieces, not toys; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-HC-BUNDLE")} Decorative pieces, not toys; keep away from babies and toddlers.`,
     ],
     personalization: "name_age",
     personalizationLabel: "Name and age",
@@ -211,7 +255,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "Our Little Pumpkin Personalized Age Cake Topper, Blush & Gold",
     shortTitle: "Little Pumpkin Cake Topper",
-    priceCents: 2699,
+    priceCents: 3099,
     shippingCents: 0,
     blurb: 'Handmade 6.5" x 6.5" blush and gold layered cardstock pumpkin cake topper, personalized with age.',
     description:
@@ -221,7 +265,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       'Personalization: Age only, in gold glitter; "OUR LITTLE / Pumpkin" wording as shown.',
       "Materials: Cardstock, textured cardstock, glitter cardstock, printed paper, and a food-safe clear stake with back stick holder.",
       PUMPKIN_CARE_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative piece, not a toy; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-LP-CAKE")} Decorative piece, not a toy; keep away from babies and toddlers.`,
     ],
     personalization: "age",
     personalizationLabel: "Age",
@@ -239,7 +283,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Lucky Duck Personalized Shaker Cake Topper, Pink & Purple",
     shortTitle: "Lucky Duck Cake Topper, Pink",
-    priceCents: 3499,
+    priceCents: 3899,
     shippingCents: 0,
     blurb: 'Handmade 7" x 7.5" pink and purple duckling shaker cake topper, personalized with name and age.',
     description:
@@ -249,7 +293,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       "Personalization: Child's name and age (up to 30 characters).",
       "Materials: Layered cardstock, sequins, rhinestones, sealed acetate window, and a food-safe clear stake.",
       LEAD_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative piece, not a toy; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-LD-GIRL")} Decorative piece, not a toy; keep away from babies and toddlers.`,
     ],
     personalization: "name_age",
     personalizationLabel: "Name and age",
@@ -267,7 +311,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
     visible: true,
     name: "One Lucky Duck Personalized Shaker Cake Topper, Blue & Yellow",
     shortTitle: "Lucky Duck Cake Topper, Blue",
-    priceCents: 3499,
+    priceCents: 3899,
     shippingCents: 0,
     blurb: 'Handmade 7" x 7.5" blue and yellow duckling shaker cake topper, personalized with name and age.',
     description:
@@ -277,7 +321,7 @@ export const ELAVERIX_SKUS: readonly ElaverixSku[] = [
       "Personalization: Child's name and age (up to 30 characters).",
       "Materials: Layered cardstock, sequins, sealed acetate window, and a food-safe clear stake.",
       LEAD_SPEC,
-      "Returns & safety: Returns accepted for damaged or wrong items reported within 24 hours of delivery confirmation. Decorative piece, not a toy; keep away from babies and toddlers.",
+      `Returns & safety: ${elaverixReturnsText("EL-LD-BOY")} Decorative piece, not a toy; keep away from babies and toddlers.`,
     ],
     personalization: "name_age",
     personalizationLabel: "Name and age",

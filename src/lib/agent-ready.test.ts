@@ -22,7 +22,7 @@ import { isAmericanDogSku } from "./american-dog-ids";
 import { visibleAndersonSkus } from "./anderson-teak";
 import {
   ELAVERIX_DELIVERY_ESTIMATE,
-  ELAVERIX_RETURNS_FACT,
+  elaverixReturnsFact,
   elaverixSitemapPaths,
   visibleElaverixSkus,
 } from "./elaverix";
@@ -99,6 +99,8 @@ describe("agent-ready catalog mismatch", () => {
       assert.deepEqual(catalogRow.handling_days, item.handling_days);
       assert.deepEqual(catalogRow.transit_days, item.transit_days);
       assert.equal(catalogRow.returns.window_days, isElaverixSku(item.sku) ? 1 : 14);
+      assert.equal(item.price_checked_on, "2026-12-30", item.sku);
+      assert.equal(catalogRow.price_checked_on, "2026-12-30", item.sku);
       if (item.recall_check) {
         assert.equal(catalogRow.recall_check?.checked_on, item.recall_check.checked_on);
       } else {
@@ -118,6 +120,7 @@ describe("agent-ready catalog mismatch", () => {
       assert.equal(fact("Price").startsWith(`$${item.price.toFixed(2)}`), true);
       assert.equal(fact("Availability"), item.availability === "InStock" ? "In stock" : "Currently unavailable");
       if (isAmericanDogSku(item.sku)) {
+        assert.equal(item.ships_from.verified_on, "2026-12-22", item.sku);
         assert.equal(fact("Ships from"), "American Dog, Denver, CO");
         assert.equal(fact("Ships to"), "US addresses only");
         assert.equal(fact("Delivery estimate"), "5 to 7 business days processing, plus 3 to 5 business days US shipping");
@@ -126,8 +129,15 @@ describe("agent-ready catalog mismatch", () => {
         assert.equal(fact("Made by"), "Elaverix Party Studio");
         assert.equal(fact("Ships to"), "US addresses only");
         assert.equal(fact("Delivery estimate"), ELAVERIX_DELIVERY_ESTIMATE);
-        assert.equal(fact("Returns"), ELAVERIX_RETURNS_FACT);
+        assert.equal(fact("Returns"), elaverixReturnsFact(item.sku));
+        assert.equal(item.returns.method, "photo by email, nothing to send back");
+        assert.equal(item.returns.refund, "replacement, or a full refund if a replacement won't arrive in time");
+        assert.equal("returnMethod" in offers.hasMerchantReturnPolicy, false);
+        assert.equal(item.price_checked_on, "2026-12-30");
+        assert.equal(item.ships_from.verified_on, "2026-12-23");
       } else if (isAlpcourSku(item.sku)) {
+        assert.equal(item.ships_from.verified_on, "2026-12-29", item.sku);
+        assert.equal(item.recall_check?.checked_on, "2026-12-29", item.sku);
         assert.equal(fact("Ships from"), ALPCOUR_SHIPS_FROM);
         assert.equal(fact("Ships to"), ALPCOUR_SHIPS_TO);
         assert.equal(fact("Delivery estimate"), ALPCOUR_DELIVERY_ESTIMATE);
@@ -136,6 +146,8 @@ describe("agent-ready catalog mismatch", () => {
         assert.equal(fact("Delivery estimate"), catalogDeliveryEstimate(item));
         assert.equal(fact("Returns"), catalogReturnsLine());
         assert.equal(fact("Safety check"), catalogRecallLine(item));
+        assert.equal(item.ships_from.verified_on, "2026-12-04", item.sku);
+        assert.equal(item.recall_check?.checked_on, "2026-12-04", item.sku);
       }
       const html = renderToStaticMarkup(createElement(VerifiedFacts, { sku: item.sku }));
       assert.match(html, /Verified Facts/);

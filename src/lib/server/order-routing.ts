@@ -1,4 +1,5 @@
 import { addBusinessDays, addBusinessDaysSkipping, formatISODate, isISODate, shipDeadline, storeHolidays } from "../business-days";
+import { ELAVERIX_RUSH_BUSINESS_DAYS } from "../elaverix";
 import { orderChargeCents } from "../order-total";
 import { BLOCKED_TEST_ORDER_NUMBER, isBlockedTestOrder, PLACE_REMIND_MS } from "../order-flags";
 import { isUnpaidStatus, unpaidOrderStatusSql } from "../order-status";
@@ -65,7 +66,9 @@ export function flagShippingDelays(now = Date.now()) {
     const order = getOrder(row.id);
     if (!order || isBlockedTestOrder(order.number) || !order.paidAt) continue;
     const listing = getListing(order.productId);
-    const deadline = shipDeadline(order.paidAt, listing?.shipDaysMax ?? 0);
+    const deadline = order.rush
+      ? addBusinessDaysSkipping(order.paidAt, ELAVERIX_RUSH_BUSINESS_DAYS, storeHolidays())
+      : shipDeadline(order.paidAt, listing?.shipDaysMax ?? 0);
     if (now <= deadline) continue;
     getDb().prepare("UPDATE orders SET delay_flagged_at = ? WHERE id = ? AND delay_flagged_at IS NULL").run(now, order.id);
   }
@@ -101,7 +104,8 @@ export async function notifyUnshippedDelays(now = Date.now(), holidays = storeHo
       if (order.shippedAt || order.deliveredAt) continue;
       if (isUnpaidStatus(order.status) || order.status === "test" || order.status === "refunded") continue;
       if (order.status === "shipped" || order.status === "delivered" || order.status === "fulfilling") continue;
-      const deadline = addBusinessDaysSkipping(order.paidAt, 7, holidays);
+      const delayDays = order.rush ? ELAVERIX_RUSH_BUSINESS_DAYS : 7;
+      const deadline = addBusinessDaysSkipping(order.paidAt, delayDays, holidays);
       if (now <= deadline) continue;
       const claimed = changed(
         getDb()
@@ -125,6 +129,7 @@ export async function notifyUnshippedDelays(now = Date.now(), holidays = storeHo
         number: order.number,
         title: order.title ?? "Order",
         refundToken,
+        businessDays: delayDays,
       });
       noticed += 1;
     }
