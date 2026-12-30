@@ -388,7 +388,7 @@ async function main() {
   assert(settingsBody.supportEmail === "support@example.test", "the support email comes from SUPPORT_EMAIL");
   const approvedReturns = [
     "Returns",
-    "Last updated: November 30, 2026",
+    "Last updated: December 30, 2026",
     "Bought through a partner link? That store handles your return under its own policy, so start it with them.",
     "For an order placed on xvaisle.com:",
     "You can return an item within 14 days of delivery.",
@@ -398,6 +398,7 @@ async function main() {
     "For a damaged or defective item, email us a photo within 7 days of delivery.",
     "Some made-to-order or supplier items have their own return or damage rules, shown clearly on that product's page.",
     "Refunds are issued once the supplier receives the item.",
+    "Elaverix Party Studio items have their own rules, and only damaged or wrong items are covered. Email us a photo at support@example.test with your order number within 24 hours of delivery confirmation. Nothing needs to be mailed back. We'll replace the item, or send a corrected piece if we got the name or age on a topper wrong. If a replacement won't arrive in time, we'll refund you in full.",
     "If your order is late and you cancel before it ships, or if we cancel it, we'll send your full refund within 7 working days. It's a refund, not store credit.",
   ].join("\n");
   const servedReturns = settingsBody.returns ?? "";

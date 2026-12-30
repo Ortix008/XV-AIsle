@@ -25,10 +25,11 @@ export const ELAVERIX_RETURNS_BASE =
   "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back.";
 
 const ELAVERIX_RETURNS_NAME_AGE =
-  "A wrong name or age gets a corrected piece to swap on. A damaged topper is replaced.";
+  "If we get the name or age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced.";
 const ELAVERIX_RETURNS_AGE =
-  "A wrong age gets a corrected piece to swap on. A damaged topper is replaced.";
+  "If we get the age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced.";
 const ELAVERIX_RETURNS_REPLACE = "A damaged or wrong item is replaced.";
+const ELAVERIX_RETURNS_LATE = "If a replacement won't arrive in time, we'll refund you in full.";
 
 /** Per-SKU Elaverix returns text used on specs, facts, assay, and catalog. */
 export function elaverixReturnsText(sku: string) {
@@ -37,14 +38,14 @@ export function elaverixReturnsText(sku: string) {
     case "EL-LD-GIRL":
     case "EL-LD-BOY":
     case "EL-HC-BUNDLE":
-      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_NAME_AGE}`;
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_NAME_AGE} ${ELAVERIX_RETURNS_LATE}`;
     case "EL-LP-CAKE":
-      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_AGE}`;
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_AGE} ${ELAVERIX_RETURNS_LATE}`;
     case "EL-HC-CUP":
     case "EL-HC-GABLE":
-      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_REPLACE}`;
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_REPLACE} ${ELAVERIX_RETURNS_LATE}`;
     default:
-      return ELAVERIX_RETURNS_BASE;
+      return `${ELAVERIX_RETURNS_BASE} ${ELAVERIX_RETURNS_LATE}`;
   }
 }
 

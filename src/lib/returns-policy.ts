@@ -1,4 +1,4 @@
-import { POLICY_LAST_UPDATED } from "./policy-dates";
+import { RETURNS_POLICY_LAST_UPDATED } from "./policy-dates";
 import { supportAddress } from "./signup-copy";
 
 export const RETURNS_POLICY_HEADING = "Returns";
@@ -15,7 +15,7 @@ export const LATE_OR_CANCELLED_REFUND_LINE =
 
 /** Approved returns policy. {SUPPORT_EMAIL} is filled from SUPPORT_EMAIL at read time. */
 export const RETURNS_POLICY_LINES = [
-  POLICY_LAST_UPDATED,
+  RETURNS_POLICY_LAST_UPDATED,
   "Bought through a partner link? That store handles your return under its own policy, so start it with them.",
   "For an order placed on xvaisle.com:",
   "You can return an item within 14 days of delivery.",
@@ -25,6 +25,7 @@ export const RETURNS_POLICY_LINES = [
   DAMAGE_PHOTO_LINE,
   "Some made-to-order or supplier items have their own return or damage rules, shown clearly on that product's page.",
   REFUND_LINE,
+  "Elaverix Party Studio items have their own rules, and only damaged or wrong items are covered. Email us a photo at {SUPPORT_EMAIL} with your order number within 24 hours of delivery confirmation. Nothing needs to be mailed back. We'll replace the item, or send a corrected piece if we got the name or age on a topper wrong. If a replacement won't arrive in time, we'll refund you in full.",
   LATE_OR_CANCELLED_REFUND_LINE,
 ] as const;
 

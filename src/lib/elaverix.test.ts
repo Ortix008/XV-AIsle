@@ -375,7 +375,11 @@ describe("Elaverix catalog.json and checkout", () => {
         assert.equal(item.brand, "Elaverix Party Studio");
         assert.equal(item.returns.window_days, 1);
         assert.deepEqual(item.handling_days, [5, 7]);
-        assert.equal(item.price_checked_on, "2026-12-23");
+        assert.equal(item.price_checked_on, "2026-12-30");
+        assert.equal(item.returns.method, "photo by email, nothing to send back");
+        assert.equal(item.returns.refund, "replacement, or a full refund if a replacement won't arrive in time");
+        assert.equal(item.returns.condition, elaverixReturnsText(sku.sku));
+        assert.equal(item.ships_from.verified_on, "2026-12-23");
         const row = doc.items.find((entry) => entry.sku === sku.sku);
         assert.equal(row?.availability, "InStock");
         assert.equal(row?.price, sku.priceCents / 100);
@@ -487,18 +491,18 @@ describe("Elaverix catalog.json and checkout", () => {
   it("uses per-SKU returns text and 3-day rush ship lines", () => {
     assert.equal(
       elaverixReturnsText("EL-HC-CAKE"),
-      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A wrong name or age gets a corrected piece to swap on. A damaged topper is replaced.",
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. If we get the name or age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced. If a replacement won't arrive in time, we'll refund you in full.",
     );
     assert.equal(elaverixReturnsText("EL-LD-GIRL"), elaverixReturnsText("EL-HC-CAKE"));
     assert.equal(elaverixReturnsText("EL-LD-BOY"), elaverixReturnsText("EL-HC-CAKE"));
     assert.equal(elaverixReturnsText("EL-HC-BUNDLE"), elaverixReturnsText("EL-HC-CAKE"));
     assert.equal(
       elaverixReturnsText("EL-LP-CAKE"),
-      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A wrong age gets a corrected piece to swap on. A damaged topper is replaced.",
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. If we get the age wrong, we'll send a corrected piece to swap on. A damaged topper is replaced. If a replacement won't arrive in time, we'll refund you in full.",
     );
     assert.equal(
       elaverixReturnsText("EL-HC-CUP"),
-      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A damaged or wrong item is replaced.",
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A damaged or wrong item is replaced. If a replacement won't arrive in time, we'll refund you in full.",
     );
     assert.equal(elaverixReturnsText("EL-HC-GABLE"), elaverixReturnsText("EL-HC-CUP"));
     assert.equal(
