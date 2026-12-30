@@ -43,7 +43,7 @@ import {
   ELAVERIX_DELIVERY_ESTIMATE,
   ELAVERIX_FACTS_CHECKED_ON,
   ELAVERIX_HANDLING_DAYS,
-  ELAVERIX_RETURNS_FACT,
+  elaverixReturnsFact,
   ELAVERIX_SHIPS_TO,
   elaverixProductPath,
   isElaverixSku,
@@ -71,7 +71,7 @@ export type CatalogAvailability = "InStock" | "OutOfStock";
 
 export type AgentCatalogReturns = {
   window_days: number;
-  method: "mail";
+  method: "mail" | "photo";
   customer_pays_return_shipping?: boolean;
   condition: string;
   refund: string;
@@ -148,13 +148,15 @@ const ALPCOUR_RETURNS: AgentCatalogReturns = {
   policy_url: "https://xvaisle.com/shop/returns",
 };
 
-const ELAVERIX_RETURNS: AgentCatalogReturns = {
-  window_days: 1,
-  method: "mail",
-  condition: "damaged or wrong items reported within 24 hours of delivery confirmation",
-  refund: "full item price",
-  policy_url: "https://xvaisle.com/shop/returns",
-};
+function elaverixCatalogReturns(sku: string): AgentCatalogReturns {
+  return {
+    window_days: 1,
+    method: "photo",
+    condition: elaverixReturnsFact(sku),
+    refund: "full item price",
+    policy_url: "https://xvaisle.com/shop/returns",
+  };
+}
 
 export function catalogMaterial(sku: Pick<AndersonSku, "manufacturedWood" | "specs" | "sku">) {
   if (sku.manufacturedWood) return "manufactured wood";
@@ -307,7 +309,7 @@ function elaverixCatalogItem(sku: ElaverixSku, soldOutSkus: ReadonlySet<string>)
     ships_to: ELAVERIX_SHIPS_TO,
     handling_days: [ELAVERIX_HANDLING_DAYS[0], ELAVERIX_HANDLING_DAYS[1]],
     transit_days: [0, 0],
-    returns: ELAVERIX_RETURNS,
+    returns: elaverixCatalogReturns(sku.sku),
     price_checked_on: ELAVERIX_FACTS_CHECKED_ON,
     gtin: null,
     manufacturedWood: false,
@@ -466,7 +468,7 @@ export function verifiedFactsRows(item: AgentCatalogItem): VerifiedFactsRow[] {
       { label: "Made by", value: ELAVERIX_BRAND },
       { label: "Ships to", value: ELAVERIX_SHIPS_TO },
       { label: "Delivery estimate", value: ELAVERIX_DELIVERY_ESTIMATE },
-      { label: "Returns", value: ELAVERIX_RETURNS_FACT },
+      { label: "Returns", value: elaverixReturnsFact(item.sku) },
     ];
   }
   return [
@@ -541,7 +543,7 @@ export function catalogProductJsonLd(item: AgentCatalogItem, pricesOn = true) {
       applicableCountry: "US",
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: item.returns.window_days,
-      returnMethod: "https://schema.org/ReturnByMail",
+      ...(item.returns.method === "mail" ? { returnMethod: "https://schema.org/ReturnByMail" } : {}),
       ...(item.returns.customer_pays_return_shipping
         ? { returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" }
         : {}),

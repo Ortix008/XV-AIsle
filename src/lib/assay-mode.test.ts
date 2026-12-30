@@ -7,7 +7,6 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  ASSAY_CHECKED_AT,
   ASSAY_PRICE_STOCK_EXPIRES_ON,
   ASSAY_PRICE_STOCK_RECHECK,
   ASSAY_RECORDS,
@@ -29,8 +28,6 @@ process.env.CHECKOUT_OPEN = "1";
 const BANNED = ["fr", "ee"].join("");
 const EM_DASH = "\u2014";
 const EN_DASH = "\u2013";
-const HOLD_SKUS = ["KC-033", "TVL-059"] as const;
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const UNCONFIRMED_STOCK_SKUS = [
   "EL-HC-CUP",
   "EL-HC-GABLE",
@@ -39,6 +36,31 @@ const UNCONFIRMED_STOCK_SKUS = [
   "EL-LD-GIRL",
   "EL-LD-BOY",
 ] as const;
+const CHECKED_SECONDS: Record<string, string> = {
+  "AD-CP36": "03",
+  "AD-CP42": "03",
+  "AD-FCXL": "04",
+  "AD-RALG": "04",
+  "AD-RE42": "05",
+  "AD-RBLG": "05",
+  "APC-FSSABK": "06",
+  "APC-RSSBK": "06",
+  "EL-HC-CAKE": "07",
+  "EL-HC-CUP": "07",
+  "EL-HC-GABLE": "07",
+  "EL-HC-BUNDLE": "07",
+  "EL-LP-CAKE": "07",
+  "EL-LD-GIRL": "07",
+  "EL-LD-BOY": "07",
+  "KC-033": "10",
+  "LS-024": "15",
+  "CT-4320": "20",
+  "TVL-059": "26",
+  "TB-020MS": "31",
+  "DS-3026": "37",
+  "TBF-5080R": "42",
+  "PL-001": "48",
+};
 
 function wholeWord(text: string, word: string) {
   return new RegExp(`(?:^|[^A-Za-z0-9])${word}(?:$|[^A-Za-z0-9])`, "i").test(text);
@@ -50,8 +72,8 @@ describe("Phase 1 assay records", () => {
     assert.equal(assaySkus().length, 23);
     const verified = ASSAY_RECORDS.filter((row) => row.ledgerStatus === "VERIFIED");
     const review = ASSAY_RECORDS.filter((row) => row.ledgerStatus === "Needs review");
-    assert.equal(verified.length, 10);
-    assert.equal(review.length, 13);
+    assert.equal(verified.length, 17);
+    assert.equal(review.length, 6);
     assert.equal(ASSAY_RECORDS.find((row) => row.sku === "AD-RALG")?.dimensions.includes("Unknown"), true);
     assert.equal(ASSAY_RECORDS.find((row) => row.sku === "EL-HC-CUP")?.dimensions.includes("Unknown"), true);
     for (const row of ASSAY_RECORDS) {
@@ -111,8 +133,9 @@ describe("signed assay endpoints", () => {
     }
   });
 
-  it("keeps Elaverix signed assay lines free of rush wording", async () => {
+  it("gates Elaverix signed assay rush wording on the live setting", async () => {
     const { GET: assayGet } = await import("../app/assay/[sku]/route");
+    const { ELAVERIX_RUSH_ASSAY_APPEND, ELAVERIX_RUSH_SETTING } = await import("./elaverix");
     const timing =
       "Made to order in 5 to 7 business days; carrier transit days: Unknown. Shipping is included in the price.";
     const skipCake =
@@ -120,31 +143,54 @@ describe("signed assay endpoints", () => {
     const skipPumpkin =
       "You want a child's name added (this topper personalizes age only), need change-of-mind returns, or need last-minute delivery.";
     const elSkus = ["EL-HC-CAKE", "EL-HC-CUP", "EL-HC-GABLE", "EL-HC-BUNDLE", "EL-LD-GIRL", "EL-LD-BOY", "EL-LP-CAKE"];
-    for (const sku of elSkus) {
-      const record = assayRecordBySku(sku);
-      assert.ok(record, sku);
-      assert.equal(record.ledger.timing, timing, sku);
-      assert.equal(/\brush\b/i.test(JSON.stringify(record)), false, sku);
-      const doc = signedAssayDocument(sku);
-      assert.ok(doc, sku);
-      assert.equal(doc.ledger.timing, timing, sku);
-      const response = await assayGet(new Request(`http://127.0.0.1/assay/${sku}.json`), {
-        params: Promise.resolve({ sku: `${sku}.json` }),
-      });
-      assert.equal(response.status, 200, sku);
-      const body = (await response.json()) as {
-        signature: string;
-        ledger: { timing: string; skipIf: string };
-      };
-      const unsigned = { ...body } as Record<string, unknown>;
-      delete unsigned.signature;
-      delete unsigned.algorithm;
-      delete unsigned.key_id;
-      delete unsigned.key_mode;
-      const key = assayKeyDocument();
-      assert.equal(verifyAssaySignature(unsigned, body.signature, key.public_key), true, sku);
-      assert.equal(body.ledger.timing, timing, sku);
-      assert.equal(/\brush\b/i.test(JSON.stringify(body)), false, sku);
+    const db = getDb();
+    const setRush = (value: string) => {
+      db.prepare("UPDATE settings SET value = ? WHERE key = ?").run(value, ELAVERIX_RUSH_SETTING);
+    };
+    try {
+      setRush("0");
+      for (const sku of elSkus) {
+        const record = assayRecordBySku(sku);
+        assert.ok(record, sku);
+        assert.equal(record.ledger.timing, timing, sku);
+        assert.equal(/\brush\b/i.test(JSON.stringify(record)), false, sku);
+        const doc = signedAssayDocument(sku);
+        assert.ok(doc, sku);
+        assert.equal(doc.ledger.timing, timing, sku);
+        const response = await assayGet(new Request(`http://127.0.0.1/assay/${sku}.json`), {
+          params: Promise.resolve({ sku: `${sku}.json` }),
+        });
+        assert.equal(response.status, 200, sku);
+        const body = (await response.json()) as {
+          signature: string;
+          lead_time: string;
+          ledger: { timing: string; skipIf: string };
+        };
+        const unsigned = { ...body } as Record<string, unknown>;
+        delete unsigned.signature;
+        delete unsigned.algorithm;
+        delete unsigned.key_id;
+        delete unsigned.key_mode;
+        const key = assayKeyDocument();
+        assert.equal(verifyAssaySignature(unsigned, body.signature, key.public_key), true, sku);
+        assert.equal(body.ledger.timing, timing, sku);
+        assert.equal(/\brush\b/i.test(JSON.stringify(body)), false, sku);
+      }
+      setRush("1");
+      for (const sku of elSkus) {
+        const doc = signedAssayDocument(sku);
+        assert.ok(doc, sku);
+        assert.equal(doc.ledger.timing, `${timing}${ELAVERIX_RUSH_ASSAY_APPEND}`, sku);
+        assert.equal(doc.lead_time.endsWith(ELAVERIX_RUSH_ASSAY_APPEND), true, sku);
+        const response = await assayGet(new Request(`http://127.0.0.1/assay/${sku}.json`), {
+          params: Promise.resolve({ sku: `${sku}.json` }),
+        });
+        const body = (await response.json()) as { lead_time: string; ledger: { timing: string } };
+        assert.equal(body.ledger.timing, doc.ledger.timing, sku);
+        assert.equal(body.lead_time, doc.lead_time, sku);
+      }
+    } finally {
+      setRush("1");
     }
     assert.equal(assayRecordBySku("EL-HC-CAKE")?.ledger.skipIf, skipCake);
     assert.equal(assayRecordBySku("EL-LD-GIRL")?.ledger.skipIf, skipCake);
@@ -174,30 +220,23 @@ describe("signed assay endpoints", () => {
     }
   });
 
-  it("renews price_stock stamps for 19 SKUs and holds KC-033 and TVL-059", () => {
+  it("renews price_stock stamps for all 23 SKUs", () => {
     const renewed = Object.keys(ASSAY_PRICE_STOCK_RECHECK);
-    assert.equal(renewed.length, 19);
+    assert.equal(renewed.length, 23);
     assert.equal(ASSAY_RECORDS.length, 23);
-    for (const sku of HOLD_SKUS) {
-      const record = assayRecordBySku(sku);
-      assert.ok(record, sku);
-      assert.equal(record.checkedAt, ASSAY_CHECKED_AT, sku);
-      assert.equal(record.expiresAt.price_stock, ASSAY_PRICE_STOCK_EXPIRES_ON, sku);
-      assert.equal(record.ledgerStatus, "VERIFIED", sku);
-    }
-    for (const sku of renewed) {
+    assert.equal(ASSAY_PRICE_STOCK_EXPIRES_ON, "2027-01-07");
+    for (const sku of assaySkus()) {
       const expected = ASSAY_PRICE_STOCK_RECHECK[sku];
       const record = assayRecordBySku(sku);
+      const seconds = CHECKED_SECONDS[sku];
       assert.ok(expected, sku);
       assert.ok(record, sku);
+      assert.ok(seconds, sku);
+      assert.equal(record.checkedAt, `2026-12-30T09:18:${seconds}-05:00`, sku);
       assert.equal(record.checkedAt, expected.checkedAt, sku);
+      assert.equal(record.expiresAt.price_stock, "2027-01-07", sku);
       assert.equal(record.expiresAt.price_stock, expected.priceStockExpiresAt, sku);
-      assert.equal(
-        Date.parse(record.expiresAt.price_stock) - Date.parse(record.checkedAt),
-        SEVEN_DAYS_MS,
-        sku,
-      );
-      if (sku.startsWith("AD-") || sku.startsWith("EL-")) {
+      if (sku.startsWith("AD-")) {
         assert.equal(record.ledgerStatus, "Needs review", sku);
       } else {
         assert.equal(record.ledgerStatus, "VERIFIED", sku);
@@ -206,34 +245,33 @@ describe("signed assay endpoints", () => {
     for (const sku of UNCONFIRMED_STOCK_SKUS) {
       const record = assayRecordBySku(sku);
       assert.ok(record, sku);
-      assert.equal(record.ledgerStatus, "Needs review", sku);
+      assert.equal(record.ledgerStatus, "VERIFIED", sku);
       assert.equal(JSON.stringify(record).includes("Unknown"), true, sku);
     }
+    assert.equal(assayRecordBySku("KC-033")?.expiresAt.lead_time, "2027-01-09");
+    assert.equal(assayRecordBySku("KC-033")?.expiresAt.maker_materials_returns_safety, "2027-01-25");
+    assert.equal(assayRecordBySku("APC-FSSABK")?.expiresAt.lead_time, "2027-01-12");
+    assert.equal(assayRecordBySku("APC-FSSABK")?.expiresAt.maker_materials_returns_safety, "2027-01-28");
+    assert.equal(assayRecordBySku("EL-HC-CAKE")?.returnAddressConfirmed, true);
+    assert.deepEqual(assayRecordBySku("EL-HC-CAKE")?.needsReviewReasons, []);
+    assert.equal(assayRecordBySku("EL-HC-CAKE")?.shipFrom, "Elaverix Party Studio (US studio)");
   });
 
-  it("derives Anderson overlay stamps from the price_stock re-check", () => {
-    const renewedAnderson = ["LS-024", "CT-4320", "TB-020MS", "DS-3026", "TBF-5080R", "PL-001"];
-    for (const sku of HOLD_SKUS) {
-      assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Checked Dec 26 · Valid until Jan 2", sku);
-    }
-    for (const sku of renewedAnderson) {
-      assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Checked Dec 28 · Valid until Jan 4", sku);
-    }
+  it("derives VERIFIED overlay stamps from the price_stock re-check", () => {
     for (const sku of assaySkus()) {
-      if (sku.startsWith("AD-") || sku.startsWith("EL-")) {
+      if (sku.startsWith("AD-")) {
         assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Needs review · US return address pending", sku);
+      } else {
+        assert.equal(assayRecordBySku(sku)?.overlay.stamp, "Checked Dec 30 · Valid until Jan 7", sku);
       }
     }
   });
 
-  it("keeps the 19 renewed SKUs live on 2027-01-03 while holds re-verify", async () => {
+  it("keeps all 23 renewed SKUs live on 2027-01-07", async () => {
     const live = await import("./assay-live");
-    const onJan3 = new Date("2027-01-03T12:00:00Z");
-    for (const sku of HOLD_SKUS) {
-      assert.equal(live.assayLiveStatus(sku, onJan3), "re_verifying", sku);
-    }
-    for (const sku of Object.keys(ASSAY_PRICE_STOCK_RECHECK)) {
-      const status = live.assayLiveStatus(sku, onJan3);
+    const onJan7 = new Date("2027-01-07T12:00:00Z");
+    for (const sku of assaySkus()) {
+      const status = live.assayLiveStatus(sku, onJan7);
       assert.notEqual(status, "re_verifying", sku);
       const record = assayRecordBySku(sku);
       assert.equal(status, record?.ledgerStatus, sku);
@@ -281,10 +319,10 @@ describe("assay pause gate", () => {
 
   it("keeps checkout open during the 72-hour re-verifying window", async () => {
     const live = await import("./assay-live");
-    const grace = new Date("2027-01-03T00:00:00Z");
-    const stillGrace = new Date("2027-01-05T23:59:59.999Z");
-    assert.equal(live.assayLiveStatus("KC-033", new Date("2027-01-02T23:59:59.999Z")), "VERIFIED");
-    assert.equal(live.assayLiveStatus("AD-CP36", new Date("2027-01-02T23:59:59.999Z")), "Needs review");
+    const grace = new Date("2027-01-08T00:00:00Z");
+    const stillGrace = new Date("2027-01-10T23:59:59.999Z");
+    assert.equal(live.assayLiveStatus("KC-033", new Date("2027-01-07T23:59:59.999Z")), "VERIFIED");
+    assert.equal(live.assayLiveStatus("AD-CP36", new Date("2027-01-07T23:59:59.999Z")), "Needs review");
     assert.equal(live.assayLiveStatus("KC-033", grace), "re_verifying");
     assert.equal(live.assayLiveStatus("AD-CP36", stillGrace), "re_verifying");
     assert.equal(live.assayCheckoutPaused("KC-033", grace), false);
@@ -292,10 +330,10 @@ describe("assay pause gate", () => {
     const doc = live.signedAssayDocument("KC-033", grace);
     const view = live.assayCardView("KC-033", grace);
     assert.equal(doc?.status, "re_verifying");
-    assert.equal(doc?.overlay.stamp, "Re-verifying (last checked Dec 26)");
+    assert.equal(doc?.overlay.stamp, "Re-verifying (last checked Dec 30)");
     assert.equal(view?.status, "re_verifying");
     assert.equal(view?.paused, false);
-    assert.equal(view?.stamp, "Re-verifying (last checked Dec 26)");
+    assert.equal(view?.stamp, "Re-verifying (last checked Dec 30)");
     live.setAssayClockForTests(grace);
     try {
       assert.equal(shopperSkuCheckoutRefused({ productId: "KC-033" }), false);
@@ -325,7 +363,7 @@ describe("assay pause gate", () => {
 
   it("pauses checkout after the 72-hour cutoff", async () => {
     const live = await import("./assay-live");
-    const cutoff = new Date("2027-01-06T00:00:00Z");
+    const cutoff = new Date("2027-01-11T00:00:00Z");
     assert.equal(live.assayCheckoutPaused("KC-033", cutoff), true);
     assert.equal(live.assayLiveStatus("KC-033", cutoff), "paused");
     const doc = live.signedAssayDocument("KC-033", cutoff);

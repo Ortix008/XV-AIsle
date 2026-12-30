@@ -219,14 +219,12 @@ test("maker email includes a rush line for each item", () => {
     },
   });
   assert.match(mail.text, /- Rush: yes/);
-  assert.match(
-    mail.text,
-    /This shopper chose the rush option\. Requested rush ship-by: December 30, 2026\. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by\?/,
-  );
-  assert.match(
-    mail.html,
-    /This shopper chose the rush option\. Requested rush ship-by: December 30, 2026\. Before we promise any rush date, could you confirm whether you can take this as a rush order, and the date you could ship it by\?/,
-  );
+  const rushBy = formatISODate(makerShipByStamp(Date.UTC(2026, 11, 29, 17), 7, undefined, true));
+  assert.match(mail.text, new RegExp(`Please ship by: ${rushBy} \\(3 business days\\)`));
+  assert.match(mail.html, new RegExp(`Please ship by: ${rushBy} \\(3 business days\\)`));
+  assert.equal(mail.text.includes("Requested rush ship-by"), false);
+  assert.equal(mail.html.includes("Requested rush ship-by"), false);
+  assert.match(mail.text, new RegExp(`make it by ${rushBy}`));
   assert.equal(mail.text.includes("$25"), false);
   assert.equal(mail.html.includes("$25"), false);
   assert.equal(mail.text.includes("Xavier"), false);

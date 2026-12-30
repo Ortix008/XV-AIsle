@@ -21,7 +21,9 @@ import {
   ELAVERIX_LEAD_RUSH_LINE,
   ELAVERIX_PERSONALIZATION_ERROR,
   ELAVERIX_PERSONALIZATION_REMINDER,
-  ELAVERIX_RETURNS_LINE,
+  elaverixReturnsShopperLine,
+  elaverixReturnsText,
+  elaverixRushShipLine,
   ELAVERIX_RUSH_CENTS,
   ELAVERIX_RUSH_LABEL,
   ELAVERIX_RUSH_SETTING,
@@ -49,10 +51,10 @@ const BANNED = ["fr", "ee"].join("");
 const EM_DASH = "\u2014";
 const EN_DASH = "\u2013";
 const LEAD_SPEC =
-  "Lead time & rush: Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+  "Lead time & rush: Made to order in 5 to 7 business days; optional rush (+$25.99): made in 3 business days, plus shipping time.";
 const LEAD_SPEC_NO_RUSH = "Lead time: Made to order in 5 to 7 business days.";
 const PUMPKIN_CARE_SPEC =
-  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional $25.99 rush available during low season.";
+  "Care, lead time & rush: Keep dry and away from direct moisture. Made to order in 5 to 7 business days; optional rush (+$25.99): made in 3 business days, plus shipping time.";
 const PUMPKIN_CARE_SPEC_NO_RUSH =
   "Care & lead time: Keep dry and away from direct moisture. Made to order in 5 to 7 business days.";
 const ASSAY_TIMING =
@@ -123,7 +125,7 @@ describe("Elaverix catalog", () => {
         ELAVERIX_SHIPPING_LINE,
         ELAVERIX_DELIVERY_ESTIMATE,
         ELAVERIX_LEAD_RUSH_LINE,
-        ELAVERIX_RETURNS_LINE,
+        elaverixReturnsShopperLine(sku),
         ELAVERIX_RUSH_LABEL,
         ELAVERIX_PERSONALIZATION_REMINDER,
         ELAVERIX_PERSONALIZATION_ERROR,
@@ -133,6 +135,8 @@ describe("Elaverix catalog", () => {
       assert.equal(blob.includes("$25.99"), true, sku);
       assert.equal(blob.includes("5 to 7 business days"), true, sku);
       assert.equal(blob.includes("24 hours"), true, sku);
+      assert.equal(blob.includes("low season"), false, sku);
+      assert.equal(elaverixReturnsText(sku).startsWith("Damaged or wrong items only."), true, sku);
     }
     assert.equal(elaverixNeedsPersonalization("EL-HC-CUP"), false);
     assert.equal(elaverixNeedsPersonalization("KC-033"), false);
@@ -318,6 +322,7 @@ describe("Elaverix shop surfaces", () => {
         assert.equal(htmlHas(html, ELAVERIX_RUSH_LABEL), false, sku.sku);
         assert.equal(htmlHas(html, ELAVERIX_DELIVERY_ESTIMATE), true, sku.sku);
         assert.equal(htmlHas(html, ASSAY_TIMING), true, sku.sku);
+        assert.equal(htmlHas(html, elaverixReturnsText(sku.sku)), true, sku.sku);
         if (sku.sku === "EL-LP-CAKE") {
           assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC_NO_RUSH), true, sku.sku);
           assert.equal(htmlHas(html, ASSAY_SKIP_PUMPKIN), true, sku.sku);
@@ -337,7 +342,8 @@ describe("Elaverix shop surfaces", () => {
         assert.equal(htmlHas(html, ELAVERIX_RUSH_LABEL), true, sku.sku);
         if (sku.sku === "EL-LP-CAKE") assert.equal(htmlHas(html, PUMPKIN_CARE_SPEC), true, sku.sku);
         else assert.equal(htmlHas(html, LEAD_SPEC), true, sku.sku);
-        assert.equal(htmlHas(html, ASSAY_TIMING), true, sku.sku);
+        assert.equal(html.includes("Optional rush (+$25.99): made in 3 business days, plus shipping time."), true, sku.sku);
+        assert.equal(htmlHas(html, `${ASSAY_TIMING} Optional rush (+$25.99): made in 3 business days, plus shipping time.`), true, sku.sku);
       }
     } finally {
       setRush("1");
@@ -474,6 +480,97 @@ describe("Elaverix catalog.json and checkout", () => {
     } finally {
       restore("CHECKOUT_OPEN", previousCheckout);
       restore("SHOW_PRICES", previousPrices);
+      restore("STRIPE_SECRET_KEY", previousStripe);
+    }
+  });
+
+  it("uses per-SKU returns text and 3-day rush ship lines", () => {
+    assert.equal(
+      elaverixReturnsText("EL-HC-CAKE"),
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A wrong name or age gets a corrected piece to swap on. A damaged topper is replaced.",
+    );
+    assert.equal(elaverixReturnsText("EL-LD-GIRL"), elaverixReturnsText("EL-HC-CAKE"));
+    assert.equal(elaverixReturnsText("EL-LD-BOY"), elaverixReturnsText("EL-HC-CAKE"));
+    assert.equal(elaverixReturnsText("EL-HC-BUNDLE"), elaverixReturnsText("EL-HC-CAKE"));
+    assert.equal(
+      elaverixReturnsText("EL-LP-CAKE"),
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A wrong age gets a corrected piece to swap on. A damaged topper is replaced.",
+    );
+    assert.equal(
+      elaverixReturnsText("EL-HC-CUP"),
+      "Damaged or wrong items only. Send a photo within 24 hours of delivery confirmation and nothing needs to be mailed back. A damaged or wrong item is replaced.",
+    );
+    assert.equal(elaverixReturnsText("EL-HC-GABLE"), elaverixReturnsText("EL-HC-CUP"));
+    assert.equal(
+      elaverixReturnsShopperLine("EL-HC-CAKE"),
+      `${elaverixReturnsText("EL-HC-CAKE")} Email {SUPPORT_EMAIL} with your order number.`,
+    );
+    const paidAt = Date.UTC(2026, 11, 29, 17);
+    assert.equal(
+      elaverixRushShipLine(paidAt),
+      "Rush order ships by January 1, 2027. Delivery takes additional shipping time. Tracking emailed when it ships.",
+    );
+  });
+
+  it("uses 3 business days for rush delay flags and delay mail", async () => {
+    const previousCheckout = process.env.CHECKOUT_OPEN;
+    const previousStripe = process.env.STRIPE_SECRET_KEY;
+    process.env.CHECKOUT_OPEN = "1";
+    process.env.STRIPE_SECRET_KEY = "sk_test_elaverix_delay";
+    try {
+      const { getDb } = await import("./server/db");
+      const { createPendingOrder, getOrder } = await import("./server/store");
+      const { flagShippingDelays, notifyUnshippedDelays } = await import("./server/order-routing");
+      const { startMailCapture, stopMailCapture } = await import("./server/mail");
+      getDb();
+      const ship = {
+        name: "Test Buyer",
+        email: "buyer@example.com",
+        line1: "100 Example Street",
+        city: "Denver",
+        region: "CO",
+        postal: "80202",
+        country: "US",
+      };
+      const rushPending = createPendingOrder({
+        productId: "EL-HC-CAKE",
+        qty: 1,
+        personalization: "Leo, 1",
+        rush: true,
+        rushCents: 2599,
+        ship,
+      });
+      const plainPending = createPendingOrder({
+        productId: "EL-HC-CUP",
+        qty: 1,
+        rush: false,
+        ship,
+      });
+      assert.equal("error" in rushPending, false);
+      assert.equal("error" in plainPending, false);
+      if ("error" in rushPending || "error" in plainPending) return;
+      const monday = Date.UTC(2026, 9, 5, 15, 0, 0);
+      getDb()
+        .prepare("UPDATE orders SET status = 'needs_placing', paid_at = ?, rush = 1 WHERE id = ?")
+        .run(monday, rushPending.order.id);
+      getDb()
+        .prepare("UPDATE orders SET status = 'needs_placing', paid_at = ?, rush = 0 WHERE id = ?")
+        .run(monday, plainPending.order.id);
+      flagShippingDelays(Date.UTC(2026, 9, 8, 12));
+      assert.equal(getOrder(rushPending.order.id)?.delayFlaggedAt == null, true);
+      flagShippingDelays(Date.UTC(2026, 9, 9, 4));
+      assert.equal(getOrder(rushPending.order.id)?.delayFlaggedAt != null, true);
+      assert.equal(getOrder(plainPending.order.id)?.delayFlaggedAt == null, true);
+      const captured = startMailCapture();
+      const early = await notifyUnshippedDelays(Date.UTC(2026, 9, 8, 12), new Set());
+      assert.equal(early.noticed, 0);
+      const due = await notifyUnshippedDelays(Date.UTC(2026, 9, 9, 4), new Set());
+      assert.equal(due.noticed, 1);
+      const mail = captured.find((message) => message.subject.startsWith("An update on your order"));
+      assert.equal(mail?.text.includes("it's been 3 business days"), true);
+      stopMailCapture();
+    } finally {
+      restore("CHECKOUT_OPEN", previousCheckout);
       restore("STRIPE_SECRET_KEY", previousStripe);
     }
   });

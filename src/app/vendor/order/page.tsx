@@ -75,7 +75,7 @@ export default async function VendorOrderPage({
             <p>
               {team
                 ? "This shopper chose rush. Corrections go through the store desk."
-                : "This shopper chose rush. Reply to the email about rush timing."}
+                : "This shopper chose rush."}
             </p>
           ) : null}
           {view.confirmed ? <p>This order is confirmed.</p> : null}

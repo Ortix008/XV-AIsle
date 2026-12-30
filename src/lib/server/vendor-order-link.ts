@@ -202,9 +202,10 @@ export function viewVendorOrderLink(token: string, now = Date.now()): VendorOrde
   const paidAt = order.paidAt;
   let shipBy = "Unknown";
   if (paidAt != null) {
-    let stamp = makerShipByStamp(paidAt, lines[0]?.shipDaysMax ?? null);
+    const rush = order.rush;
+    let stamp = makerShipByStamp(paidAt, lines[0]?.shipDaysMax ?? null, undefined, rush);
     for (const line of lines.slice(1)) {
-      const next = makerShipByStamp(paidAt, line.shipDaysMax);
+      const next = makerShipByStamp(paidAt, line.shipDaysMax, undefined, rush);
       if (stamp === "Unknown") stamp = next;
       else if (next !== "Unknown" && next < stamp) stamp = next;
     }

@@ -4,7 +4,7 @@ import { RETURNS_EMAILED } from "@/lib/return-address";
 import { formatOrderReturn } from "./supplier-returns";
 import { floridaTaxLabel } from "@/lib/florida-tax";
 import { getListing, type StoreOrder } from "./store";
-import { ELAVERIX_RETURNS_LINE, isElaverixSku } from "@/lib/elaverix";
+import { elaverixReturnsShopperLine, elaverixRushShipLine, isElaverixSku } from "@/lib/elaverix";
 import { ALPCOUR_RETURNS_LINE, ALPCOUR_TIMING_LINE, isAlpcourSku } from "@/lib/alpcour";
 import { supportAddress } from "@/lib/signup-copy";
 
@@ -38,12 +38,14 @@ export function orderSummary(order: StoreOrder): OrderSummary {
     taxLabel: order.shipCounty && order.taxCents ? floridaTaxLabel(order.shipCounty) : null,
     shipsFrom: listing && usSupplierConfirmed(listing) ? SHOPPER_PLACE : null,
     eta: awaitingShipment(order)
-      ? isAlpcourSku(order.productId)
-        ? ALPCOUR_TIMING_LINE
-        : shopperOrderEta(listing)
+      ? isElaverixSku(order.productId) && order.rush
+        ? elaverixRushShipLine(order.paidAt)
+        : isAlpcourSku(order.productId)
+          ? ALPCOUR_TIMING_LINE
+          : shopperOrderEta(listing)
       : null,
     returnAddress: isElaverixSku(order.productId)
-      ? ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())
+      ? elaverixReturnsShopperLine(order.productId).replaceAll("{SUPPORT_EMAIL}", supportAddress())
       : isAlpcourSku(order.productId)
         ? ALPCOUR_RETURNS_LINE
         : formatOrderReturn(order) || RETURNS_EMAILED,

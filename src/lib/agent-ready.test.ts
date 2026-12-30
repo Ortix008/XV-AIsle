@@ -22,7 +22,7 @@ import { isAmericanDogSku } from "./american-dog-ids";
 import { visibleAndersonSkus } from "./anderson-teak";
 import {
   ELAVERIX_DELIVERY_ESTIMATE,
-  ELAVERIX_RETURNS_FACT,
+  elaverixReturnsFact,
   elaverixSitemapPaths,
   visibleElaverixSkus,
 } from "./elaverix";
@@ -126,7 +126,9 @@ describe("agent-ready catalog mismatch", () => {
         assert.equal(fact("Made by"), "Elaverix Party Studio");
         assert.equal(fact("Ships to"), "US addresses only");
         assert.equal(fact("Delivery estimate"), ELAVERIX_DELIVERY_ESTIMATE);
-        assert.equal(fact("Returns"), ELAVERIX_RETURNS_FACT);
+        assert.equal(fact("Returns"), elaverixReturnsFact(item.sku));
+        assert.equal(item.returns.method, "photo");
+        assert.equal("returnMethod" in offers.hasMerchantReturnPolicy, false);
       } else if (isAlpcourSku(item.sku)) {
         assert.equal(fact("Ships from"), ALPCOUR_SHIPS_FROM);
         assert.equal(fact("Ships to"), ALPCOUR_SHIPS_TO);

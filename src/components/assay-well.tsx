@@ -1,5 +1,5 @@
-import { assayCardView } from "@/lib/assay-live";
-import { ASSAY_LEDGER_FOOTER, assayRecordBySku } from "@/lib/assay-records";
+import { assayCardView, assayLiveRecord } from "@/lib/assay-live";
+import { ASSAY_LEDGER_FOOTER } from "@/lib/assay-records";
 import { AssayWellView } from "@/components/assay-well-view";
 import type { ReactNode } from "react";
 
@@ -10,7 +10,7 @@ export function AssayWell({ sku, children }: { sku: string; children: ReactNode 
 }
 
 export function MakersLedger({ sku }: { sku: string }) {
-  const record = assayRecordBySku(sku);
+  const record = assayLiveRecord(sku);
   if (!record) return null;
   const rows = [
     ["Maker", record.ledger.maker],

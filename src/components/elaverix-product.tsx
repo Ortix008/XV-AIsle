@@ -16,7 +16,7 @@ import {
   ELAVERIX_MAKER_LINE,
   ELAVERIX_PERSONALIZATION_PLACEHOLDER,
   ELAVERIX_PERSONALIZATION_REMINDER,
-  ELAVERIX_RETURNS_LINE,
+  elaverixReturnsShopperLine,
   ELAVERIX_RUSH_LABEL,
   ELAVERIX_SELLER_LINE,
   elaverixLeadLine,
@@ -94,7 +94,7 @@ export function ElaverixProduct({
             ))}
           </ul>
           <p className="ap-facts">{leadLine}</p>
-          <p className="ap-facts">{ELAVERIX_RETURNS_LINE.replaceAll("{SUPPORT_EMAIL}", supportAddress())}</p>
+          <p className="ap-facts">{elaverixReturnsShopperLine(sku.sku).replaceAll("{SUPPORT_EMAIL}", supportAddress())}</p>
         </div>
       </article>
     </div>
