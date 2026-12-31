@@ -1,5 +1,6 @@
 import { connect as netConnect, type Socket } from "node:net";
 import { connect as tlsConnect, type ConnectionOptions, type TLSSocket } from "node:tls";
+import { COMPANY_EMAIL } from "../company";
 
 type MailSocket = Socket | TLSSocket;
 
@@ -367,7 +368,7 @@ function releaseSocket(socket: MailSocket, rawSocket: Socket | null) {
 
 export async function sendMail(input: MailMessage) {
   const copies = (input.cc ?? []).map((value) => headerValue(value)).filter((value) => isMailbox(value));
-  const replyTo = input.replyTo ? headerValue(input.replyTo) : "";
+  const replyTo = input.replyTo ? headerValue(input.replyTo) : COMPANY_EMAIL;
   const message: MailMessage = {
     to: headerValue(input.to),
     ...(copies.length > 0 ? { cc: copies } : {}),
