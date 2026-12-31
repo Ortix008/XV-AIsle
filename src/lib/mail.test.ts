@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { TLSSocket } from "node:tls";
+import { COMPANY_EMAIL } from "./company";
 
 type FakeMode = "ok" | "stall-greeting" | "stall-data" | "drop-dialogue" | "drop-data" | "accept-and-close" | "late-error";
 
@@ -33,7 +34,7 @@ function makeCert() {
   return { key: readFileSync(key), cert: readFileSync(cert) };
 }
 
-function attachSmtp(socket: Socket, mode: FakeMode, tls: { key: Buffer; cert: Buffer }) {
+function attachSmtp(socket: Socket, mode: FakeMode, tls: { key: Buffer; cert: Buffer }, bodies: string[]) {
   let active: Socket | TLSSocket = socket;
   let buffer = "";
   let dataMode = false;
@@ -42,6 +43,7 @@ function attachSmtp(socket: Socket, mode: FakeMode, tls: { key: Buffer; cert: Bu
     buffer += chunk.toString("utf8");
     if (dataMode) {
       if (!buffer.includes("\r\n.\r\n")) return;
+      bodies.push(buffer);
       dataMode = false;
       buffer = "";
       if (mode === "stall-data") return;
@@ -104,13 +106,17 @@ function attachSmtp(socket: Socket, mode: FakeMode, tls: { key: Buffer; cert: Bu
   if (mode !== "stall-greeting") write("220 fake smtp");
 }
 
-async function withFakeSmtp(mode: FakeMode, run: (port: number, tls: { key: Buffer; cert: Buffer }) => Promise<void>) {
+async function withFakeSmtp(
+  mode: FakeMode,
+  run: (port: number, tls: { key: Buffer; cert: Buffer }, bodies: string[]) => Promise<void>,
+) {
   const tls = makeCert();
-  const server = createServer((socket) => attachSmtp(socket, mode, tls));
+  const bodies: string[] = [];
+  const server = createServer((socket) => attachSmtp(socket, mode, tls, bodies));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = (server.address() as AddressInfo).port;
   try {
-    await run(port, tls);
+    await run(port, tls, bodies);
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
@@ -147,11 +153,13 @@ test("SMTP send succeeds, times out, and reports uncertain delivery", async () =
   }
 
   try {
-    await withFakeSmtp("ok", async (port, tls) => {
+    await withFakeSmtp("ok", async (port, tls, bodies) => {
       process.env.SMTP_PORT = String(port);
       mail.setMailTlsCaForTest(tls.cert);
       const result = await sendOnce();
       assert.equal(result.sent, true);
+      assert.equal((bodies[0] ?? "").includes("From: orders@example.test"), true);
+      assert.equal((bodies[0] ?? "").includes(`Reply-To: ${COMPANY_EMAIL}`), true);
     });
 
     await withFakeSmtp("stall-greeting", async (port, tls) => {
@@ -223,4 +231,25 @@ test("SMTP send succeeds, times out, and reports uncertain delivery", async () =
     if (previous.pass === undefined) delete process.env.SMTP_PASS;
     else process.env.SMTP_PASS = previous.pass;
   }
+});
+
+test("sendMail defaults Reply-To to the company inbox", async () => {
+  const mail = await import("./server/mail");
+  mail.setMailDelivery(async () => undefined);
+  const captured = mail.startMailCapture();
+  await mail.sendMail({
+    to: "buyer@example.test",
+    subject: "Default reply",
+    text: "Hello",
+  });
+  await mail.sendMail({
+    to: "supplier@example.test",
+    replyTo: COMPANY_EMAIL,
+    subject: "Vendor reply",
+    text: "Hello",
+  });
+  assert.equal(captured[0]?.replyTo, COMPANY_EMAIL);
+  assert.equal(captured[1]?.replyTo, COMPANY_EMAIL);
+  mail.stopMailCapture();
+  mail.setMailDelivery(null);
 });

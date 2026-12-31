@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { COMPANY_EMAIL } from "./company";
 import { orderChargeCents } from "./order-total";
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), "xvaisle-mail-retry-")), "store.sqlite");
@@ -62,6 +63,7 @@ test("failed receipts retry without backfill and keep an earlier receipt link", 
   await sweepShopperMailRetries();
   const receipt = captured.find((message) => message.subject.includes(order.number) && message.subject.startsWith("Thanks!"));
   assert.ok(receipt);
+  assert.equal(receipt?.replyTo, COMPANY_EMAIL);
   const retryToken = receipt?.text.match(/token=([a-f0-9]+)/)?.[1] ?? "";
   assert.equal(retryToken.length >= 32, true);
   assert.ok(orderByReceiptToken(firstToken));
