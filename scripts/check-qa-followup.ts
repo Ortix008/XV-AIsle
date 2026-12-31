@@ -458,7 +458,7 @@ async function main() {
     const allow = Array.isArray(rule?.allow) ? rule.allow : rule?.allow ? [rule.allow] : [];
     assert(allow.includes("/"), "robots allows /");
     assert(!disallow.includes("/shop/reseller"), "robots allows the public reseller page");
-    for (const path of ["/", "/aisles", "/llms.txt", "/agents", "/shop"]) {
+    for (const path of ["/", "/aisles", "/llms.txt", "/agents", "/shop", "/feeds/", "/feeds/x-catalog.xml"]) {
       assert(!disallow.includes(path), `robots does not disallow ${path}`);
     }
     for (const path of ["/api", "/membership", "/orders", "/account"]) {
