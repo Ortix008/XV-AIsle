@@ -425,6 +425,14 @@ async function main() {
     return readFileSync(path, "utf8").includes(bannedSupport);
   });
   assert(hardcoded.length === 0, `src hardcodes the support address: ${hardcoded.join(", ")}`);
+  const leftoverGmail = [...everyFile(join(process.cwd(), "src")), ...everyFile(join(process.cwd(), "public"))].filter((path) =>
+    readFileSync(path, "utf8").includes("xvaisle.team@gmail.com"),
+  );
+  assert(leftoverGmail.length === 0, `src or public still contains the old team inbox: ${leftoverGmail.join(", ")}`);
+  const { COMPANY_EMAIL } = await import("../src/lib/company");
+  const { TEAM_ORDER_INBOX } = await import("../src/lib/vendor-routing");
+  assert(COMPANY_EMAIL === "team@xvaisle.com", "the public company email is the team inbox");
+  assert(TEAM_ORDER_INBOX === COMPANY_EMAIL, "order mail Reply-To uses COMPANY_EMAIL");
   const { receiptSupportLine, signupTakenText } = await import("../src/lib/signup-copy");
   assert(receiptSupportLine() === "Questions? Email us at support@example.test.", "receipt mail uses SUPPORT_EMAIL");
   assert(signupTakenText().includes("support@example.test"), "signup mail uses SUPPORT_EMAIL");

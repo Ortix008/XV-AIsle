@@ -815,7 +815,7 @@ async function checkSignInHardening() {
     throw new Error("boot checks APP_URL and SUPPORT_EMAIL and sweeps rate hits");
   }
   const supportLine = example.split("\n").find((line) => line.startsWith("SUPPORT_EMAIL="));
-  if (supportLine !== "SUPPORT_EMAIL=") throw new Error("SUPPORT_EMAIL example stays blank");
+  if (supportLine !== "SUPPORT_EMAIL=team@xvaisle.com") throw new Error("SUPPORT_EMAIL example is the team inbox");
   const copySource = readFileSync(new URL("../src/lib/signup-copy.ts", import.meta.url), "utf8");
   if (copySource.includes("@") || example.includes("xvaisle.team@gmail.com") || readme.includes("xvaisle.team@gmail.com")) {
     throw new Error("the support address stays in the environment");
