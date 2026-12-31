@@ -1,6 +1,6 @@
 /**
  * Single source for Sold-by-XV-AIsle catalog facts.
- * /catalog.json, /llms.txt, Product JSON-LD, and Verified Facts all read from here.
+ * /catalog.json, /feeds/x-catalog.xml, /llms.txt, Product JSON-LD, and Verified Facts all read from here.
  * Future DIRECT_BRANDS can append through extraItems once a brand is verified.
  */
 
