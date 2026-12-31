@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { agentCatalogItems, catalogItemBySku, type AgentCatalogItem } from "./agent-catalog";
+import { visibleAndersonSkus } from "./anderson-teak";
 import { assaySkus } from "./assay-records";
 import { SITEMAP_PATHS } from "./sitemap-paths";
 import {
@@ -92,6 +93,19 @@ describe("X catalog feed", () => {
         assert.equal(tagValue(block, "g:identifier_exists"), "no", item.sku);
       }
       assert.equal(block.includes("<g:mpn>"), false, item.sku);
+    }
+  });
+
+  it("uses brand Anderson Teak for all 8 Anderson items", () => {
+    const anderson = visibleAndersonSkus();
+    assert.equal(anderson.length, 8);
+    const xml = xCatalogFeedXml();
+    for (const sku of anderson) {
+      const item = catalogItemBySku(sku.sku);
+      assert.ok(item, sku.sku);
+      assert.equal(item.brand, "Anderson Teak", sku.sku);
+      const block = itemBlocks(xml).find((entry) => tagValue(entry, "g:id") === sku.sku) ?? "";
+      assert.equal(tagValue(block, "g:brand"), "Anderson Teak", sku.sku);
     }
   });
 

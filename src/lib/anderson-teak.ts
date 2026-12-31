@@ -456,7 +456,7 @@ export function andersonOfferJsonLd(sku: AndersonSku, origin: string, pricesOn =
     gtin: sku.upc,
     image: `${origin}${sku.image.src}`,
     description: sku.hook,
-    brand: { "@type": "Brand", name: sku.manufacturedWood ? "Anderson" : "Anderson Teak" },
+    brand: { "@type": "Brand", name: "Anderson Teak" },
   };
   if (!pricesOn) return product;
   product.offers = andersonMerchantOffer(sku, `${origin}${andersonProductPath(sku.sku)}`, sku.mapCents, buyable);

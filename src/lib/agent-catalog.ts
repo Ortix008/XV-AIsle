@@ -205,7 +205,7 @@ function andersonCatalogItem(sku: AndersonSku, soldOutSkus: ReadonlySet<string>)
     shipping_included: true,
     availability: catalogAvailability(sku, soldOutSkus),
     seller: "XV-AIsle",
-    brand: sku.manufacturedWood ? "Anderson" : "Anderson Teak",
+    brand: "Anderson Teak",
     ships_from: {
       country: "US",
       supplier: "Anderson Teak",
